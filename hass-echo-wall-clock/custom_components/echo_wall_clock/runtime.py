@@ -168,7 +168,7 @@ class ClockRuntime:
                 continue
             try:
                 await self.clock.run_session(
-                    lambda: open_link(self.address, local=self._local_address)
+                    lambda: open_link(self.address, local=self._local_address, adapter=self.adapter)
                 )
             except OSError as err:
                 _LOGGER.debug("Session with %s ended: %s", self.address, err)

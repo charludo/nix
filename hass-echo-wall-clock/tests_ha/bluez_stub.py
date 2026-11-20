@@ -94,7 +94,7 @@ def install(monkeypatch) -> World:
         async def unregister_profile(self):
             world.profile = False
 
-    async def open_link(address, local=None, attempts=3):
+    async def open_link(address, local=None, attempts=3, adapter=None):
         if not world.connected.get(address):
             raise ConnectionRefusedError("not linked")
         return world.clock(address).link()
