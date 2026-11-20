@@ -44,6 +44,7 @@ in
         "(Timer|Wecker) aus"
         "Ruhe"
         "Aus"
+        "Out" # Parakeet's "Aus" when it slips into English
         "Sei (still|ruhig)[ jetzt]"
         "[Halt die ](Klappe|Fresse)[ halten]"
       ];
