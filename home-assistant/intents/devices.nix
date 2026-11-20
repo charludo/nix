@@ -40,6 +40,11 @@ let
   ) devices;
 
   spokenName = "state_attr(geraet, 'friendly_name') or Gerät";
+
+  # The room lights: the lights declared in this config. HA's light domain
+  # also holds the printer's chamber light and the satellite's LED ring, and
+  # the Pflanzlicht is a switch (wall socket).
+  roomLights = map (l: l.light) (lib.attrValues e.light);
 in
 {
   hass.voice.intents = {
@@ -81,6 +86,22 @@ in
           }
         ];
         speech.text = "{{ ${spokenName} }} ausgeschaltet.";
+      };
+    };
+
+    LichtAus = ack {
+      sentences = [
+        "[das|alle] Licht[er] aus[schalten|machen]"
+        "[Mach|Schalte] [das|alle] Licht[er] aus"
+      ];
+      script = {
+        action = [
+          {
+            action = "light.turn_off";
+            target.entity_id = roomLights;
+          }
+        ];
+        speech.text = "Licht aus.";
       };
     };
 

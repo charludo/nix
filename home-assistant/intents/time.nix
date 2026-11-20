@@ -5,6 +5,11 @@
         "Wie (spät|viel Uhr) ist es"
         "Uhrzeit"
         "Woodland" # ok, sure thing buddy whisper
+        # Parakeet's versions of "Uhrzeit" / "Wie spät": "Website" went to
+        # MusikNaechster ("Weiter") and started the music, the others to
+        # TimerStellen / WeckerStellen (Nov 20).
+        "Website"
+        "Wie (später|schlägt)"
       ];
       script.speech.text = "Es ist {{ now().strftime('%H:%M') }}.";
     };

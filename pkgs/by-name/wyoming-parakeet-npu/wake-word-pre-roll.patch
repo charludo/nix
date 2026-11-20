@@ -117,18 +117,26 @@ index ab80384..2873fbf 100644
                  if prob > cfg.turn_threshold:
                      self.reason = "turn"
 diff --git a/src/wyoming_parakeet_npu/handler.py b/src/wyoming_parakeet_npu/handler.py
-index 4875023..ebea42e 100644
+index 4875023..211991b 100644
 --- a/src/wyoming_parakeet_npu/handler.py
 +++ b/src/wyoming_parakeet_npu/handler.py
-@@ -22,6 +22,7 @@ from wyoming.info import Describe, Info
+@@ -10,6 +10,7 @@ import logging
+ import os
+ import tempfile
+ import wave
++from dataclasses import replace
+ from typing import Optional
+ 
+ import numpy as np
+@@ -22,6 +23,7 @@ from wyoming.info import Describe, Info
  from wyoming.server import AsyncEventHandler
  
  from .endpointing import Endpointer, EndpointingConfig
-+from .wake_strip import WakeStripper, join, words_from_tokens
++from .wake_strip import MARKER, WakeStripper, join, words_from_tokens
  
  _LOGGER = logging.getLogger(__name__)
  
-@@ -37,6 +38,7 @@ class ParakeetEventHandler(AsyncEventHandler):
+@@ -37,6 +39,7 @@ class ParakeetEventHandler(AsyncEventHandler):
          *args,
          default_language: str = "en",
          endpointing: Optional[EndpointingConfig] = None,
@@ -136,19 +144,84 @@ index 4875023..ebea42e 100644
          **kwargs,
      ) -> None:
          super().__init__(*args, **kwargs)
-@@ -50,6 +52,8 @@ class ParakeetEventHandler(AsyncEventHandler):
+@@ -50,7 +53,15 @@ class ParakeetEventHandler(AsyncEventHandler):
          self._wav_path = os.path.join(self._wav_dir.name, "speech.wav")
          self._wav_file: Optional[wave.Wave_write] = None
          self._endpointing = endpointing
 +        self._wake_strip = wake_strip
 +        self._timestamped = model.with_timestamps() if wake_strip else None
          self._endpointer: Optional[Endpointer] = None
++        self._endpoint_this = False
++        # With wake word stripping: whether this stream starts with the
++        # satellite's pre-roll (None until its first samples are in), and
++        # those first samples meanwhile.
++        self._has_pre_roll: Optional[bool] = False
++        self._head = b""
          self._answered = False
          # (length of the audio, task transcribing it) started at the last
-@@ -122,14 +126,41 @@ class ParakeetEventHandler(AsyncEventHandler):
+         # Smart Turn question; see _speculate.
+@@ -68,17 +79,31 @@ class ParakeetEventHandler(AsyncEventHandler):
+             start = AudioStart.from_event(event)
+             # The endpointer expects 16 kHz 16-bit mono, which is what Home
+             # Assistant sends; anything else just waits for AudioStop.
+-            self._endpointer = (
+-                Endpointer(self._endpointing, on_speculate=self._speculate)
+-                if self._endpointing
+-                and (start.rate, start.width, start.channels) == (16000, 2, 1)
+-                else None
+-            )
++            self._endpoint_this = bool(self._endpointing) and (
++                start.rate, start.width, start.channels
++            ) == (16000, 2, 1)
++            self._has_pre_roll = None if self._wake_strip else False
++            self._head = b""
++            self._endpointer = None
++            if not self._wake_strip:
++                self._start_endpointer()
+             self._speculation = None
+             return True
+ 
+         if AudioChunk.is_type(event.type):
+             chunk = AudioChunk.from_event(event)
++            audio = chunk.audio
++            if self._has_pre_roll is None:
++                self._head += audio
++                if len(self._head) < len(MARKER):
++                    return True
++                audio, self._head = self._head, b""
++                self._has_pre_roll = audio.startswith(MARKER)
++                if self._has_pre_roll:
++                    audio = bytes(len(MARKER)) + audio[len(MARKER) :]
++                else:
++                    _LOGGER.info("No pre-roll: transcribing without wake word stripping")
++                self._start_endpointer()
+ 
+             if self._wav_file is None:
+                 self._wav_file = wave.open(self._wav_path, "wb")
+@@ -86,9 +111,9 @@ class ParakeetEventHandler(AsyncEventHandler):
+                 self._wav_file.setsampwidth(chunk.width)
+                 self._wav_file.setnchannels(chunk.channels)
+ 
+-            self._wav_file.writeframes(chunk.audio)
++            self._wav_file.writeframes(audio)
+ 
+-            if self._endpointer and await self._endpointer.feed(chunk.audio):
++            if self._endpointer and await self._endpointer.feed(audio):
+                 # Answer now; the client stops sending once it has the
+                 # transcript (Home Assistant cancels the upload).
+                 ep = self._endpointer
+@@ -122,14 +147,49 @@ class ParakeetEventHandler(AsyncEventHandler):
  
          return True
  
++    def _start_endpointer(self) -> None:
++        if not self._endpoint_this:
++            return
++        cfg = self._endpointing
++        if not self._has_pre_roll:
++            cfg = replace(cfg, pre_roll=0.0, wake_tail=0.0)
++        self._endpointer = Endpointer(cfg, on_speculate=self._speculate)
++
 +    # Parakeet sometimes returns nothing at all for speech, depending on the
 +    # exact length of the audio: the same command comes out right with a few
 +    # hundred ms more or less in front. One retry with this much silence in
@@ -167,7 +240,7 @@ index 4875023..ebea42e 100644
 +        return text
 +
 +    def _recognize_sync(self, waveform: np.ndarray, lang: str, sample_rate: int) -> str:
-+        if self._wake_strip is None:
++        if self._wake_strip is None or not self._has_pre_roll:
 +            text = self.model.recognize(waveform, language=lang, sample_rate=sample_rate)
 +            if not text.strip() and len(waveform) > sample_rate // 2:
 +                lead = int(self._EMPTY_RETRY_LEAD * sample_rate)
@@ -192,10 +265,10 @@ index 4875023..ebea42e 100644
          """16 kHz mono PCM as the model's float input, plus the configured
 diff --git a/src/wyoming_parakeet_npu/wake_strip.py b/src/wyoming_parakeet_npu/wake_strip.py
 new file mode 100644
-index 0000000..4aea6a6
+index 0000000..b69fd24
 --- /dev/null
 +++ b/src/wyoming_parakeet_npu/wake_strip.py
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,99 @@
 +"""Strip the wake word from a transcript of audio that starts with it.
 +
 +A satellite can send the audio from shortly before its wake word detection
@@ -212,10 +285,21 @@ index 0000000..4aea6a6
 +
 +Everything before it goes too. A stream without a wake word (button,
 +continued conversation) has silence as its pre-roll: nothing is found.
++
++Only streams that start with `MARKER` have a pre-roll: the satellite writes
++it over the first samples of its pre-roll. Other clients (the phone app, a
++browser) send the command right away, and stripping by position there took
++the first word ("Spiele Musik von …" -> "Musik von …").
 +"""
 +import re
++import struct
 +from dataclasses import dataclass
 +from typing import Sequence
++
++
++# 64 samples at ±1-2 of 32768: inaudible, and not what a microphone or a
++# resampler produces.
++MARKER = struct.pack("<64h", *([1, -1, 2, -2] * 16))
 +
 +
 +@dataclass

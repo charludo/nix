@@ -50,7 +50,9 @@ python3Packages.buildPythonApplication rec {
     # before the wake word detection (silence for streams without one), so
     # commands said straight after the wake word keep their start and the
     # STT hears them in context. The STT server strips the wake word again
-    # (wyoming-parakeet-npu's wake-word-pre-roll.patch).
+    # (wyoming-parakeet-npu's wake-word-pre-roll.patch). The pre-roll starts
+    # with an inaudible marker, so the server can tell these streams from
+    # other clients' (the phone app sends none).
     ./stt-pre-roll.patch
   ];
 

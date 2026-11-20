@@ -40,7 +40,10 @@ python3Packages.buildPythonApplication {
     # its wake word detection ahead of each command (LVA's
     # stt-pre-roll.patch). Strip the wake word from the transcript (as
     # written, else by its position just before the detection point, so a
-    # misheard "Alexe" or "Letzter" goes too), and start endpointing after it. Also retries an empty transcript once with
+    # misheard "Alexe" or "Letzter" goes too), and start endpointing after it.
+    # Only for streams that start with the satellite's marker: the phone app
+    # sends no pre-roll, and there "Spiele" was taken for the wake word.
+    # Also retries an empty transcript once with
     # 0.2 s of silence in front (Parakeet sometimes returns nothing,
     # depending on the exact audio length). Replay of the commands since
     # Nov 15: see "Voice pipeline — trace Nov 20.md".
