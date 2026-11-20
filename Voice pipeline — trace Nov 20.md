@@ -102,3 +102,21 @@ Parakeet itself is unchanged: the replay gives the same transcripts as the live 
   - End-of-speech timing is unchanged: mean +11 ms, 8 commands slower and 9 faster by more than 0.1 s.
 - **Needs** "Sprechpausen-Erkennung" set to relaxed in HA. With aggressive (0.25 s), HA's VAD hears "Alexa" as the start of the command and cuts 76 of 278 replayed commands.
 - **Deploy order**: SRV-VOICE and the satellite together. A server expecting pre-roll on streams without one strips the first long word that ends within the first 1.05 s (position fallback); a satellite sending pre-roll to an old server gets the wake word in its transcripts.
+
+## HA cold path: found (Nov 20, after the deploy)
+
+The 1–2 s on the first command after a break is the **hourly `mass-slot-lists` run**. It calls `conversation.reload` every time, even when nothing changed, and HA's default agent then rebuilds its slot lists and intents on the next command (debug log: "Cleared intents for all languages" at 11:51:33, the second the sync finished). Since Nov 10:
+
+| | Commands | Slow (>0.9 s) |
+|---|---|---|
+| a sync ran since the previous command | 70 | **65** |
+| no sync since the previous command | 224 | 8 |
+
+Fix: the sync writes the file and reloads only when the lists changed.
+
+## Slot lists, matching, intents (Nov 20, not deployed)
+
+- **Artists** come from track and album credits (`hass.massSlotLists.artistSources`, default `[ "track" "album" ]`; `author`/`narrator` are available). MA's artist listing returned only album artists and audiobook authors and narrators: Borodin, Bruckner and Dvořák (credited on tracks only) were missing, and 76 book people were in. No priority between track and album artists: closest_intent takes the closest name of all.
+- **closest_intent speed**: slot values are normalised once, scored in rapidfuzz's C loop (`process.extractOne`) and cached per slot text. Music commands: 350–590 ms → 3–20 ms, with the same results on all 313 transcripts since Nov 10. Diacritics are ignored for slot values ("Antonin De Roaque" → Antonín Dvořák).
+- **Intents**: "Wie ist das Wetter in den nächsten sieben Tagen" and "Sieben Tage Wetter" → WetterWoche, "Wie lange geht der Timer" → TimerRestzeit; "Wecker für 8 30 Uhr" (closest_intent turns "8.30" into "8 30", which Duckling can't read) → remembrance repairs it to "8:30".
+- Replay of all 313 transcripts, old against new: 7 commands change, all fixed (the four above, plus Borodin ×2, Bruckner and Dvořák); the other 306 route identically.
