@@ -1239,6 +1239,37 @@
    }
   }
  ],
+ "de_DE time Wecker für 8:30 Uhr morgens": [
+  {
+   "body": "8:30 Uhr morgens",
+   "dim": "time",
+   "end": 27,
+   "latent": false,
+   "start": 11,
+   "value": {
+    "grain": "minute",
+    "type": "value",
+    "value": "2026-10-29T08:30:00.000+01:00",
+    "values": [
+     {
+      "grain": "minute",
+      "type": "value",
+      "value": "2026-10-29T08:30:00.000+01:00"
+     },
+     {
+      "grain": "minute",
+      "type": "value",
+      "value": "2026-10-30T08:30:00.000+01:00"
+     },
+     {
+      "grain": "minute",
+      "type": "value",
+      "value": "2026-10-31T08:30:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ],
  "de_DE time Wecker um 18 Uhr": [
   {
    "body": "um 18 Uhr",

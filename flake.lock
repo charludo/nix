@@ -934,8 +934,8 @@
     "hass-closest-intent": {
       "flake": false,
       "locked": {
-        "lastModified": 1794841262,
-        "narHash": "sha256-BLrwTdyie3dLgyjgfbL2+ei4UTxcb1Z7zRuLSJTfaKU=",
+        "lastModified": 1795172735,
+        "narHash": "sha256-yJ7NsWlzwKESeNeXzO55saJ1HFWRCZhAPa6qS5Atoa8=",
         "path": "/home/charlotte/Projekte/hass-closest-intent",
         "type": "path"
       },
@@ -952,8 +952,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1793091068,
-        "narHash": "sha256-kXCXhNa8dzG+BCaD6aqcMjlvN4ecZI6eYvJSukVHEnc=",
+        "lastModified": 1795172413,
+        "narHash": "sha256-N6i2hIwaPwOE6N+S/LN5XKeq3euiwiU2ydyTB/osQHE=",
         "path": "/home/charlotte/Projekte/hass-custom-integrations",
         "type": "path"
       },

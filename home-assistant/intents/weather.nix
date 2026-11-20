@@ -131,8 +131,12 @@ in
 
     WetterWoche = {
       sentences = [
-        "Wie wird das Wetter (diese Woche|in den nächsten Tagen|die nächste Woche)"
-        "Wettervorhersage [für die nächsten [7] Tage]"
+        # "ist" and "sieben": "Wie ist das Wetter in den nächsten sieben
+        # Tagen?" went to WeckerStellen, "Sieben Tage Wetter?" to a 168-hour
+        # timer (Nov 19; "{text} Timer" and "Wecker {text}" take anything).
+        "Wie (wird|ist) das Wetter (diese Woche|in den nächsten [sieben|7] Tagen|die nächste Woche)"
+        "Wettervorhersage [für die nächsten [sieben|7] Tage]"
+        "(Sieben|7) Tage[s] Wetter[vorhersage]"
       ];
       script.speech.text = ''
         {% for d in state_attr('${daily}', 'forecast')[1:8] -%}

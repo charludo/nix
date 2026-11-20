@@ -136,6 +136,8 @@ in
         # "Wie lang ist mein Timer?" went to TimerStellen ("{text} Timer").
         "Wie lang[e] (ist|läuft) [noch] (mein|der) Timer"
         "Wie lang[e] läuft (mein|der) Timer noch"
+        # "Wie lange geht der Timer?" went to TimerStellen as well (Nov 19).
+        "Wie lang[e] geht (mein|der) Timer [noch]"
       ];
       inherit lists;
       script = {

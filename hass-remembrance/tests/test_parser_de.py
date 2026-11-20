@@ -157,6 +157,8 @@ def test_reminder_not_enough(duckling, text, reason):
         ("Stelle einen Wecker am 3. November um 7", time(7), date(2026, 11, 3), []),
         ("Stelle einen Wecker am 3 11 um 7", time(7), date(2026, 11, 3), []),
         ("Weck mich morgen um 6 30", time(6, 30), date(2026, 10, 29), []),
+        # closest_intent turns "8.30" into "8 30" (Nov 19).
+        ("Wecker für 8 30 Uhr morgens", time(8, 30), date(2026, 10, 29), []),
         ("Weck mich am Samstag um 9 Uhr", time(9), date(2026, 10, 31), []),
         ("Weck mich werktags um halb sieben", time(6, 30), None, ["werktags"]),
         ("6 Uhr morgens Wecker wochentags", time(6), None, ["werktags"]),
@@ -231,7 +233,9 @@ def test_kind_given_wins(duckling):
     [
         ("Timer auf 3 5 Minuten", "Timer auf 3,5 Minuten"),
         ("Wecker am 3 11 um 7", "Wecker am 3.11. um 7"),
-        ("Weck mich um 6 30", "Weck mich um 6 30"),
+        ("Weck mich um 6 30", "Weck mich um 6:30"),
+        ("Wecker für 8 30 Uhr morgens", "Wecker für 8:30 Uhr morgens"),
+        ("Timer auf 2 30 Minuten", "Timer auf 2 30 Minuten"),
         ("Timer auf 15 Minuten", "Timer auf 15 Minuten"),
     ],
 )
