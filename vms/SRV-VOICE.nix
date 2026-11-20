@@ -1,9 +1,24 @@
 {
   lib,
   pkgs,
+  outputs,
   ...
 }:
 let
+  # The satellites send audio from before their wake word detection ahead
+  # of each command (services.linux-voice-assistant.sttPreRoll); the STT
+  # strips the wake word again. Taken from their configs so both sides agree.
+  satellites = map (c: c.config.services.linux-voice-assistant) (
+    lib.attrValues (
+      lib.filterAttrs (name: _: lib.hasPrefix "satellite-" name) outputs.nixosConfigurations
+    )
+  );
+  preRolls = lib.unique (map (s: s.sttPreRoll) satellites);
+  preRoll = if preRolls == [ ] then 0 else lib.head preRolls;
+  wakePhrases = lib.unique (lib.concatMap (s: s.wakePhrases) satellites);
+  # One server for all satellites, so one pre-roll.
+  preRollAgrees = lib.length preRolls <= 1;
+
   # Speech-to-text: Moondream's Parakeet Ultra (a fine-tune of Parakeet TDT
   # 0.6B v3) on the NPU via cibernox/wyoming-parakeet-on-intel-npu, which
   # compiles onnx-asr's encoder (static-shape buckets) and decoder for the
@@ -99,6 +114,13 @@ in
     };
   };
 
+  assertions = [
+    {
+      assertion = preRollAgrees;
+      message = "All satellites need the same services.linux-voice-assistant.sttPreRoll (one STT server), got ${toString preRolls}.";
+    }
+  ];
+
   systemd.services.wyoming-parakeet-npu = {
     description = "Wyoming Parakeet speech-to-text on the Intel NPU";
     wantedBy = [ "multi-user.target" ];
@@ -108,51 +130,64 @@ in
     serviceConfig = {
       # Downloads missing model files, builds the static decoder IR.
       ExecStartPre = "${lib.getExe' pkgs.ours.wyoming-parakeet-npu "wyoming-parakeet-npu-bootstrap"} --data-dir ${stt.dataDir}";
-      ExecStart = lib.escapeShellArgs [
-        (lib.getExe pkgs.ours.wyoming-parakeet-npu)
-        "--uri"
-        "tcp://0.0.0.0:${toString stt.port}"
-        "--data-dir"
-        stt.dataDir
-        "--language"
-        "de"
-        "--device"
-        "NPU"
-        # Commands take 2.5 s (median), 3.4 s (90 %), 5.4 s at most in our 100
-        # test recordings. Audio longer than the largest bucket is truncated,
-        # which only hits TV or stray speech. All buckets compile at startup and
-        # are cached in ov_cache (a 20 s bucket needs ~11 GB of RAM to compile).
-        "--encoder-buckets"
-        "1.8,3.2,5,10"
-        "--encoder-lazy-buckets"
-        ""
-        # Decide the end of speech here instead of waiting for HA's VAD
-        # (Silero + Smart Turn; HA's stays as the fallback). Defaults as
-        # benchmarked ("End of speech — plan.md"): Silero 0.5, finished above
-        # 0.7, end anyway after 0.6 s.
-        "--endpointing"
-        # Ask Smart Turn after 0.1 s of silence (default 64 ms) and transcribe
-        # the cut with 0.3 s of silence appended: together they stop clipped
-        # last words ("stumm" -> "sturm"). Replay of 414 real commands
-        # (Nov 14): 77 -> 65 wrong intent/slots out of 386; the 60 ms of extra
-        # waiting is offset by the faster Smart Turn and parallel STT.
-        "--turn-ask-after"
-        "0.1"
-        "--pad-end"
-        "0.3"
-        # TODO: FASTER: start transcribing after 64 ms of silence instead of
-        # when Smart Turn is asked: the transcript is ready by the verdict
-        # (cut -> transcript 124 -> 56 ms median on the NPU), but it misses
-        # the end of the audio up to the cut, which clips some last words
-        # ("Strahler an." -> "Strahler.", "Büro stumm" -> "Büro Sturm"; about
-        # 1 in 150 commands, more in practice). Option "cG", tried live.
-        # "--speculate-after"
-        # "0.064"
-        # TODO: FASTER: 3 Smart Turn threads instead of the default 4; made no
-        # measurable difference (±3 ms). Part of option "cG".
-        # "--turn-threads"
-        # "3"
-      ];
+      ExecStart = lib.escapeShellArgs (
+        [
+          (lib.getExe pkgs.ours.wyoming-parakeet-npu)
+          "--uri"
+          "tcp://0.0.0.0:${toString stt.port}"
+          "--data-dir"
+          stt.dataDir
+          "--language"
+          "de"
+          "--device"
+          "NPU"
+          # Commands take 2.5 s (median), 3.4 s (90 %), 5.4 s at most in our 100
+          # test recordings. Audio longer than the largest bucket is truncated,
+          # which only hits TV or stray speech. All buckets compile at startup and
+          # are cached in ov_cache (a 20 s bucket needs ~11 GB of RAM to compile).
+          "--encoder-buckets"
+          "1.8,3.2,5,10"
+          "--encoder-lazy-buckets"
+          ""
+          # Decide the end of speech here instead of waiting for HA's VAD
+          # (Silero + Smart Turn; HA's stays as the fallback). Defaults as
+          # benchmarked ("End of speech — plan.md"): Silero 0.5, finished above
+          # 0.7, end anyway after 0.6 s.
+          "--endpointing"
+          # Ask Smart Turn after 0.1 s of silence (default 64 ms) and transcribe
+          # the cut with 0.3 s of silence appended: together they stop clipped
+          # last words ("stumm" -> "sturm"). Replay of 414 real commands
+          # (Nov 14): 77 -> 65 wrong intent/slots out of 386; the 60 ms of extra
+          # waiting is offset by the faster Smart Turn and parallel STT.
+          "--turn-ask-after"
+          "0.1"
+          "--pad-end"
+          "0.3"
+          # TODO: FASTER: start transcribing after 64 ms of silence instead of
+          # when Smart Turn is asked: the transcript is ready by the verdict
+          # (cut -> transcript 124 -> 56 ms median on the NPU), but it misses
+          # the end of the audio up to the cut, which clips some last words
+          # ("Strahler an." -> "Strahler.", "Büro stumm" -> "Büro Sturm"; about
+          # 1 in 150 commands, more in practice). Option "cG", tried live.
+          # "--speculate-after"
+          # "0.064"
+          # TODO: FASTER: 3 Smart Turn threads instead of the default 4; made no
+          # measurable difference (±3 ms). Part of option "cG".
+          # "--turn-threads"
+          # "3"
+        ]
+        # Wake word pre-roll from the satellites (see `satellites` above).
+        ++ lib.optionals (preRoll > 0) (
+          [
+            "--wake-pre-roll"
+            (toString preRoll)
+          ]
+          ++ lib.concatMap (p: [
+            "--wake-word"
+            p
+          ]) wakePhrases
+        )
+      );
       DynamicUser = true;
       StateDirectory = lib.removePrefix "/var/lib/" stt.dataDir;
       Environment = [

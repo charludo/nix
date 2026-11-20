@@ -73,6 +73,30 @@ in
       controllers use to follow and control the assistant
     '';
 
+    sttPreRoll = lib.mkOption {
+      type = lib.types.numbers.between 0 5;
+      default = 0;
+      example = 1.0;
+      description = ''
+        Seconds of audio from before the wake word detection sent ahead of
+        every speech-to-text stream (streams without a wake word get silence
+        instead), so a command said straight after the wake word keeps its
+        start and the STT hears it in context. The STT server must strip the
+        wake word again (wyoming-parakeet-npu `--wake-pre-roll` with the
+        same value and `--wake-word` for each of `wakePhrases`). Home
+        Assistant's own end-of-speech detection then hears the wake word as
+        speech: set "finished speaking detection" on the device page to
+        relaxed. 0 turns it off.
+      '';
+    };
+
+    wakePhrases = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = lib.unique (lib.concatMap (dir: dir.wakePhrases or [ ]) cfg.wakeWordDirs);
+      defaultText = lib.literalExpression "the `wakePhrases` passthru of each of `wakeWordDirs`";
+      description = "The wake words as spoken, for an STT server that strips them (see `sttPreRoll`).";
+    };
+
     extraArgs = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -189,6 +213,10 @@ in
             else
               [ "--disable-peripheral-api" ]
           )
+          ++ lib.optionals (cfg.sttPreRoll > 0) [
+            "--stt-pre-roll"
+            (toString cfg.sttPreRoll)
+          ]
           ++ lib.optionals (cfg.activationLog.enable && cfg.activationLog.scoreFloor != null) [
             "--wake-word-score-floor"
             (toString cfg.activationLog.scoreFloor)

@@ -1,0 +1,211 @@
+diff --git a/linux_voice_assistant/__main__.py b/linux_voice_assistant/__main__.py
+index b9f8b76..82d65a1 100644
+--- a/linux_voice_assistant/__main__.py
++++ b/linux_voice_assistant/__main__.py
+@@ -234,6 +234,20 @@ async def main() -> None:
+         default=900.0,  # 15 minutes
+         help="Seconds before a ringing timer auto-stops (default: 900)",
+     )
++    parser.add_argument(
++        "--stt-pre-roll",
++        type=float,
++        default=0.0,
++        help=(
++            "Send this many seconds of audio from before the wake word detection "
++            "ahead of the speech-to-text stream, so the STT hears the wake word "
++            "with the command (it has to strip it again). Every stream then "
++            "starts with exactly this much audio before its listening point: "
++            "streams without a wake word (button, continued conversation) get "
++            "silence. Also covers the wake sound, so nothing is lost while it "
++            "plays. Default 0 (off)"
++        ),
++    )
+     parser.add_argument(
+         "--listen-during-wake-sound",
+         action="store_true",
+@@ -454,6 +468,7 @@ async def main() -> None:
+         audio_input_channels=args.audio_input_channels,
+         timer_max_ring_seconds=args.timer_max_ring_seconds,
+         listen_during_wake_sound=args.listen_during_wake_sound,
++        stt_pre_roll=args.stt_pre_roll,
+     )
+ 
+     if fallback_used:
+diff --git a/linux_voice_assistant/models.py b/linux_voice_assistant/models.py
+index c7dab4f..9212e03 100644
+--- a/linux_voice_assistant/models.py
++++ b/linux_voice_assistant/models.py
+@@ -176,6 +176,9 @@ class ServerState:
+     audio_input_channels: int = 2  # number of mic channels to stream
+     timer_max_ring_seconds: float = 900.0
+     listen_during_wake_sound: bool = False
++    # Seconds of audio from before the wake word detection sent ahead of each
++    # STT stream (0: off); see Satellite._start_stream.
++    stt_pre_roll: float = 0.0
+ 
+     def broadcast(self, msgs: "Iterable[message.Message]") -> None:
+         """Send messages to every connected API client.
+diff --git a/linux_voice_assistant/satellite.py b/linux_voice_assistant/satellite.py
+index 4fcc93c..4d7a872 100644
+--- a/linux_voice_assistant/satellite.py
++++ b/linux_voice_assistant/satellite.py
+@@ -1,6 +1,7 @@
+ """Voice satellite protocol."""
+ 
+ import asyncio
++import collections
+ import hashlib
+ import logging
+ import posixpath
+@@ -349,6 +350,16 @@ class VoiceSatelliteProtocol(APIServer):
+         self._external_wake_words: Dict[str, VoiceAssistantExternalWakeWord] = {}
+         self._disconnect_event = asyncio.Event()
+ 
++        # Recent microphone audio for --stt-pre-roll: (channel 0, channel 1)
++        # chunks, the bytes of channel 0 recorded so far, and that count at
++        # the last wake word detection. The audio thread appends; the thread
++        # starting a stream reads. The lock keeps the hand-over gapless.
++        self._recent: "collections.deque[tuple[bytes, Optional[bytes]]]" = collections.deque()
++        self._recent_bytes = 0  # channel 0 bytes held in _recent
++        self._recorded_bytes = 0
++        self._wake_mark: Optional[int] = None
++        self._audio_lock = threading.Lock()
++
+     # ------------------------------------------------------------------
+     # Peripheral API helper
+     # ------------------------------------------------------------------
+@@ -804,13 +815,81 @@ class VoiceSatelliteProtocol(APIServer):
+ 
+     # handle_audio — both channels in ONE message
+     def handle_audio(self, audio_chunk: bytes, audio_chunk_2: Optional[bytes] = None) -> None:
+-        if not self._is_streaming_audio or self.state.muted:
+-            return
++        with self._audio_lock:
++            self._remember_audio(audio_chunk, audio_chunk_2)
++            if not self._is_streaming_audio or self.state.muted:
++                return
++            self._send_audio(audio_chunk, audio_chunk_2)
++
++    def _send_audio(self, audio_chunk: bytes, audio_chunk_2: Optional[bytes] = None) -> None:
+         if _HAS_AUDIO_DATA2 and audio_chunk_2 is not None:
+             self.send_messages([VoiceAssistantAudio(data=audio_chunk, data2=audio_chunk_2)])
+         else:
+             self.send_messages([VoiceAssistantAudio(data=audio_chunk)])
+ 
++    # Audio kept beyond the pre-roll: the wake sound plays between the
++    # detection and the start of the stream.
++    _RECENT_EXTRA_SECONDS = 5.0
++
++    def _remember_audio(self, audio_chunk: bytes, audio_chunk_2: Optional[bytes]) -> None:
++        """Keep the last pre-roll (+ wake sound) of audio. Caller holds the lock."""
++        if self.state.stt_pre_roll <= 0:
++            return
++        if self.state.muted:
++            self._recent.clear()
++            self._recent_bytes = 0
++            return
++        self._recent.append((audio_chunk, audio_chunk_2))
++        self._recent_bytes += len(audio_chunk)
++        self._recorded_bytes += len(audio_chunk)
++        keep = int((self.state.stt_pre_roll + self._RECENT_EXTRA_SECONDS) * 16000) * 2
++        while self._recent and self._recent_bytes - len(self._recent[0][0]) >= keep:
++            self._recent_bytes -= len(self._recent.popleft()[0])
++
++    def _start_stream(self, request: VoiceAssistantRequest, from_wake_word: bool) -> None:
++        """Ask HA for a pipeline and start streaming.
++
++        With --stt-pre-roll, the stream begins with exactly that much audio
++        before its listening point: for a wake word, the audio up to the
++        detection (followed by everything since, i.e. during the wake sound);
++        otherwise silence, so the STT can treat every stream alike. HA runs
++        the pipeline start eagerly on the request, before it handles the
++        audio messages that follow, so the burst is kept and in order.
++        """
++        with self._audio_lock:
++            self.send_messages([request])
++            pre_roll = self.state.stt_pre_roll
++            if pre_roll > 0:
++                want = int(pre_roll * 16000) * 2
++                mark = self._wake_mark if from_wake_word else None
++                self._wake_mark = None
++                if mark is None:
++                    self._send_silence(want)
++                else:
++                    # Chunks from (mark - want) up to now.
++                    first = self._recorded_bytes - self._recent_bytes
++                    start = mark - want
++                    if start < first:
++                        self._send_silence(first - start)
++                        start = first
++                    pos = first
++                    for chunk, chunk_2 in self._recent:
++                        end = pos + len(chunk)
++                        if end > start:
++                            skip = max(0, start - pos)
++                            if skip and chunk_2 is not None:
++                                chunk_2 = chunk_2[skip:]
++                            self._send_audio(chunk[skip:], chunk_2)
++                        pos = end
++            self._is_streaming_audio = True
++
++    def _send_silence(self, n_bytes: int) -> None:
++        block = 2048
++        for off in range(0, n_bytes, block):
++            n = min(block, n_bytes - off)
++            two = self.state.audio_input_channels >= 2
++            self._send_audio(bytes(n), bytes(n) if two else None)
++
+     # ------------------------------------------------------------------
+     # Wake word / stop
+     # ------------------------------------------------------------------
+@@ -832,6 +911,10 @@ class VoiceSatelliteProtocol(APIServer):
+         self._timer_ring_start = None
+         _LOGGER.debug("Stopping timer finished sound")
+         self._pipeline_active = True
++        # Called from the audio thread right after the detecting chunk was
++        # handed to handle_audio: that chunk ends at the detection point.
++        with self._audio_lock:
++            self._wake_mark = self._recorded_bytes
+         self._emit(
+             LVAEvent.WAKE_WORD_DETECTED,
+             {"id": getattr(wake_word, "id", None), "wake_word": wake_word_phrase},
+@@ -853,8 +936,7 @@ class VoiceSatelliteProtocol(APIServer):
+             "Starting audio streaming for: %s",
+             wake_word_phrase,
+         )
+-        self.send_messages([VoiceAssistantRequest(start=True, wake_word_phrase=wake_word_phrase)])
+-        self._is_streaming_audio = True
++        self._start_stream(VoiceAssistantRequest(start=True, wake_word_phrase=wake_word_phrase), from_wake_word=True)
+         self._emit(LVAEvent.LISTENING)
+ 
+     def _on_wakeup_sound_finished(self, wake_word_phrase: str) -> None:
+@@ -863,8 +945,7 @@ class VoiceSatelliteProtocol(APIServer):
+             "Wakeup sound finished, starting audio streaming for: %s",
+             wake_word_phrase,
+         )
+-        self.send_messages([VoiceAssistantRequest(start=True, wake_word_phrase=wake_word_phrase)])
+-        self._is_streaming_audio = True
++        self._start_stream(VoiceAssistantRequest(start=True, wake_word_phrase=wake_word_phrase), from_wake_word=True)
+         self._emit(LVAEvent.LISTENING)
+ 
+     def start_listening(self) -> None:
+@@ -897,8 +978,7 @@ class VoiceSatelliteProtocol(APIServer):
+     def _on_start_listening_sound_finished(self) -> None:
+         """Callback invoked when the start-listening chime finishes; begin STT streaming."""
+         _LOGGER.debug("Start-listening sound finished, starting audio streaming")
+-        self.send_messages([VoiceAssistantRequest(start=True, wake_word_phrase="")])
+-        self._is_streaming_audio = True
++        self._start_stream(VoiceAssistantRequest(start=True, wake_word_phrase=""), from_wake_word=False)
+         self._emit(LVAEvent.LISTENING)
+ 
+     def stop(self) -> None:
+@@ -953,8 +1033,7 @@ class VoiceSatelliteProtocol(APIServer):
+                     self._pipeline_active = False
+                     self.unduck()
+                     return
+-                self.send_messages([VoiceAssistantRequest(start=True)])
+-                self._is_streaming_audio = True
++                self._start_stream(VoiceAssistantRequest(start=True), from_wake_word=False)
+                 _LOGGER.debug("Continued conversation started")
+ 
+             threading.Timer(self.state.continue_conversation_delay, _start_continued_conversation).start()
