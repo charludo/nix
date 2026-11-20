@@ -16,6 +16,7 @@ let
   models = {
     computer_wohnzimmer = {
       name = "Computer (Wohnzimmer)";
+      phrase = "Computer";
       # v5 (Nov 17, run v5nw8-c6: negatives weighted 8x), best of 16 runs:
       # 99/103 tries at 0.08 false wakes/h, Marie 7/9 (v4-c5 at 0.995:
       # 97/103, Marie 7/9, 0.05/h). Usable from 0.92 (99/103, 0.09/h) to
@@ -24,6 +25,7 @@ let
     };
     alexa_wohnzimmer = {
       name = "Alexa (Wohnzimmer)";
+      phrase = "Alexa";
       # v5 (Nov 17, run v5nw8-c4: negatives weighted 8x), best of 16 runs:
       # 31/33 tries at 0.09 false wakes/h, Marie 13/13 (v4-c17 at 0.97:
       # 31/33, Marie 12/13, 0.10/h). Counts after the Nov 17 word check.
@@ -68,6 +70,11 @@ in
   )
 )).overrideAttrs
   (old: {
+    # The wake words as spoken, for STT servers that strip them again
+    # (services.linux-voice-assistant.wakePhrases).
+    passthru = (old.passthru or { }) // {
+      wakePhrases = lib.unique (lib.mapAttrsToList (_: m: m.phrase) models);
+    };
     meta = (old.meta or { }) // {
       description = "Own microWakeWord models for \"Computer\" and \"Alexa\" in the living room, for Linux-Voice-Assistant";
       # Trained with wakesmith (PolyForm Noncommercial) on non-commercial

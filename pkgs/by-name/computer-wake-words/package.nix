@@ -68,6 +68,11 @@ in
   )
 )).overrideAttrs
   (old: {
+    # The wake words as spoken, for STT servers that strip them again
+    # (services.linux-voice-assistant.wakePhrases).
+    passthru = (old.passthru or { }) // {
+      wakePhrases = [ "Computer" ];
+    };
     meta = (old.meta or { }) // {
       description = "Community microWakeWord models for \"computer\", for Linux-Voice-Assistant";
       license = [

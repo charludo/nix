@@ -1,0 +1,286 @@
+diff --git a/src/wyoming_parakeet_npu/__main__.py b/src/wyoming_parakeet_npu/__main__.py
+index d874ff1..f5b4cfa 100644
+--- a/src/wyoming_parakeet_npu/__main__.py
++++ b/src/wyoming_parakeet_npu/__main__.py
+@@ -26,6 +26,7 @@ from wyoming.server import AsyncServer
+ 
+ from . import __version__
+ from .endpointing import EndpointingConfig, SmartTurn
++from .wake_strip import WakeStripper
+ from .handler import ParakeetEventHandler
+ from .shims import OpenVinoDecoderShim, OpenVinoEncoderShim
+ 
+@@ -134,6 +135,12 @@ async def main() -> None:
+                         "when Smart Turn is asked)")
+     parser.add_argument("--turn-threads", type=int, default=4,
+                         help="CPU threads for Smart Turn (default: 4)")
++    parser.add_argument("--wake-pre-roll", type=float, default=0.0,
++                        help="Seconds of audio from before the wake word detection at the start "
++                             "of every stream (the satellite's pre-roll). The wake word is then "
++                             "stripped from the transcript, and endpointing starts after it. 0: off")
++    parser.add_argument("--wake-word", action="append", default=[],
++                        help="A wake word as spoken (repeatable), for --wake-pre-roll")
+     parser.add_argument("--debug", action="store_true",
+                         help="Enable DEBUG-level logging")
+     parser.add_argument("--version", action="version", version=__version__)
+@@ -211,9 +218,17 @@ async def main() -> None:
+             min_command_seconds=args.min_command,
+             pad_end=args.pad_end,
+             speculate_after_silence=args.speculate_after,
++            pre_roll=args.wake_pre_roll,
+         )
+         _LOGGER.info("Endpointing: %s", endpointing)
+ 
++    wake_strip = None
++    if args.wake_pre_roll > 0:
++        if not args.wake_word:
++            parser.error("--wake-pre-roll needs at least one --wake-word")
++        wake_strip = WakeStripper(args.wake_word, args.wake_pre_roll)
++        _LOGGER.info("Wake word stripping: %s", wake_strip)
++
+     # 3. Run the wyoming server.
+     server = AsyncServer.from_uri(args.uri)
+     model_lock = asyncio.Lock()
+@@ -223,6 +238,7 @@ async def main() -> None:
+         ParakeetEventHandler, info, model, model_lock,
+         default_language=args.language,
+         endpointing=endpointing,
++        wake_strip=wake_strip,
+     ))
+ 
+ 
+diff --git a/src/wyoming_parakeet_npu/endpointing.py b/src/wyoming_parakeet_npu/endpointing.py
+index ab80384..2873fbf 100644
+--- a/src/wyoming_parakeet_npu/endpointing.py
++++ b/src/wyoming_parakeet_npu/endpointing.py
+@@ -116,6 +116,17 @@ class EndpointingConfig:
+     # asked). Earlier means the transcript is ready by the verdict, but it
+     # covers the audio only up to that point.
+     speculate_after_silence: Optional[float] = None
++    # Seconds at the start of every stream that come from before the wake
++    # word detection (the satellite's pre-roll, see wake_strip). The command
++    # can only start after it; speech running across it (a run-on "Alexa
++    # Timer löschen") counts towards the start. The minimum length counts
++    # from it, and the turn can't end before heard_seconds of speech came
++    # wake_tail or more after it: else a pause after a plain "Alexa" ends the
++    # turn (Silero still hears the end of the wake word for a moment, and the
++    # detector fires up to ~0.2 s after the word).
++    pre_roll: float = 0.0
++    wake_tail: float = 0.3
++    heard_seconds: float = 0.1
+ 
+ 
+ @dataclass
+@@ -127,6 +138,7 @@ class Endpointer:
+     audio: bytearray = field(default_factory=bytearray)
+     _pending: bytearray = field(default_factory=bytearray)
+     _started: bool = False
++    _heard: float = 0.0  # seconds of speech after the pre-roll + wake_tail
+     _speech: float = 0.0
+     _silence: float = 0.0
+     _asked: bool = False
+@@ -162,24 +174,32 @@ class Endpointer:
+             self.seconds += _SILERO_SECONDS
+             if not self._started:
+                 self._speech = self._speech + _SILERO_SECONDS if p > cfg.start_threshold else 0.0
+-                self._started = self._speech >= cfg.start_seconds
++                if self.seconds > cfg.pre_roll:
++                    self._started = self._speech >= cfg.start_seconds
++                    if self._started and cfg.pre_roll <= 0:
++                        self._heard = cfg.heard_seconds
+                 continue
+             if p > cfg.speech_threshold:
++                if self.seconds > cfg.pre_roll + cfg.wake_tail:
++                    self._heard += _SILERO_SECONDS
+                 self._silence = 0.0
+                 self._asked = False
+                 self.speculated = None
+                 continue
+             self._silence += _SILERO_SECONDS
+-            if self.seconds < cfg.min_command_seconds:
++            if self._heard < cfg.heard_seconds or self.seconds - cfg.pre_roll < cfg.min_command_seconds:
+                 continue
+             spec = cfg.speculate_after_silence
+             if spec is not None and self._silence >= spec:
+                 self._speculate()
+             if self._silence >= cfg.ask_after_silence and not self._asked:
+                 self._asked = True
+-                # Smart Turn judges the audio up to now either way.
++                # Smart Turn judges the audio up to now either way, but
++                # without the pre-roll: with the wake word in front, it
++                # takes short commands ("Alexa ... aus") as unfinished.
+                 audio = self._speculate()
+-                prob = await asyncio.to_thread(cfg.smart_turn, audio)
++                skip = int(cfg.pre_roll * RATE) * 2
++                prob = await asyncio.to_thread(cfg.smart_turn, audio[skip:])
+                 self.turn_probabilities.append(round(prob, 3))
+                 if prob > cfg.turn_threshold:
+                     self.reason = "turn"
+diff --git a/src/wyoming_parakeet_npu/handler.py b/src/wyoming_parakeet_npu/handler.py
+index 4875023..ebea42e 100644
+--- a/src/wyoming_parakeet_npu/handler.py
++++ b/src/wyoming_parakeet_npu/handler.py
+@@ -22,6 +22,7 @@ from wyoming.info import Describe, Info
+ from wyoming.server import AsyncEventHandler
+ 
+ from .endpointing import Endpointer, EndpointingConfig
++from .wake_strip import WakeStripper, join, words_from_tokens
+ 
+ _LOGGER = logging.getLogger(__name__)
+ 
+@@ -37,6 +38,7 @@ class ParakeetEventHandler(AsyncEventHandler):
+         *args,
+         default_language: str = "en",
+         endpointing: Optional[EndpointingConfig] = None,
++        wake_strip: Optional[WakeStripper] = None,
+         **kwargs,
+     ) -> None:
+         super().__init__(*args, **kwargs)
+@@ -50,6 +52,8 @@ class ParakeetEventHandler(AsyncEventHandler):
+         self._wav_path = os.path.join(self._wav_dir.name, "speech.wav")
+         self._wav_file: Optional[wave.Wave_write] = None
+         self._endpointing = endpointing
++        self._wake_strip = wake_strip
++        self._timestamped = model.with_timestamps() if wake_strip else None
+         self._endpointer: Optional[Endpointer] = None
+         self._answered = False
+         # (length of the audio, task transcribing it) started at the last
+@@ -122,14 +126,41 @@ class ParakeetEventHandler(AsyncEventHandler):
+ 
+         return True
+ 
++    # Parakeet sometimes returns nothing at all for speech, depending on the
++    # exact length of the audio: the same command comes out right with a few
++    # hundred ms more or less in front. One retry with this much silence in
++    # front costs a recognition only when the first came back empty.
++    _EMPTY_RETRY_LEAD = 0.2
++
+     async def _recognize(self, waveform: np.ndarray, sample_rate: int) -> str:
+         """Run the model in a worker thread, so the event loop (and Smart Turn)
+         keeps going meanwhile. One recognition at a time."""
+         lang = self.request_language or self.default_language
+         async with self.model_lock:
+-            return await asyncio.to_thread(
+-                self.model.recognize, waveform, language=lang, sample_rate=sample_rate
+-            )
++            text = await asyncio.to_thread(self._recognize_sync, waveform, lang, sample_rate)
++        return text
++
++    def _recognize_sync(self, waveform: np.ndarray, lang: str, sample_rate: int) -> str:
++        if self._wake_strip is None:
++            text = self.model.recognize(waveform, language=lang, sample_rate=sample_rate)
++            if not text.strip() and len(waveform) > sample_rate // 2:
++                lead = int(self._EMPTY_RETRY_LEAD * sample_rate)
++                text = self.model.recognize(np.pad(waveform, (lead, 0)), language=lang, sample_rate=sample_rate)
++                _LOGGER.info("Empty transcript; retried with %.1f s of silence in front: %r", self._EMPTY_RETRY_LEAD, text)
++            return text
++
++        result = self._timestamped.recognize(waveform, language=lang, sample_rate=sample_rate)
++        shift = 0.0
++        if not result.text.strip() and len(waveform) > sample_rate // 2:
++            lead = int(self._EMPTY_RETRY_LEAD * sample_rate)
++            result = self._timestamped.recognize(np.pad(waveform, (lead, 0)), language=lang, sample_rate=sample_rate)
++            shift = self._EMPTY_RETRY_LEAD
++            _LOGGER.info("Empty transcript; retried with %.1f s of silence in front: %r", shift, result.text)
++        words = words_from_tokens(result.tokens or [], [t - shift for t in (result.timestamps or [])])
++        kept, how = self._wake_strip.strip(words)
++        text = join(kept)
++        _LOGGER.info("Heard %r -> %r (%s)", result.text, text, how)
++        return text
+ 
+     def _endpointed_waveform(self, pcm16: bytes) -> np.ndarray:
+         """16 kHz mono PCM as the model's float input, plus the configured
+diff --git a/src/wyoming_parakeet_npu/wake_strip.py b/src/wyoming_parakeet_npu/wake_strip.py
+new file mode 100644
+index 0000000..4aea6a6
+--- /dev/null
++++ b/src/wyoming_parakeet_npu/wake_strip.py
+@@ -0,0 +1,88 @@
++"""Strip the wake word from a transcript of audio that starts with it.
++
++A satellite can send the audio from shortly before its wake word detection
++ahead of the command (`--wake-pre-roll`), so the model hears the command in
++context ("Alexa, aus" instead of a bare "aus", which comes out as "Out.") and
++commands said straight after the wake word keep their start. The detection
++point is `pre_roll` seconds into the audio, and the wake word ends just
++before it. In order:
++
++1. the wake word as such ("Alexa,"), the last one around the detection point;
++2. else the last long word ending by the detection point: the wake word
++   written as something else ("Alexe", "Letzter", "Annexe");
++3. else the wake word glued to the command ("Computerstrah an").
++
++Everything before it goes too. A stream without a wake word (button,
++continued conversation) has silence as its pre-roll: nothing is found.
++"""
++import re
++from dataclasses import dataclass
++from typing import Sequence
++
++
++@dataclass
++class Word:
++    text: str
++    start: float
++    end: float
++
++
++def words_from_tokens(tokens, timestamps, frame=0.08):
++    """Group SentencePiece tokens (a leading space starts a word) into words.
++    Timestamps are token starts (80 ms frames). A word ends one frame after
++    its last token with a letter: punctuation tokens come out whenever the
++    decoder gets to them, often much later."""
++    words = []
++    for tok, ts in zip(tokens, timestamps):
++        if tok.startswith(" ") or not words:
++            words.append(Word(tok.strip(), ts, ts + frame))
++        else:
++            words[-1].text += tok
++            if any(c.isalnum() for c in tok):
++                words[-1].end = ts + frame
++    return [w for w in words if w.text]
++
++
++@dataclass
++class WakeStripper:
++    wake_words: Sequence[str]
++    pre_roll: float
++    after: float = 0.25
++    min_wake_seconds: float = 0.25
++    end_slack: float = 0.05
++
++    def strip(self, words):
++        wake = [w.lower() for w in self.wake_words]
++        letters = lambda t: re.sub(r"[^\w]", "", t.lower())
++        # 1. The wake word as such, the last one around the detection point.
++        cut = None
++        for i, w in enumerate(words):
++            if w.start >= self.pre_roll:
++                break
++            if letters(w.text) in wake and w.end <= self.pre_roll + self.after:
++                cut = i + 1
++        if cut is not None:
++            return list(words[cut:]), "wake word"
++        # 2. Written as something else ("Letzter", "Alexe"): the last long word
++        #    ending by the detection point.
++        for i, w in enumerate(words):
++            if w.end > self.pre_roll + self.end_slack:
++                break
++            if w.end - w.start >= self.min_wake_seconds:
++                cut = i + 1
++        if cut is not None:
++            return list(words[cut:]), "by position"
++        # 3. Glued to the command: "Computerstrah".
++        for i, w in enumerate(words):
++            if w.start >= self.pre_roll:
++                break
++            for ww in wake:
++                rest = w.text[len(ww):].lstrip("-,. ")
++                if letters(w.text).startswith(ww) and len(rest) >= 3:
++                    return [Word(rest, w.start, w.end), *words[i + 1:]], "glued wake word"
++        return list(words), "no wake word"
++
++
++def join(words):
++    text = " ".join(w.text for w in words).strip().lstrip(",.;:!?- ").strip()
++    return text[:1].upper() + text[1:] if text else ""

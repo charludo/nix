@@ -110,12 +110,25 @@
       pkgs.ours.wohnzimmer-wake-words
     ];
     peripheralApi = true; # for the LED ring and the activation log
+    # Send the wake word along: commands said straight after it ("AlexaStrahler
+    # an") start before the detection fires (0.12-0.2 s after the word) and
+    # lost their first syllables, and short commands without it lose the
+    # German context ("aus" -> "Out."). SRV-VOICE strips it again. 1 s holds
+    # the whole word; 0.3/0.5 s leave its tail as a junk word in front.
+    # Replay of the commands since Nov 15: "Voice pipeline — trace Nov 20.md".
+    # Needs "Sprechpausen-Erkennung" = relaxed in HA.
+    sttPreRoll = 1.0;
     # Send audio in 32 ms chunks (default 64 ms): SRV-VOICE's end-of-speech
     # detection sees the pause sooner. Replay of 414 real commands (Nov 14):
     # 20 ms less waiting (median), same errors.
     extraArgs = [
       "--audio-input-block-size"
       "512"
+      # Stream right at the detection instead of after the wake sound: it
+      # goes to the silent dummy card anyway, and waiting for it (0.137 s)
+      # cut off the start of commands said straight after the wake word
+      # ("Voice pipeline — trace Nov 20.md").
+      "--listen-during-wake-sound"
     ];
     # Every activation with its audio, to judge false and missed wakes.
     activationLog = {
