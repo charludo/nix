@@ -1234,7 +1234,7 @@ rec {
     {
       type = "custom:my-slider-v2";
       inherit entity;
-      attribute = "volume_level";
+      mode = "volume";
       vertical = true;
       styles = {
         container = mkStyleProp {
