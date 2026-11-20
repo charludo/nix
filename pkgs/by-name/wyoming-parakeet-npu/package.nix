@@ -36,6 +36,15 @@ python3Packages.buildPythonApplication {
     # commands: 0.38 s instead of 0.78 s from the last word (median), see
     # "End of speech — plan.md".
     ./endpointing.patch
+    # `--wake-pre-roll`/`--wake-word`: the satellite sends audio from before
+    # its wake word detection ahead of each command (LVA's
+    # stt-pre-roll.patch). Strip the wake word from the transcript (as
+    # written, else by its position just before the detection point, so a
+    # misheard "Alexe" or "Letzter" goes too), and start endpointing after it. Also retries an empty transcript once with
+    # 0.2 s of silence in front (Parakeet sometimes returns nothing,
+    # depending on the exact audio length). Replay of the commands since
+    # Nov 15: see "Voice pipeline — trace Nov 20.md".
+    ./wake-word-pre-roll.patch
   ];
 
   postPatch = ''
@@ -100,6 +109,7 @@ python3Packages.buildPythonApplication {
   pythonImportsCheck = [
     "wyoming_parakeet_npu"
     "wyoming_parakeet_npu.endpointing"
+    "wyoming_parakeet_npu.wake_strip"
     "openvino"
     "onnx_asr"
   ];

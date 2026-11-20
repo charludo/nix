@@ -46,6 +46,12 @@ python3Packages.buildPythonApplication rec {
     # (`wake_word_score` event), detected or not. Used by the activation log
     # to collect near misses.
     ./wake-word-scores.patch
+    # `--stt-pre-roll`: start every STT stream with this much audio from
+    # before the wake word detection (silence for streams without one), so
+    # commands said straight after the wake word keep their start and the
+    # STT hears them in context. The STT server strips the wake word again
+    # (wyoming-parakeet-npu's wake-word-pre-roll.patch).
+    ./stt-pre-roll.patch
   ];
 
   # The version is meant to come from git (setuptools-scm) for the package

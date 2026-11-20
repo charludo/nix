@@ -3,6 +3,15 @@ let
   e = config.hass.entities;
 in
 {
+  # The first command after a break spends 1.2-2 s in the default agent
+  # (52 of 63 commands after >30 min idle, Nov 12-20; "Voice pipeline —
+  # trace Nov 20.md"). Suspected: slot lists, gazetteer and intent cache
+  # dropped on any entity add/remove and rebuilt on the next command. Debug
+  # shows "Clearing slot lists", "Full intents load completed in ..." and
+  # "Recognize done in ...". Remove once the cause is known; it also dumps
+  # the exposed entity names on every rebuild.
+  services.home-assistant.config.logger.logs."homeassistant.components.conversation" = "debug";
+
   hass.voice.defaultLanguage = "de";
   hass.voice.ttsEntity = "tts.pocket_tts";
   hass.voice.extraConfig.de.skip_words = [ ];
