@@ -46,10 +46,10 @@ index c7dab4f..9212e03 100644
      def broadcast(self, msgs: "Iterable[message.Message]") -> None:
          """Send messages to every connected API client.
 diff --git a/linux_voice_assistant/satellite.py b/linux_voice_assistant/satellite.py
-index 4fcc93c..4d7a872 100644
+index 4fcc93c..686b472 100644
 --- a/linux_voice_assistant/satellite.py
 +++ b/linux_voice_assistant/satellite.py
-@@ -1,6 +1,7 @@
+@@ -1,10 +1,12 @@
  """Voice satellite protocol."""
  
  import asyncio
@@ -57,7 +57,12 @@ index 4fcc93c..4d7a872 100644
  import hashlib
  import logging
  import posixpath
-@@ -349,6 +350,16 @@ class VoiceSatelliteProtocol(APIServer):
+ import shutil
++import struct
+ import threading
+ import time
+ from collections.abc import Iterable
+@@ -349,6 +351,17 @@ class VoiceSatelliteProtocol(APIServer):
          self._external_wake_words: Dict[str, VoiceAssistantExternalWakeWord] = {}
          self._disconnect_event = asyncio.Event()
  
@@ -69,12 +74,13 @@ index 4fcc93c..4d7a872 100644
 +        self._recent_bytes = 0  # channel 0 bytes held in _recent
 +        self._recorded_bytes = 0
 +        self._wake_mark: Optional[int] = None
++        self._marker_left = b""
 +        self._audio_lock = threading.Lock()
 +
      # ------------------------------------------------------------------
      # Peripheral API helper
      # ------------------------------------------------------------------
-@@ -804,13 +815,81 @@ class VoiceSatelliteProtocol(APIServer):
+@@ -804,13 +817,98 @@ class VoiceSatelliteProtocol(APIServer):
  
      # handle_audio — both channels in ONE message
      def handle_audio(self, audio_chunk: bytes, audio_chunk_2: Optional[bytes] = None) -> None:
@@ -95,6 +101,11 @@ index 4fcc93c..4d7a872 100644
 +    # Audio kept beyond the pre-roll: the wake sound plays between the
 +    # detection and the start of the stream.
 +    _RECENT_EXTRA_SECONDS = 5.0
++
++    # Written over the first samples of the pre-roll, so the STT server knows
++    # this stream has one (other clients' streams don't). Inaudible: ±1-2 of
++    # 32768. Must match wyoming-parakeet-npu's wake_strip.MARKER.
++    _PRE_ROLL_MARKER = struct.pack("<64h", *([1, -1, 2, -2] * 16))
 +
 +    def _remember_audio(self, audio_chunk: bytes, audio_chunk_2: Optional[bytes]) -> None:
 +        """Keep the last pre-roll (+ wake sound) of audio. Caller holds the lock."""
@@ -125,6 +136,7 @@ index 4fcc93c..4d7a872 100644
 +            self.send_messages([request])
 +            pre_roll = self.state.stt_pre_roll
 +            if pre_roll > 0:
++                self._marker_left = self._PRE_ROLL_MARKER
 +                want = int(pre_roll * 16000) * 2
 +                mark = self._wake_mark if from_wake_word else None
 +                self._wake_mark = None
@@ -144,7 +156,7 @@ index 4fcc93c..4d7a872 100644
 +                            skip = max(0, start - pos)
 +                            if skip and chunk_2 is not None:
 +                                chunk_2 = chunk_2[skip:]
-+                            self._send_audio(chunk[skip:], chunk_2)
++                            self._send_pre_roll(chunk[skip:], chunk_2)
 +                        pos = end
 +            self._is_streaming_audio = True
 +
@@ -153,12 +165,23 @@ index 4fcc93c..4d7a872 100644
 +        for off in range(0, n_bytes, block):
 +            n = min(block, n_bytes - off)
 +            two = self.state.audio_input_channels >= 2
-+            self._send_audio(bytes(n), bytes(n) if two else None)
++            self._send_pre_roll(bytes(n), bytes(n) if two else None)
++
++    def _send_pre_roll(self, chunk: bytes, chunk_2: Optional[bytes]) -> None:
++        """Send audio, the first of it overwritten with the marker."""
++        left = self._marker_left
++        if left:
++            n = min(len(left), len(chunk))
++            chunk = left[:n] + chunk[n:]
++            if chunk_2 is not None:
++                chunk_2 = left[:n] + chunk_2[n:]
++            self._marker_left = left[n:]
++        self._send_audio(chunk, chunk_2)
 +
      # ------------------------------------------------------------------
      # Wake word / stop
      # ------------------------------------------------------------------
-@@ -832,6 +911,10 @@ class VoiceSatelliteProtocol(APIServer):
+@@ -832,6 +930,10 @@ class VoiceSatelliteProtocol(APIServer):
          self._timer_ring_start = None
          _LOGGER.debug("Stopping timer finished sound")
          self._pipeline_active = True
@@ -169,7 +192,7 @@ index 4fcc93c..4d7a872 100644
          self._emit(
              LVAEvent.WAKE_WORD_DETECTED,
              {"id": getattr(wake_word, "id", None), "wake_word": wake_word_phrase},
-@@ -853,8 +936,7 @@ class VoiceSatelliteProtocol(APIServer):
+@@ -853,8 +955,7 @@ class VoiceSatelliteProtocol(APIServer):
              "Starting audio streaming for: %s",
              wake_word_phrase,
          )
@@ -179,7 +202,7 @@ index 4fcc93c..4d7a872 100644
          self._emit(LVAEvent.LISTENING)
  
      def _on_wakeup_sound_finished(self, wake_word_phrase: str) -> None:
-@@ -863,8 +945,7 @@ class VoiceSatelliteProtocol(APIServer):
+@@ -863,8 +964,7 @@ class VoiceSatelliteProtocol(APIServer):
              "Wakeup sound finished, starting audio streaming for: %s",
              wake_word_phrase,
          )
@@ -189,7 +212,7 @@ index 4fcc93c..4d7a872 100644
          self._emit(LVAEvent.LISTENING)
  
      def start_listening(self) -> None:
-@@ -897,8 +978,7 @@ class VoiceSatelliteProtocol(APIServer):
+@@ -897,8 +997,7 @@ class VoiceSatelliteProtocol(APIServer):
      def _on_start_listening_sound_finished(self) -> None:
          """Callback invoked when the start-listening chime finishes; begin STT streaming."""
          _LOGGER.debug("Start-listening sound finished, starting audio streaming")
@@ -199,7 +222,7 @@ index 4fcc93c..4d7a872 100644
          self._emit(LVAEvent.LISTENING)
  
      def stop(self) -> None:
-@@ -953,8 +1033,7 @@ class VoiceSatelliteProtocol(APIServer):
+@@ -953,8 +1052,7 @@ class VoiceSatelliteProtocol(APIServer):
                      self._pipeline_active = False
                      self.unduck()
                      return

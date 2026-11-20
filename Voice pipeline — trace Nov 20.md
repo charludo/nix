@@ -120,3 +120,11 @@ Fix: the sync writes the file and reloads only when the lists changed.
 - **closest_intent speed**: slot values are normalised once, scored in rapidfuzz's C loop (`process.extractOne`) and cached per slot text. Music commands: 350–590 ms → 3–20 ms, with the same results on all 313 transcripts since Nov 10. Diacritics are ignored for slot values ("Antonin De Roaque" → Antonín Dvořák).
 - **Intents**: "Wie ist das Wetter in den nächsten sieben Tagen" and "Sieben Tage Wetter" → WetterWoche, "Wie lange geht der Timer" → TimerRestzeit; "Wecker für 8 30 Uhr" (closest_intent turns "8.30" into "8 30", which Duckling can't read) → remembrance repairs it to "8:30".
 - Replay of all 313 transcripts, old against new: 7 commands change, all fixed (the four above, plus Borodin ×2, Bruckner and Dvořák); the other 306 route identically.
+
+## Pre-roll marker (Nov 20, not deployed)
+
+The phone app sends no pre-roll, and SRV-VOICE treated its streams like the satellite's: "Spiele Musik von Alexander Borodin" lost "Spiele" (position fallback). HA passes no client information to Wyoming STT (only the language), so the satellite now writes a marker over the first 64 samples of its pre-roll (±1–2 of 32768, inaudible). The server does pre-roll endpointing and wake word stripping only for streams that start with it; everything else is transcribed and endpointed as is. HA passes satellite audio unchanged (no gain or noise suppression configured).
+
+Replay of six recordings (CPU): with the marker, the same results as before; without it, nothing is stripped, and streams starting at the command keep their first word.
+
+**Deploy the satellite first, then SRV-VOICE.** An old server ignores the marker. A new server treats an old satellite's streams like a phone's, so "Computer" alone ends the command.
