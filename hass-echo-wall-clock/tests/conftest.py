@@ -15,7 +15,7 @@ package = types.ModuleType("echo_wall_clock")
 package.__path__ = [str(PKG_DIR)]
 sys.modules["echo_wall_clock"] = package
 
-for name in ("protocol", "clock"):
+for name in ("protocol", "clock", "power", "bluez"):
     spec = importlib.util.spec_from_file_location(f"echo_wall_clock.{name}", PKG_DIR / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules[f"echo_wall_clock.{name}"] = module

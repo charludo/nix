@@ -15,6 +15,9 @@ reminders, several timers at once and the notification indicator is still to be 
 - **Classic Bluetooth, through BlueZ.** The clock isn't Bluetooth LE, so Home Assistant's own
   Bluetooth stack and ESPHome proxies can't reach it. The integration talks to BlueZ over the
   system D-Bus (HA OS and most installs have this) and needs a Python built with Bluetooth sockets.
+- **`CAP_NET_RAW` for Home Assistant**, which HA OS and most installs give it for its own Bluetooth
+  stack. The integration needs it to put the idle link into power saving mode; without it, a
+  warning is logged and the clock's batteries last about a week instead of months.
 - **An adapter within range of the clock.** Classic Bluetooth, a few metres through walls.
 - **The clock away from its Echo.** Remove it in the Alexa app or switch the Echo off, or the two
   compete for it.
@@ -35,7 +38,11 @@ Serial Port service on the other end. Home Assistant publishes one, and when the
 connects back, encrypted, to the clock's data channel, sends the time and every alert it should
 show, and stays connected, sending the time again every half hour. If the clock goes away (new
 batteries, out of range), it's brought up to date when it's back; alerts cancelled meanwhile are
-deleted then. Alerts are stored, so a Home Assistant restart loses nothing.
+deleted then.
+
+Two seconds after the last message, the link is put into Bluetooth's sniff mode, as an Echo does:
+the clock's radio then only wakes every half second instead of all the time. Anything sent to the
+clock wakes the link first, so it reaches the clock up to half a second later. Alerts are stored, so a Home Assistant restart loses nothing.
 
 The messages are the Alexa Gadgets Toolkit's, byte for byte what an Echo sends. The clock reads
 alert IDs as numbers, so it only ever gets 10-digit ones made up here; any other ID would collide

@@ -27,6 +27,8 @@ from dbus_fast import BusType, Message, MessageType, Variant
 from dbus_fast.aio import MessageBus
 from dbus_fast.service import ServiceInterface, method
 
+from . import power
+
 _LOGGER = logging.getLogger(__name__)
 
 BLUEZ = "org.bluez"
@@ -80,15 +82,51 @@ class Candidate:
 
 
 class RfcommLink:
-    """The clock's data channel; see `clock.Link`."""
+    """The clock's data channel; see `clock.Link`. Asks for sniff mode
+    whenever it has been idle for a moment (see `power`)."""
 
-    def __init__(self, sock: socket.socket) -> None:
+    def __init__(
+        self, sock: socket.socket, address: str | None = None, adapter: str | None = None
+    ) -> None:
         self._sock = sock
         self._loop = asyncio.get_running_loop()
+        self._address = address
+        self._adapter = adapter
+        self._idle: asyncio.TimerHandle | None = None
+        self._touch()
+
+    def _touch(self) -> None:
+        """Traffic: ask for sniff mode once it has been quiet for a while."""
+        if self._address is None or self._adapter is None:
+            return
+        if self._idle is not None:
+            self._idle.cancel()
+        self._idle = self._loop.call_later(power.IDLE_SECONDS, self._sniff)
+
+    def _sniff(self) -> None:
+        global _sniff_denied
+        self._idle = None
+        try:
+            power.request_sniff(self._adapter, self._address)
+        except PermissionError as err:
+            if not _sniff_denied:
+                _sniff_denied = True
+                _LOGGER.warning(
+                    "Can't put the link to the clock into power saving (sniff) mode: %s. "
+                    "Home Assistant needs CAP_NET_RAW for that; without it, the clock's "
+                    "batteries last about a week",
+                    err,
+                )
+        except (OSError, ValueError) as err:
+            _LOGGER.debug("Sniff mode for %s: %s", self._address, err)
 
     @classmethod
     async def open(
-        cls, address: str, channel: int = DATA_CHANNEL, local: str | None = None
+        cls,
+        address: str,
+        channel: int = DATA_CHANNEL,
+        local: str | None = None,
+        adapter: str | None = None,
     ) -> RfcommLink:
         def connect() -> socket.socket:
             sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
@@ -106,24 +144,39 @@ class RfcommLink:
                 raise
             return sock
 
-        return cls(await asyncio.get_running_loop().run_in_executor(None, connect))
+        sock = await asyncio.get_running_loop().run_in_executor(None, connect)
+        return cls(sock, address, adapter)
 
     async def send(self, data: bytes) -> None:
         await self._loop.sock_sendall(self._sock, data)
+        self._touch()
 
     async def recv(self) -> bytes:
-        return await self._loop.sock_recv(self._sock, 4096)
+        data = await self._loop.sock_recv(self._sock, 4096)
+        self._touch()
+        return data
 
     def close(self) -> None:
+        if self._idle is not None:
+            self._idle.cancel()
+            self._idle = None
         self._sock.close()
 
 
-async def open_link(address: str, local: str | None = None, attempts: int = 3) -> RfcommLink:
+# Warn about a missing capability once, not on every link.
+_sniff_denied = False
+
+
+async def open_link(
+    address: str, local: str | None = None, attempts: int = 3, adapter: str | None = None
+) -> RfcommLink:
     """Open the data channel, retrying briefly: the first try right after the
-    link comes up is sometimes reset while encryption is still being set up."""
+    link comes up is sometimes reset while encryption is still being set up.
+    With the `adapter` (its D-Bus path), the link goes into sniff mode when
+    idle."""
     for attempt in range(attempts):
         try:
-            return await RfcommLink.open(address, DATA_CHANNEL, local)
+            return await RfcommLink.open(address, DATA_CHANNEL, local, adapter)
         except OSError as err:
             if attempt == attempts - 1:
                 raise
