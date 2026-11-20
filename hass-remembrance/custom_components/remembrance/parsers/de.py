@@ -94,15 +94,21 @@ _ABOUT = re.compile(r"\b(?:daran,?\s+dass|daran,?|an|für|dass)\b", re.I)
 
 
 # Voice pipelines may turn punctuation into spaces (closest_intent does):
-# "3,5 Minuten" arrives as "3 5 Minuten", "am 3.11." as "am 3 11". Clock
-# times ("6 30") Duckling reads as they are.
+# "3,5 Minuten" arrives as "3 5 Minuten", "am 3.11." as "am 3 11", "8.30 Uhr"
+# as "8 30 Uhr". Duckling reads a split clock time only right after "um"
+# ("um 6 30"), not "für 8 30 Uhr morgens", so it gets its colon back unless
+# a duration follows ("2 30 Minuten" is not a time).
 _SPLIT_DECIMAL = re.compile(r"\b(\d+) (\d) (sekunden?|minuten?|stunden?)\b", re.I)
 _SPLIT_DATE = re.compile(r"\bam (\d{1,2}) (\d{1,2})\b", re.I)
+_SPLIT_CLOCK = re.compile(
+    r"\b([01]?\d|2[0-3]) ([0-5]\d)\b(?!\s*(?:sekunden?|minuten?|stunden?|tagen?)\b)", re.I
+)
 
 
 def repair(text: str) -> str:
     text = _SPLIT_DECIMAL.sub(r"\1,\2 \3", text)
-    return _SPLIT_DATE.sub(r"am \1.\2.", text)
+    text = _SPLIT_DATE.sub(r"am \1.\2.", text)
+    return _SPLIT_CLOCK.sub(r"\1:\2", text)
 
 
 def kind_of(text: str) -> str | None:

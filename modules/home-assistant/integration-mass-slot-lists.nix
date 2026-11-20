@@ -42,6 +42,29 @@ in
       description = "Language code to use";
     };
 
+    artistSources = lib.mkOption {
+      type = lib.types.nonEmptyListOf (
+        lib.types.enum [
+          "track"
+          "album"
+          "author"
+          "narrator"
+        ]
+      );
+      default = [
+        "track"
+        "album"
+      ];
+      description = ''
+        Where the names in `{mass_artist}` come from. MA's own artist list
+        holds only album artists and audiobook authors and narrators: a
+        composer credited only on tracks (classical albums list the
+        conductor) was missing and got fuzzy-matched to some other artist,
+        and book authors were matched instead. The order doesn't matter:
+        closest_intent takes the closest name of all.
+      '';
+    };
+
     interval = lib.mkOption {
       type = lib.types.str;
       default = "1h";
@@ -87,13 +110,16 @@ in
           "mass-token:${cfg.massTokenPath}"
           "hass-token:${cfg.hassTokenPath}"
         ];
-        ExecStart = lib.concatStringsSep " " [
-          (lib.getExe pkgs.ours.home-assistant.mass-slot-lists)
-          "--mass-url=${cfg.massUrl}"
-          "--hass-url=${cfg.hassUrl}"
-          "--language=${cfg.language}"
-          "--output=${stateFile}"
-        ];
+        ExecStart = lib.concatStringsSep " " (
+          [
+            (lib.getExe pkgs.ours.home-assistant.mass-slot-lists)
+            "--mass-url=${cfg.massUrl}"
+            "--hass-url=${cfg.hassUrl}"
+            "--language=${cfg.language}"
+            "--output=${stateFile}"
+          ]
+          ++ map (s: "--artist-source=${s}") cfg.artistSources
+        );
       };
     };
 
