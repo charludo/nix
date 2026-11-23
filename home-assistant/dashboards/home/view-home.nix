@@ -427,6 +427,28 @@ in
           ];
         }
 
+        {
+          square = false;
+          type = "grid";
+          columns = 1;
+          title = "Luftqualität";
+          cards = [
+            # Like the temperature carousel: the tile only gets its look there.
+            {
+              type = "custom:simple-swipe-card";
+              view_mode = "single";
+              show_pagination = false;
+              cards = [
+                (ha._addCardModStyle ''
+                  .info .value {
+                    color: {{ {'green': 'var(--green)', 'yellow': 'var(--yellow)', 'red': 'var(--red)'}.get(states('${e.sensor.aranet4.threshold}'), 'inherit') }};
+                  }
+                '' (ha.mkTempTile "CO₂ Büro" e.sensor.aranet4.carbon_dioxide))
+              ];
+            }
+          ];
+        }
+
       ];
     }
   ];
