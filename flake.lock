@@ -952,8 +952,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1795172413,
-        "narHash": "sha256-N6i2hIwaPwOE6N+S/LN5XKeq3euiwiU2ydyTB/osQHE=",
+        "lastModified": 1795432145,
+        "narHash": "sha256-3MmwYmSs5m8AiRZ21W0stqKCpH9DynQdC/YqN1biv+U=",
         "path": "/home/charlotte/Projekte/hass-custom-integrations",
         "type": "path"
       },
@@ -965,8 +965,8 @@
     "hass-tts-relay": {
       "flake": false,
       "locked": {
-        "lastModified": 1795430979,
-        "narHash": "sha256-lRITUbPANka+9kelCOrUeKUFY1A+VxRNpJxpWYdbxKI=",
+        "lastModified": 1795432486,
+        "narHash": "sha256-2FORHiYQhHXDKwwZ5emkHUEBdQO5eubAJekduXGpNG8=",
         "path": "/home/charlotte/Projekte/hass-tts-relay",
         "type": "path"
       },

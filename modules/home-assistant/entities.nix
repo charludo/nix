@@ -11,38 +11,42 @@ in
   };
 
   config.hass.entities = lib.mkMerge (
+    let
+      deviceEntities =
+        deviceName: device:
+        lib.mapAttrsToList
+          (
+            nixKey: haDomain:
+            lib.optionalAttrs ((device.${nixKey} or [ ]) != [ ]) {
+              ${haDomain}.${mkSlug deviceName} = {
+                device = mkSlug deviceName;
+              }
+              // lib.genAttrs device.${nixKey} (
+                e:
+                if e == haDomain then
+                  "${haDomain}.${mkSlug deviceName}"
+                else
+                  "${haDomain}.${mkSlug deviceName}_${e}"
+              );
+            }
+          )
+          {
+            binary_sensor = "binary_sensor";
+            diagnostic = "sensor";
+            light = "light";
+            number = "number";
+            select = "select";
+            sensor = "sensor";
+            switch = "switch";
+          };
+    in
     lib.concatLists (
       lib.mapAttrsToList (
         deviceName: device:
-        [ { zigbee.${mkSlug deviceName} = deviceName; } ]
-        ++
-          lib.mapAttrsToList
-            (
-              nixKey: haDomain:
-              lib.optionalAttrs (device.${nixKey} != [ ]) {
-                ${haDomain}.${mkSlug deviceName} = {
-                  device = mkSlug deviceName;
-                }
-                // lib.genAttrs device.${nixKey} (
-                  e:
-                  if e == haDomain then
-                    "${haDomain}.${mkSlug deviceName}"
-                  else
-                    "${haDomain}.${mkSlug deviceName}_${e}"
-                );
-              }
-            )
-            {
-              binary_sensor = "binary_sensor";
-              diagnostic = "sensor";
-              light = "light";
-              number = "number";
-              select = "select";
-              sensor = "sensor";
-              switch = "switch";
-            }
+        [ { zigbee.${mkSlug deviceName} = deviceName; } ] ++ deviceEntities deviceName device
       ) cfg.devices.zigbee
     )
+    ++ lib.concatLists (lib.mapAttrsToList deviceEntities cfg.devices.bluetooth)
 
     ++
       lib.mapAttrsToList

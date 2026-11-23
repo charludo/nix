@@ -33,32 +33,44 @@ in
 
     systemd.services.ha-reconciler =
       let
+        mkDevice = deviceName: dev: {
+          name = deviceName;
+          area_slug = lib.ha.mkSlug dev.area;
+          entities =
+            lib.foldlAttrs
+              (
+                acc: nixKey: haDomain:
+                if (dev.${nixKey} or [ ]) == [ ] then
+                  acc
+                else
+                  acc // { ${haDomain} = (acc.${haDomain} or [ ]) ++ dev.${nixKey}; }
+              )
+              { }
+              {
+                binary_sensor = "binary_sensor";
+                diagnostic = "sensor";
+                light = "light";
+                number = "number";
+                select = "select";
+                sensor = "sensor";
+                switch = "switch";
+              };
+        };
+
         zhaManifestFile = pkgs.writeText "ha-reconciler-zha.json" (
           builtins.toJSON (
-            lib.mapAttrsToList (deviceName: dev: {
-              ieee = lib.toLower dev.id;
-              name = deviceName;
-              area_slug = lib.ha.mkSlug dev.area;
-              entities =
-                lib.foldlAttrs
-                  (
-                    acc: nixKey: haDomain:
-                    if dev.${nixKey} == [ ] then
-                      acc
-                    else
-                      acc // { ${haDomain} = (acc.${haDomain} or [ ]) ++ dev.${nixKey}; }
-                  )
-                  { }
-                  {
-                    binary_sensor = "binary_sensor";
-                    diagnostic = "sensor";
-                    light = "light";
-                    number = "number";
-                    select = "select";
-                    sensor = "sensor";
-                    switch = "switch";
-                  };
-            }) config.hass.devices.zigbee
+            lib.mapAttrsToList (
+              deviceName: dev: mkDevice deviceName dev // { ieee = lib.toLower dev.id; }
+            ) config.hass.devices.zigbee
+          )
+        );
+
+        bluetoothManifestFile = pkgs.writeText "ha-reconciler-bluetooth.json" (
+          builtins.toJSON (
+            lib.mapAttrsToList (
+              deviceName: dev:
+              mkDevice deviceName dev // { inherit (dev) address integration; }
+            ) config.hass.devices.bluetooth
           )
         );
 
@@ -101,6 +113,7 @@ in
         wantedBy = [ "multi-user.target" ];
         restartTriggers = [
           zhaManifestFile
+          bluetoothManifestFile
           entityManifestFile
           satelliteManifestFile
           pkgs.ours.home-assistant.ha-reconciler
@@ -116,6 +129,7 @@ in
             --url ${lib.escapeShellArg cfg.url} \
             --token-file "$CREDENTIALS_DIRECTORY/token" \
             --manifest ${zhaManifestFile} \
+            --bluetooth-manifest ${bluetoothManifestFile} \
             --entity-manifest ${entityManifestFile} \
             --satellite-manifest ${satelliteManifestFile} \
             || true
