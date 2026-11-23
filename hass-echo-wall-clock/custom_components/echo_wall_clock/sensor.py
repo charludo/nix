@@ -1,5 +1,3 @@
-"""The next timer, alarm and reminder, each with the full list as an attribute."""
-
 from __future__ import annotations
 
 from datetime import datetime
@@ -22,8 +20,6 @@ async def async_setup_entry(
 
 
 class NextAlertSensor(ClockEntity, SensorEntity):
-    """When the next alert of one kind is (or was) due; ringing ones count."""
-
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
     def __init__(self, runtime, kind: str) -> None:

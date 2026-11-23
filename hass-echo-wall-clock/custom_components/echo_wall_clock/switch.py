@@ -1,5 +1,3 @@
-"""The clock's notification indicator."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -21,8 +19,6 @@ async def async_setup_entry(
 
 
 class IndicatorSwitch(ClockEntity, SwitchEntity):
-    """On is what an Echo does for a new notification; kept across reconnects."""
-
     @property
     def is_on(self) -> bool:
         return self.runtime.clock.state.indicator

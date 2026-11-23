@@ -14,7 +14,7 @@ let
     lang:
     let
       forLang = lib.filterAttrs (_: i: langOf i == lang) cfg.intents;
-      intents = lib.mapAttrs (_: i: { data = [ { sentences = i.sentences; } ]; }) (
+      intents = lib.mapAttrs (_: i: { data = [ { inherit (i) sentences; } ]; }) (
         lib.filterAttrs (_: i: i.sentences != [ ]) forLang
       );
       mergeField =
@@ -70,7 +70,7 @@ in
               description = "Language code to use";
             };
             lists = lib.mkOption {
-              type = yamlFormat.type;
+              inherit (yamlFormat) type;
               default = { };
               description = "Slot lists merged into this language's custom_sentences file";
             };
@@ -80,7 +80,7 @@ in
               description = "Expansion rules merged into this language's custom_sentences file";
             };
             responses = lib.mkOption {
-              type = yamlFormat.type;
+              inherit (yamlFormat) type;
               default = { };
               description = "Responses merged into this language's custom_sentences file";
             };
@@ -139,11 +139,6 @@ in
             type = lib.types.nullOr lib.types.path;
             default = null;
             description = "Path to the alarmclock sound file played on the satellite's target Sonos";
-          };
-          duck = lib.mkOption {
-            type = lib.types.nullOr lib.types.path;
-            default = null;
-            description = "Path to near-silent audio file used to trick the satellite's target Sonos into ducking the audio during STT recoginition";
           };
         };
       };

@@ -1,10 +1,3 @@
-"""Keeping clocks connected and happy, inside Home Assistant.
-
-`Shared` is one system bus connection and one SPP record for all clocks;
-`ClockRuntime` is one clock: its stored state, the background task that serves
-its sessions, and the timers that announce (and end) due alerts.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -31,8 +24,10 @@ from .const import (
     EVENT_ALERT_DUE,
     EVENT_ALERT_ENDED,
     POLL_INTERVAL,
+    SHARED_LOCK,
     STORAGE_VERSION,
 )
+from .mirror import Mirror
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,8 +35,6 @@ PROFILE_RETRY = 10.0
 
 
 class Shared:
-    """The D-Bus connection and SPP record, shared by every configured clock."""
-
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.bluez = Bluez()
@@ -50,15 +43,17 @@ class Shared:
 
     @classmethod
     async def acquire(cls, hass: HomeAssistant) -> Shared:
-        shared: Shared | None = hass.data.get(DOMAIN)
-        if shared is None:
-            shared = cls(hass)
-            await shared.bluez.connect()
-            hass.data[DOMAIN] = shared
-        shared.users += 1
-        if shared.users == 1:
-            await shared._register()
-        return shared
+        # Clocks' entries are set up concurrently; they must end up on one bus.
+        async with hass.data.setdefault(SHARED_LOCK, asyncio.Lock()):
+            shared: Shared | None = hass.data.get(DOMAIN)
+            if shared is None:
+                shared = cls(hass)
+                await shared.bluez.connect()
+                hass.data[DOMAIN] = shared
+            shared.users += 1
+            if shared.users == 1:
+                await shared._register()
+            return shared
 
     async def release(self) -> None:
         self.users -= 1
@@ -73,14 +68,13 @@ class Shared:
 
     async def _register(self) -> None:
         try:
-            await self.bluez.register_profile(self._lost)
+            await self.bluez.register_profile(self._register_again_soon)
         except BluezError as err:
             _LOGGER.warning("Couldn't publish the Serial Port record, retrying: %s", err)
-            self._lost()
+            self._register_again_soon()
 
     @callback
-    def _lost(self) -> None:
-        """BlueZ dropped the record (or refused it): try again shortly."""
+    def _register_again_soon(self) -> None:
         if self.users <= 0 or self._retry:
             return
 
@@ -93,8 +87,6 @@ class Shared:
 
 
 class ClockRuntime:
-    """One configured clock."""
-
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, shared: Shared) -> None:
         self.hass = hass
         self.entry = entry
@@ -112,8 +104,8 @@ class ClockRuntime:
         self._announced: dict[str, datetime] = {}
         self._local_address: str | None = None
         self._known_info = None
-        # Set by the integration's setup once the device is registered.
         self.device_id: str | None = None
+        self.mirror = Mirror(self)
 
     @property
     def ring_for(self) -> timedelta:
@@ -126,12 +118,9 @@ class ClockRuntime:
     def ringing(self, alert: Alert) -> bool:
         return alert.at <= dt_util.now()
 
-    # --- lifecycle ------------------------------------------------------------
-
     async def async_start(self) -> None:
         self.clock.state = ClockState.from_dict(await self._store.async_load())
         self._known_info = self.clock.state.info
-        # Alerts that ran out while Home Assistant was down.
         for alert in self.clock.expire(self.ring_for):
             self._fire(EVENT_ALERT_ENDED, alert, "expired")
         with contextlib.suppress(BluezError, KeyError):
@@ -140,12 +129,18 @@ class ClockRuntime:
         self._unsubs.append(
             self.shared.bluez.watch_connected(self.adapter, self.address, self._link_changed)
         )
-        self._schedule()
+        self.reschedule()
         self.entry.async_create_background_task(
             self.hass, self._serve(), f"{DOMAIN} {self.address}", eager_start=True
         )
+        await self.mirror.async_start()
+
+    async def async_options_updated(self) -> None:
+        self.reschedule()
+        await self.mirror.async_restart()
 
     async def async_stop(self) -> None:
+        self.mirror.stop()
         for unsub in self._unsubs:
             unsub()
         for unsub in self._due.values():
@@ -159,7 +154,6 @@ class ClockRuntime:
             self._wake.set()
 
     async def _serve(self) -> None:
-        """Forever: when the clock links up, connect back and stay."""
         while True:
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), POLL_INTERVAL.total_seconds())
@@ -175,8 +169,6 @@ class ClockRuntime:
             # Let the clock finish its own disconnect before looking again.
             await asyncio.sleep(1)
 
-    # --- changes ------------------------------------------------------------
-
     @callback
     def async_add_listener(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
         self._listeners.append(listener)
@@ -185,7 +177,7 @@ class ClockRuntime:
     @callback
     def _changed(self) -> None:
         self._store.async_delay_save(self.clock.state.as_dict, 1)
-        self._schedule()
+        self.reschedule()
         info = self.clock.state.info
         if info and info != self._known_info:
             self._known_info = info
@@ -201,11 +193,8 @@ class ClockRuntime:
                 sw_version=info.firmware or None,
             )
 
-    # --- due and ended alerts -------------------------------------------------
-
     @callback
-    def _schedule(self) -> None:
-        """One timer per alert: when it's due, then when it should stop ringing."""
+    def reschedule(self) -> None:
         alerts = self.clock.state.alerts
         for key in list(self._due):
             if key not in alerts:
@@ -238,7 +227,7 @@ class ClockRuntime:
     def _now_due(self, alert: Alert) -> None:
         self._announced[alert.key] = alert.at
         self._fire(EVENT_ALERT_DUE, alert)
-        self._schedule()
+        self.reschedule()
         for listener in list(self._listeners):
             listener()
 

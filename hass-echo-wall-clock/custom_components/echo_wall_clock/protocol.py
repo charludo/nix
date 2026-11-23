@@ -11,8 +11,6 @@ checksum is 0x02 + 0x00 + the sum of the unescaped payload bytes.
 The clock decodes with fixed-size buffers: a directive header with anything but
 namespace and name (a real Echo sends nothing else) is dropped silently, which
 is why `directive()` never sets messageId or dialogRequestId.
-
-No Home Assistant imports here.
 """
 
 from __future__ import annotations
@@ -33,8 +31,6 @@ ALERT_TYPES = (TIMER, ALARM, REMINDER)
 class ProtocolError(Exception):
     """A frame or message that can't be read."""
 
-
-# --- protobuf, just enough of it --------------------------------------------
 
 Field = tuple[int, "bytes | str | int | bool | list[Field] | None"]
 
@@ -83,8 +79,7 @@ def _read_varint(buf: bytes, i: int) -> tuple[int, int]:
 
 
 def decode(buf: bytes) -> list[tuple[int, bytes | int]]:
-    """Fields of one message level, without a schema: length-delimited values
-    stay bytes (decode them again for nested messages)."""
+    # Without a schema, nested messages stay bytes until decoded themselves.
     out: list[tuple[int, bytes | int]] = []
     i = 0
     while i < len(buf):
@@ -116,9 +111,6 @@ def _text(value: bytes | int | None) -> str:
     return value.decode(errors="replace") if isinstance(value, bytes) else ""
 
 
-# --- messages ----------------------------------------------------------------
-
-
 def directive(namespace: str, name: str, payload: list[Field] | None = None) -> bytes:
     return encode((1, [(1, [(1, namespace), (2, name)]), (2, payload)]))
 
@@ -128,7 +120,6 @@ def discover() -> bytes:
 
 
 def iso(moment: datetime) -> str:
-    """The clock's time format: local time with offset, whole seconds."""
     if moment.tzinfo is None:
         raise ValueError("naive datetime")
     return moment.isoformat(timespec="seconds")
@@ -161,7 +152,6 @@ def clear_indicator() -> bytes:
 
 
 def header(message: bytes) -> tuple[str, str]:
-    """(namespace, name) of a directive or event."""
     try:
         body = _first(decode(message), 1)
         head = _first(decode(body), 1) if isinstance(body, bytes) else None
@@ -173,8 +163,6 @@ def header(message: bytes) -> tuple[str, str]:
 
 @dataclass
 class GadgetInfo:
-    """What a clock says about itself in its Discover.Response."""
-
     serial: str = ""
     name: str = ""
     description: str = ""
@@ -200,7 +188,6 @@ class GadgetInfo:
 
 
 def parse_discover_response(message: bytes) -> GadgetInfo:
-    """Read a Discover.Response event (endpoints[0] only)."""
     if header(message) != ("Alexa.Discovery", "Discover.Response"):
         raise ProtocolError("not a Discover.Response")
     event = decode(_first(decode(message), 1))
@@ -224,9 +211,6 @@ def parse_discover_response(message: bytes) -> GadgetInfo:
     return info
 
 
-# --- framing -----------------------------------------------------------------
-
-
 def _escape(data: bytes) -> bytes:
     out = bytearray()
     for b in data:
@@ -238,8 +222,6 @@ def _escape(data: bytes) -> bytes:
 
 
 class Framer:
-    """Frames outgoing messages and splits the incoming byte stream."""
-
     def __init__(self) -> None:
         self._seq = -1
         self._buf = bytearray()
@@ -248,6 +230,7 @@ class Framer:
 
     def frame(self, payload: bytes) -> bytes:
         self._seq = (self._seq + 1) & 0xFF
+        # The sequence number goes out unescaped, so it must never look like a marker.
         while self._seq in _SPECIAL:
             self._seq = (self._seq + 1) & 0xFF
         checksum = (PACKET_ID + sum(payload)) & 0xFFFF
@@ -259,7 +242,6 @@ class Framer:
         )
 
     def feed(self, data: bytes) -> Iterator[bytes]:
-        """Payloads of the frames completed by `data`; bad frames are skipped."""
         for b in data:
             if b == SOF:
                 self._buf, self._escaped, self._inside = bytearray(), False, True
