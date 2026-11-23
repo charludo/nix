@@ -1,19 +1,5 @@
-"""One clock: what it should show, and the sessions that make it show it.
-
-The clock comes to us: about once a minute while it misses its Echo, it opens a
-Bluetooth link and waits a few seconds for the Echo to connect back. Whoever
-notices that (the BlueZ layer) calls `run_session` with a way to open the data
-channel; the session discovers the clock, sets its time, replays every alert,
-and then stays connected, re-sending the time every half hour, until the link
-drops.
-
-Alerts are kept here, not just sent: the clock forgets nothing while it's
-connected, but a new session (after a battery change, or Home Assistant
-restarting) must bring it back up to date. Cancelling an alert while the clock
-is away is remembered until it's back.
-
-No Home Assistant imports here.
-"""
+# Alerts are kept here, not just sent: a new session (after a battery change,
+# or Home Assistant restarting) must bring the clock back up to date.
 
 from __future__ import annotations
 
@@ -39,13 +25,9 @@ SETTLE = 0.2
 
 
 class Link(Protocol):
-    """A connected data channel to the clock."""
-
     async def send(self, data: bytes) -> None: ...
 
-    async def recv(self) -> bytes:
-        """Some bytes; b"" when the link is closed."""
-        ...
+    async def recv(self) -> bytes: ...  # b"" once the link is closed
 
     def close(self) -> None: ...
 
@@ -55,11 +37,8 @@ Opener = Callable[[], Awaitable[Link]]
 
 @dataclass
 class Alert:
-    """`key` is the caller's name for it (`alert_id` outside); `token` is the
-    clock's, always generated here: the clock reads tokens as numbers, so any
-    other token collides with every other one (each new alert replaces the
-    last, deleting one deletes "it")."""
-
+    # `key` is the caller's ID; `token` the clock's, always generated here. The
+    # clock reads tokens as numbers, so any other token collides with all others.
     key: str
     token: str
     kind: str
@@ -91,10 +70,7 @@ class Alert:
 
 @dataclass
 class ClockState:
-    """Everything that survives a restart."""
-
     alerts: dict[str, Alert] = field(default_factory=dict)
-    # Cancelled while the clock was away; deleted on its next session.
     pending_deletes: set[str] = field(default_factory=set)
     indicator: bool = False
     info: GadgetInfo | None = None
@@ -131,7 +107,6 @@ def is_token(value: str) -> bool:
 
 
 def new_token(taken: set[str] = frozenset()) -> str:
-    """Numeric, like the Echo's (10 digits), and not already in use."""
     while (token := str(secrets.randbelow(10**TOKEN_DIGITS)).zfill(TOKEN_DIGITS)) in taken:
         pass
     return token
@@ -157,12 +132,9 @@ class WallClock:
     def connected(self) -> bool:
         return self._link is not None
 
-    # --- what callers do ---------------------------------------------------
-
     async def set_alert(
         self, kind: str, at: datetime, key: str | None = None, label: str | None = None
     ) -> Alert:
-        """Add an alert, or move/replace the one with this key."""
         kind = kind.upper()
         if kind not in ALERT_TYPES:
             raise ValueError(f"alert type {kind!r}")
@@ -192,7 +164,6 @@ class WallClock:
         return await self.set_alert(alert.kind, at, key)
 
     async def cancel_alert(self, key: str) -> bool:
-        """Remove an alert; a ringing one stops ringing. False if unknown."""
         alert = self.state.alerts.pop(key, None)
         if alert is None:
             return False
@@ -219,8 +190,7 @@ class WallClock:
         return await self._send(protocol.time_info(self._now()))
 
     def expire(self, older_than: timedelta) -> list[Alert]:
-        """Forget alerts whose time is more than `older_than` past, without
-        telling the clock (it stops on its own by then)."""
+        # Not sent to the clock: it has stopped ringing on its own by then.
         cutoff = self._now() - older_than
         gone = [a for a in self.state.alerts.values() if a.at < cutoff]
         for alert in gone:
@@ -229,10 +199,7 @@ class WallClock:
             self._changed()
         return gone
 
-    # --- sessions ----------------------------------------------------------
-
     async def run_session(self, open_link: Opener) -> None:
-        """Connect, bring the clock up to date, and stay until the link drops."""
         link = await open_link()
         self._framer = Framer()
         rx = Framer()
@@ -300,7 +267,6 @@ class WallClock:
     async def _next(
         inbox: asyncio.Queue[bytes], reading: asyncio.Task, timeout: float
     ) -> bytes | None:
-        """The next message; None on timeout or when the link has closed."""
         getting = asyncio.ensure_future(inbox.get())
         done, _ = await asyncio.wait(
             {getting, reading}, timeout=timeout, return_when="FIRST_COMPLETED"
@@ -325,5 +291,5 @@ class WallClock:
     def _changed(self) -> None:
         try:
             self._on_change()
-        except Exception:  # a listener's problem, not the session's
+        except Exception:  # a listener's problem must not end the session
             _LOGGER.exception("Change listener failed")

@@ -1,5 +1,3 @@
-"""Send the time now (it's also sent on every connect and every half hour)."""
-
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity

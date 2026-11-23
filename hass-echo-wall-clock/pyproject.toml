@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "echo_wall_clock"
 version = "0.1.0"
@@ -6,10 +10,23 @@ readme = "README.md"
 license = { text = "AGPL-3.0" }
 requires-python = ">=3.13"
 authors = [{ name = "Charlotte Hartmann Paludo" }]
+dependencies = ["dbus-fast>=2.0"]
+
+[project.optional-dependencies]
+test = ["homeassistant>=2026.9.0", "pytest>=8", "pytest-asyncio>=0.21"]
+dev = ["echo_wall_clock[test]", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/charludo/hass-echo-wall-clock"
+Issues = "https://github.com/charludo/hass-echo-wall-clock/issues"
+
+[tool.setuptools]
+packages = []
 
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+extend-exclude = [".venv", "build", "dist"]
 
 [tool.ruff.lint]
 select = [
@@ -36,4 +53,5 @@ indent-style = "space"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+asyncio_mode = "auto"
 filterwarnings = ["error"]

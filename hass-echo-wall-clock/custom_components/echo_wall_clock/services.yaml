@@ -17,7 +17,6 @@ set_timer:
       example: "Pasta"
       selector:
         text:
-
 set_alarm:
   fields:
     device_id: *device
@@ -28,14 +27,12 @@ set_alarm:
         datetime:
     alert_id: *alert_id
     label: *label
-
 set_reminder:
   fields:
     device_id: *device
     at: *at
     alert_id: *alert_id
     label: *label
-
 update_alert:
   fields:
     device_id: *device
@@ -54,7 +51,6 @@ update_alert:
       selector:
         duration:
           allow_negative: true
-
 cancel_alert:
   fields:
     device_id: *device
@@ -62,7 +58,6 @@ cancel_alert:
       required: true
       selector:
         text:
-
 cancel_all:
   fields:
     device_id: *device
@@ -74,12 +69,10 @@ cancel_all:
             - timer
             - alarm
             - reminder
-
 list_alerts:
   fields:
     device_id: *device
     kind: *kind
-
 sync_time:
   fields:
     device_id: *device

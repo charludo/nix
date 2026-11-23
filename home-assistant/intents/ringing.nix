@@ -74,16 +74,16 @@ in
             continue_on_error = true;
           }
           {
-            action = "tts_relay.silence";
+            action = "tts_relay.stop";
             data.entity_id = [
               e.media_player.living_room
               e.media_player.office
             ];
           }
         ];
-        # tts_relay's voice effect: "silent" drops the reply.
+        # tts_relay's intent_sounds rule: "silent" drops the reply.
         card = {
-          type = "voice_effect";
+          type = "tts_relay";
           title = "silent";
           content = "";
         };

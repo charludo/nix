@@ -1,8 +1,5 @@
-"""Import the integration's pure modules without Home Assistant.
-
-`protocol` and `clock` have no HA imports; the package's `__init__` does, so the
-modules are loaded as part of a stand-in package instead.
-"""
+"""`protocol`, `clock`, `power` and `bluez` must not import Home Assistant: they
+are tested without it, loaded into a stand-in package (the real `__init__` does)."""
 
 import importlib.util
 import sys

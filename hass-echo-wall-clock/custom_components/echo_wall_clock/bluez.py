@@ -1,16 +1,7 @@
-"""BlueZ, over D-Bus and Bluetooth sockets: finding, pairing and reaching clocks.
-
-Home Assistant's own Bluetooth stack is Bluetooth LE only; the clock speaks
-Classic Bluetooth, so this talks to BlueZ directly. What the clock needs from
-its "Echo":
-
-- a Serial Port (SPP) service record: after it links up, the clock looks for
-  one and gives up on us if there is none;
-- an RFCOMM connection to its data channel (4), authenticated and encrypted
-  with the stored link key, within a few seconds of the link coming up.
-
-No Home Assistant imports here.
-"""
+# Home Assistant's Bluetooth stack is LE only and the clock is Classic
+# Bluetooth, hence BlueZ directly. After linking up, the clock looks for a
+# Serial Port service record and gives up without one, and expects an
+# encrypted RFCOMM connection to its data channel within a few seconds.
 
 from __future__ import annotations
 
@@ -47,11 +38,10 @@ BT_SECURITY_MEDIUM = 2  # authenticated link key, encrypted
 
 
 class BluezError(Exception):
-    """BlueZ said no, or isn't there."""
+    pass
 
 
 def sockets_supported() -> bool:
-    """Whether this Python can open Bluetooth sockets at all."""
     return hasattr(socket, "AF_BLUETOOTH") and hasattr(socket, "BTPROTO_RFCOMM")
 
 
@@ -69,8 +59,6 @@ class Adapter:
 
 @dataclass
 class Candidate:
-    """A clock BlueZ knows about."""
-
     address: str
     name: str
     adapter: str
@@ -78,13 +66,7 @@ class Candidate:
     connected: bool
 
 
-# --- link ---------------------------------------------------------------------
-
-
 class RfcommLink:
-    """The clock's data channel; see `clock.Link`. Asks for sniff mode
-    whenever it has been idle for a moment (see `power`)."""
-
     def __init__(
         self, sock: socket.socket, address: str | None = None, adapter: str | None = None
     ) -> None:
@@ -93,21 +75,27 @@ class RfcommLink:
         self._address = address
         self._adapter = adapter
         self._idle: asyncio.TimerHandle | None = None
+        self._sniffing: asyncio.Task | None = None
         self._touch()
 
     def _touch(self) -> None:
-        """Traffic: ask for sniff mode once it has been quiet for a while."""
         if self._address is None or self._adapter is None:
             return
         if self._idle is not None:
             self._idle.cancel()
-        self._idle = self._loop.call_later(power.IDLE_SECONDS, self._sniff)
+        self._idle = self._loop.call_later(power.IDLE_SECONDS, self._sniff_now)
 
-    def _sniff(self) -> None:
-        global _sniff_denied
+    def _sniff_now(self) -> None:
         self._idle = None
+        self._sniffing = self._loop.create_task(self._sniff())
+
+    async def _sniff(self) -> None:
+        global _sniff_denied
         try:
-            power.request_sniff(self._adapter, self._address)
+            # A raw socket and an ioctl: blocking calls.
+            await self._loop.run_in_executor(
+                None, power.request_sniff, self._adapter, self._address
+            )
         except PermissionError as err:
             if not _sniff_denied:
                 _sniff_denied = True
@@ -160,20 +148,20 @@ class RfcommLink:
         if self._idle is not None:
             self._idle.cancel()
             self._idle = None
+        if self._sniffing is not None:
+            self._sniffing.cancel()
+            self._sniffing = None
         self._sock.close()
 
 
-# Warn about a missing capability once, not on every link.
 _sniff_denied = False
 
 
 async def open_link(
     address: str, local: str | None = None, attempts: int = 3, adapter: str | None = None
 ) -> RfcommLink:
-    """Open the data channel, retrying briefly: the first try right after the
-    link comes up is sometimes reset while encryption is still being set up.
-    With the `adapter` (its D-Bus path), the link goes into sniff mode when
-    idle."""
+    # The first try right after the link comes up is sometimes reset while
+    # encryption is still being set up.
     for attempt in range(attempts):
         try:
             return await RfcommLink.open(address, DATA_CHANNEL, local, adapter)
@@ -185,12 +173,9 @@ async def open_link(
     raise AssertionError("unreachable")
 
 
-# --- D-Bus objects we export ---------------------------------------------------
-
-
 class _Profile(ServiceInterface):
-    """An SPP server profile, only so BlueZ publishes the record the clock
-    looks for. The clock never connects to it; anything that does is hung up."""
+    # Exists only so BlueZ publishes the record the clock looks for. The clock
+    # never connects to it; anything that does is hung up.
 
     def __init__(self, on_release: Callable[[], None]) -> None:
         super().__init__("org.bluez.Profile1")
@@ -210,7 +195,7 @@ class _Profile(ServiceInterface):
 
 
 class _Agent(ServiceInterface):
-    """Accepts the pairing it is there for (the clock has no display or buttons)."""
+    # Accepts everything: the clock has no display or buttons to confirm with.
 
     def __init__(self) -> None:
         super().__init__("org.bluez.Agent1")
@@ -252,16 +237,12 @@ class _Agent(ServiceInterface):
         pass
 
 
-# --- BlueZ ------------------------------------------------------------------------
-
-
 class Bluez:
-    """A system bus connection and what we do with BlueZ over it."""
-
     def __init__(self) -> None:
         self._bus: MessageBus | None = None
         self._profile_registered = False
         self._on_profile_lost: Callable[[], None] | None = None
+        self._pending: set[asyncio.Task] = set()
 
     async def connect(self) -> None:
         try:
@@ -314,7 +295,11 @@ class Bluez:
         )
         return value.value
 
-    # adapters and devices
+    def _in_background(self, coro) -> asyncio.Task:
+        task = asyncio.ensure_future(coro)
+        self._pending.add(task)
+        task.add_done_callback(self._pending.discard)
+        return task
 
     async def adapters(self) -> list[Adapter]:
         found = []
@@ -354,7 +339,6 @@ class Bluez:
         return sorted(found, key=lambda c: c.address)
 
     async def discover(self, adapter: str, seconds: float) -> list[Candidate]:
-        """Look for clocks in pairing mode (Classic Bluetooth inquiry)."""
         await self._call(
             adapter,
             "org.bluez.Adapter1",
@@ -371,7 +355,6 @@ class Bluez:
         return [c for c in await self.clocks() if c.adapter == adapter]
 
     async def pair(self, adapter: str, address: str) -> None:
-        """Pair and trust, with an agent that accepts (the clock can't confirm)."""
         path = device_path(adapter, address)
         agent = _Agent()
         self.bus.export(AGENT_PATH, agent)
@@ -409,7 +392,6 @@ class Bluez:
     def watch_connected(
         self, adapter: str, address: str, callback: Callable[[bool], None]
     ) -> Callable[[], None]:
-        """Call back with the link state whenever it changes; returns an unsubscribe."""
         path = device_path(adapter, address)
         rule = (
             "type='signal',sender='org.bluez',interface='org.freedesktop.DBus.Properties',"
@@ -430,13 +412,13 @@ class Bluez:
                 callback(bool(changed["Connected"].value))
 
         self.bus.add_message_handler(handler)
-        adding = asyncio.ensure_future(self._match(rule, True))
+        adding = self._in_background(self._match(rule, True))
 
         def unsubscribe() -> None:
             adding.cancel()
             if self._bus is not None:
                 self._bus.remove_message_handler(handler)
-                asyncio.ensure_future(self._match(rule, False))
+                self._in_background(self._match(rule, False))
 
         return unsubscribe
 
@@ -453,11 +435,8 @@ class Bluez:
                 )
             )
 
-    # the SPP record
-
     async def register_profile(self, on_lost: Callable[[], None]) -> None:
-        """Publish the SPP record. `on_lost` runs if BlueZ drops it (e.g. when
-        bluetoothd restarts); register again then."""
+        # BlueZ drops the record when bluetoothd restarts; `on_lost` registers it again.
         if self._profile_registered:
             return
 

@@ -1,30 +1,23 @@
-"""Sniff mode for the clock's Bluetooth link.
-
-The link to the clock stays up all the time, and in active mode the clock's
-radio listens every few milliseconds: its batteries lasted a week instead of
-months. In sniff mode it only wakes at agreed intervals. An Echo asks for
-that; BlueZ has no setting for it, and Linux only does it by itself with an
-idle timeout that is off by default (and lives in debugfs). So once the link
-has been idle for a moment, this asks the controller for sniff mode directly:
-the HCI "Sniff Mode" command for the clock's connection, over a raw HCI
-socket. That needs CAP_NET_RAW, which Home Assistant has for its own
-Bluetooth stack. Sending data brings the link back to active by itself (the
-kernel does that before any RFCOMM data goes out).
-
-No Home Assistant imports here.
-"""
+# In active mode the clock's radio listens every few milliseconds: its batteries
+# lasted a week instead of months. An Echo asks for sniff mode; BlueZ has no
+# setting for it, and the kernel only enters it after a debugfs idle timeout
+# that is off by default. So the controller is asked directly, over a raw HCI
+# socket (CAP_NET_RAW). The kernel wakes the link by itself before sending data.
 
 from __future__ import annotations
 
 import fcntl
 import socket
 import struct
+from pathlib import Path
 
 # How long the link has to be idle before asking, and the sniff interval
 # (in 0.625 ms slots). The clock accepted anything from 0.5 to 5 s; data for
 # it waits at most one interval.
 IDLE_SECONDS = 2.0
 SNIFF_SLOTS = 800  # 0.5 s
+
+CAP_NET_RAW = 13
 
 # <bluetooth/hci.h>
 HCIGETCONNINFO = 0x800448D5  # _IOR('H', 213, int)
@@ -42,7 +35,6 @@ _CONN_INFO_SIZE = 16
 
 
 def adapter_index(adapter: str) -> int:
-    """`/org/bluez/hci0` -> 0."""
     name = adapter.rstrip("/").rsplit("/", 1)[-1]
     if not name.startswith("hci") or not name[3:].isdigit():
         raise ValueError(f"not a BlueZ adapter path: {adapter}")
@@ -55,8 +47,6 @@ def conn_info_request(address: str) -> bytearray:
 
 
 def conn_handle(reply: bytes, address: str) -> int:
-    """The connection handle from a HCIGETCONNINFO reply, checking that it
-    is the clock's connection."""
     handle, bdaddr = struct.unpack_from("<H6s", reply, _CONN_INFO_REQ_SIZE)
     if bdaddr[::-1] != bytes.fromhex(address.replace(":", "")):
         raise OSError(f"no connection to {address}")
@@ -68,11 +58,18 @@ def sniff_command(handle: int, slots: int = SNIFF_SLOTS) -> bytes:
     return struct.pack("<BHB", HCI_COMMAND_PKT, OP_SNIFF_MODE, len(params)) + params
 
 
+def can_request_sniff(status: Path = Path("/proc/self/status")) -> bool:
+    try:
+        for line in status.read_text().splitlines():
+            if line.startswith("CapEff:"):
+                return bool(int(line.split()[1], 16) >> CAP_NET_RAW & 1)
+    except (OSError, ValueError, IndexError):
+        pass
+    # Unknown: better no warning than a wrong one.
+    return True
+
+
 def request_sniff(adapter: str, address: str) -> None:
-    """Ask the adapter to put its link to `address` into sniff mode. The
-    answer comes as an HCI event, which the kernel handles; a link already in
-    sniff mode just gets a refusal. Raises OSError (PermissionError without
-    CAP_NET_RAW)."""
     with socket.socket(socket.AF_BLUETOOTH, socket.SOCK_RAW, socket.BTPROTO_HCI) as sock:
         sock.bind((adapter_index(adapter),))
         request = conn_info_request(address)

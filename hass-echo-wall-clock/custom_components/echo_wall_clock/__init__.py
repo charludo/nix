@@ -1,10 +1,3 @@
-"""Echo Wall Clock: the clock's timers, alarms and reminders, without an Echo.
-
-Home Assistant takes the Echo's place: it keeps the clock connected over Classic
-Bluetooth (BlueZ), sets its time, and puts alerts on its LED ring. What sets
-those alerts (voice, automations, another integration) is up to the caller.
-"""
-
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
@@ -90,14 +83,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: EchoWallClockConfigEntr
 
 
 async def _options_updated(hass: HomeAssistant, entry: EchoWallClockConfigEntry) -> None:
-    entry.runtime_data._schedule()
-
-
-# --- actions --------------------------------------------------------------------
+    await entry.runtime_data.async_options_updated()
 
 
 def _local(value: Any) -> datetime:
-    """A moment from a datetime or a time of day (the next one), in local time."""
     if isinstance(value, datetime):
         return (
             dt_util.as_local(value)
@@ -217,7 +206,6 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         else:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_change")
         if at <= dt_util.now():
-            # Moved into the past: that's the end of it.
             await runtime.async_cancel(key)
             return {**alert.as_dict(), "cancelled": True}
         return _response(runtime, await runtime.clock.move_alert(key, at))

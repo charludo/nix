@@ -1,5 +1,3 @@
-"""Whether the clock is connected (and so showing what it should)."""
-
 from __future__ import annotations
 
 from homeassistant.components.binary_sensor import (

@@ -1,12 +1,9 @@
-"""A real Home Assistant core per test, with this integration as a custom
-component and BlueZ replaced by a simulated world of adapters and clocks."""
-
 import asyncio
 import sys
 from pathlib import Path
 
 import pytest
-from homeassistant import loader
+from homeassistant import block_async_io, loader
 from homeassistant.bootstrap import async_load_base_functionality
 from homeassistant.config_entries import ConfigEntries
 from homeassistant.core import HomeAssistant
@@ -14,6 +11,24 @@ from homeassistant.setup import async_setup_component
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG_DIR = ROOT / "custom_components" / "echo_wall_clock"
+
+# HA enables this in its own bootstrap, which these tests skip, and leaves out
+# open(), listdir() and friends under pytest: exactly what an integration gets wrong.
+block_async_io._IN_TESTS = False
+block_async_io.enable()
+
+
+@pytest.fixture(autouse=True)
+def no_blocking_calls_in_the_loop(caplog):
+    yield
+    blocking = [
+        message
+        for phase in ("setup", "call")
+        for record in caplog.get_records(phase)
+        if "Detected blocking call" in (message := record.getMessage())
+        and "integration 'echo_wall_clock'" in message
+    ]
+    assert not blocking, blocking[0]
 
 
 async def start_hass(config_dir: Path) -> HomeAssistant:

@@ -53,9 +53,6 @@ def events(hass, name):
     return seen
 
 
-# --- config flow -------------------------------------------------------------------
-
-
 async def test_flow_offers_an_already_paired_clock(hass, world):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "known")
@@ -120,9 +117,6 @@ async def advance(hass, result):
         await hass.async_block_till_done()
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
     return result
-
-
-# --- sessions and entities ------------------------------------------------------------
 
 
 async def test_connects_when_the_clock_comes_and_updates_the_device(hass, world):
@@ -276,3 +270,29 @@ async def test_unload_releases_bluez(hass, world):
     assert not world.profile
     assert not world.watchers[ADDRESS]
     await asyncio.sleep(0)
+
+
+@pytest.mark.parametrize(
+    ("language", "title"),
+    [("en", "Put the clock into pairing mode"), ("de", "Uhr in den Kopplungsmodus versetzen")],
+)
+async def test_ui_texts_load(hass, language, title):
+    from homeassistant.helpers.translation import async_get_translations
+
+    texts = await async_get_translations(hass, language, "config", ["echo_wall_clock"])
+    assert texts["component.echo_wall_clock.config.step.prepare.title"] == title
+
+
+async def test_flow_warns_when_the_clock_cant_save_power(hass, world):
+    world.can_sniff = False
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"address": ADDRESS})
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "no_power_saving")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {"address": ADDRESS, "adapter": ADAPTER}
+
+    from homeassistant.helpers.translation import async_get_translations
+
+    texts = await async_get_translations(hass, "de", "config", [DOMAIN])
+    assert "CAP_NET_RAW" in texts[f"component.{DOMAIN}.config.step.no_power_saving.description"]

@@ -101,3 +101,22 @@ async def test_missing_permission_warns_once(monkeypatch, caplog):
         theirs.close()
     assert [r.message for r in caplog.records].count(caplog.records[0].message) == 1
     assert "CAP_NET_RAW" in caplog.records[0].message
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        ("Name:\tpython3\nCapEff:\t000001ffffffffff\n", True),
+        ("Name:\tpython3\nCapEff:\t0000000000000000\n", False),
+        ("Name:\tpython3\nCapEff:\t0000000000002000\n", True),
+        ("Name:\tpython3\n", True),
+    ],
+)
+def test_can_request_sniff_reads_the_capability(tmp_path, status, expected):
+    path = tmp_path / "status"
+    path.write_text(status)
+    assert power.can_request_sniff(path) is expected
+
+
+def test_can_request_sniff_without_proc(tmp_path):
+    assert power.can_request_sniff(tmp_path / "missing") is True
