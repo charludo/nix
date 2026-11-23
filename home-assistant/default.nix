@@ -11,6 +11,7 @@
     ./intents
     ./scripts
 
+    ./aranet.nix
     ./areas.nix
     ./assets.nix
     ./buttons.nix
