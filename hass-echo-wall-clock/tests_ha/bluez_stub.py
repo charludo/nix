@@ -29,6 +29,7 @@ class World:
         self.paired: list[str] = []
         self.profile = False
         self.fail_pairing = False
+        self.can_sniff = True
 
     def clock(self, address: str = ADDRESS):
         from fakeclock import FakeClock
@@ -108,6 +109,8 @@ def install(monkeypatch) -> World:
     clock = importlib.import_module("custom_components.echo_wall_clock.clock")
     monkeypatch.setattr(clock, "SETTLE", 0)
     monkeypatch.setattr(clock, "DISCOVER_TIMEOUT", 0.3)
+    power = importlib.import_module("custom_components.echo_wall_clock.power")
+    monkeypatch.setattr(power, "can_request_sniff", lambda: world.can_sniff)
     for module in ("", ".config_flow"):
         target = importlib.import_module(f"custom_components.echo_wall_clock{module}")
         monkeypatch.setattr(target, "sockets_supported", lambda: True)

@@ -1,5 +1,3 @@
-"""The base for this integration's entities: one device per clock."""
-
 from __future__ import annotations
 
 from homeassistant.helpers.device_registry import DeviceInfo

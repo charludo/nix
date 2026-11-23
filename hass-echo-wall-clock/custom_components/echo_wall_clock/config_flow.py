@@ -1,5 +1,3 @@
-"""Adding a clock: one BlueZ already knows, or one in pairing mode."""
-
 from __future__ import annotations
 
 import asyncio
@@ -13,6 +11,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -21,11 +20,16 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
+from . import power
 from .bluez import Adapter, Bluez, BluezError, Candidate, sockets_supported
 from .const import (
     CONF_ADAPTER,
     CONF_ADDRESS,
+    CONF_MIRROR_TIMERS,
+    CONF_MIRROR_VOICE_TIMERS,
     CONF_RING_FOR,
+    DEFAULT_MIRROR_TIMERS,
+    DEFAULT_MIRROR_VOICE_TIMERS,
     DEFAULT_RING_FOR,
     DOMAIN,
     SCAN_SECONDS,
@@ -64,8 +68,7 @@ class EchoWallClockConfigFlow(ConfigFlow, domain=DOMAIN):
             self._bluez.close()
 
     async def _then(self, step_id: str) -> ConfigFlowResult:
-        """After a background task: through "progress done" if progress was
-        shown (it must follow one), straight on if the task was already done."""
+        # HA requires "progress done" after a progress step, and only then.
         if self._progress_shown:
             self._progress_shown = False
             return self.async_show_progress_done(next_step_id=step_id)
@@ -74,8 +77,6 @@ class EchoWallClockConfigFlow(ConfigFlow, domain=DOMAIN):
     def _unconfigured(self, candidates: list[Candidate]) -> dict[str, Candidate]:
         configured = {e.unique_id for e in self._async_current_entries(include_ignore=False)}
         return {c.address: c for c in candidates if c.address.upper() not in configured}
-
-    # --- start: which adapter, which clock ------------------------------------
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if not sockets_supported():
@@ -111,7 +112,6 @@ class EchoWallClockConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_known(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Clocks this adapter has paired before; or look for a new one."""
         if user_input is not None:
             if user_input[CONF_ADDRESS] == SCAN:
                 return await self.async_step_prepare()
@@ -140,8 +140,6 @@ class EchoWallClockConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             ),
         )
-
-    # --- a new clock: scan, pick, pair ----------------------------------------
 
     async def async_step_prepare(
         self, user_input: dict[str, Any] | None = None
@@ -213,25 +211,40 @@ class EchoWallClockConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self._create()
 
     async def _create(self) -> ConfigFlowResult:
-        address = self._chosen.address.upper()
-        await self.async_set_unique_id(address)
+        await self.async_set_unique_id(self._chosen.address.upper())
         self._abort_if_unique_id_configured()
+        if not await self.hass.async_add_executor_job(power.can_request_sniff):
+            return await self.async_step_no_power_saving()
+        return self._entry()
+
+    async def async_step_no_power_saving(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self._entry()
+        return self.async_show_form(step_id="no_power_saving")
+
+    def _entry(self) -> ConfigFlowResult:
         return self.async_create_entry(
             title=self._chosen.name or "Echo Wall Clock",
-            data={CONF_ADDRESS: address, CONF_ADAPTER: self._adapter.path},
+            data={CONF_ADDRESS: self._chosen.address.upper(), CONF_ADAPTER: self._adapter.path},
         )
 
 
 class EchoWallClockOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data={CONF_RING_FOR: int(user_input[CONF_RING_FOR])})
-        current = self.config_entry.options.get(CONF_RING_FOR, DEFAULT_RING_FOR)
+            return self.async_create_entry(
+                data={**user_input, CONF_RING_FOR: int(user_input[CONF_RING_FOR])}
+            )
+        options = self.config_entry.options
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_RING_FOR, default=current): NumberSelector(
+                    vol.Required(
+                        CONF_RING_FOR, default=options.get(CONF_RING_FOR, DEFAULT_RING_FOR)
+                    ): NumberSelector(
                         NumberSelectorConfig(
                             min=10,
                             max=3600,
@@ -239,7 +252,15 @@ class EchoWallClockOptionsFlow(OptionsFlow):
                             unit_of_measurement="s",
                             mode=NumberSelectorMode.BOX,
                         )
-                    )
+                    ),
+                    vol.Required(
+                        CONF_MIRROR_TIMERS,
+                        default=options.get(CONF_MIRROR_TIMERS, DEFAULT_MIRROR_TIMERS),
+                    ): BooleanSelector(),
+                    vol.Required(
+                        CONF_MIRROR_VOICE_TIMERS,
+                        default=options.get(CONF_MIRROR_VOICE_TIMERS, DEFAULT_MIRROR_VOICE_TIMERS),
+                    ): BooleanSelector(),
                 }
             ),
         )
