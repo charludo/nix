@@ -21,6 +21,7 @@ These changes are independent of collecting more training or test material.
   - Generate the same voices saying confusable words and sentences, as negatives. Otherwise "Marie's voice" itself becomes a wake cue.
 - Check: Marie's tries on the test days stay the headline number. Charlotte's must not drop.
 - Risk: cloned voices sound cleaner than the satellite mic. Run them through the same augmentation (room noise, RIRs) as all synthetic clips.
+- Decided (Nov 23): Marie agreed. The clones go into wakesmith's synthetic pool (next to Piper and Pocket), not into the real positives, so the ~5× weight stays on real recordings. References: approved tries from the training days, TV and Sonos off. Needs Kyutai's gated voice-cloning weights (`kyutai/pocket-tts`).
 
 ## 5. Automatic hard-negative mining
 
@@ -42,7 +43,7 @@ These changes are independent of collecting more training or test material.
   - Patch it, like the trainer patch: an env var `WAKESMITH_MODEL_ARGS` overriding the defaults. The torch port supports neither residual connections nor repeated blocks, so only filter counts and kernel sizes.
 - Arms, 8 runs each, everything else as v5 ×8:
   - **M (wider):** pointwise 96,96,96,96; first conv 48. About 2× the compute.
-  - **L (wider):** pointwise 128,128,128,128; first conv 64. About 4×.
+  - ~~**L (wider):** pointwise 128,128,128,128; first conv 64. About 4×.~~ Dropped (Nov 23).
   - Control: v5 ×8 itself, rerun with 8 new seeds on v6 data.
 - Latency: same kernel sizes and stride, so the same receptive field and the same 30 ms step. Detection is not delayed, it only costs more compute per step.
 - Before deploying an arm, on the satellite:
@@ -67,13 +68,19 @@ These changes are independent of collecting more training or test material.
   - Marie and Charlotte separately;
   - false wakes during TV separately from other false wakes.
 
-## Order and size
+## Order and size (decided Nov 23)
 
-- One round with arms on the v6 data:
-  - control;
+- **New material:** room recording Nov 17 07:28 – Nov 23 10:00, labelled in round live8 (954 clips) plus a check round (mined candidates and a background spot check, 200 clips). The 28 "mentions" of live8 are discards.
+- **Split:**
+  - training: everything v5 trained on, plus Nov 17, 18, 20, 21, 23;
+  - selection (pick and threshold, never trained on): v5's test days, room day 1 + Nov 13–15;
+  - report (never trained on, final numbers only): Nov 19 + Nov 22. Both speakers, both words, 7 of the 13 live false wakes.
+- **Mining (5):** once, with the 8 models scored for live8, before the round. Clear candidates are used unheard, unclear ones only after the check round. No second mining round: the reverse check before the pick covers it.
+- **One round, 8 runs per arm and word, on two CCX63 (one per word):**
+  - control (v5 recipe on data-v6);
   - +synthetic voices;
-  - +synthetic voices, wider M;
-  - +synthetic voices, wider L;
-  - room RIRs once they're measured.
-- 8 runs per arm. M and L train slower; L about 2–3× as long per run.
-- Mining (5) runs before the round, and its clips go into every arm.
+  - +synthetic voices, M model.
+- Room RIRs (7) later, as an extra arm against the winner. Measured Nov 23 (phone as speaker, 7 spots: desk, coffee maker, table head, entrance, kitchen counter, both sofa seats; RT60 ~0.7 s): `voice-pipeline/wakeword/rir/irs/`.
+- **Pick:** per run, the threshold for ≤ 0.1 false wakes/h on the selection days (window 5). Then a reverse check on the page: negatives the top runs score ≥ 0.9 on, and their wakes on unlabelled moments.
+- **Report:** on Nov 19 + 22, against v5 as deployed. Includes TV vs other false wakes, from HA's media history (`live8/media_history.tsv`).
+- Runbook and scripts: `voice-pipeline/wakeword/ws2/v6/`.
