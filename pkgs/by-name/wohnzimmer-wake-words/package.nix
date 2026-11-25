@@ -4,36 +4,61 @@
   writeText,
 }:
 let
-  # Our own microWakeWord models, trained with wakesmith v0.4.8 on the living
-  # room: German Piper and Pocket TTS voices plus real tries and false wakes
-  # from the satellite (see "Wake word — Training plan.md"). Own ids, so they
-  # don't shadow LVA's built-in `alexa`.
+  # Our own microWakeWord models, trained with wakesmith v0.4.8 (plus local
+  # patches) on the living room: German Piper and Pocket TTS voices, real tries
+  # and false wakes from the satellite, the room's own background as
+  # augmentation noise (see voice-pipeline/wakeword/RECIPE.md and "Wake word —
+  # v7 plan.md"). Own ids, so they don't shadow LVA's built-in `alexa`.
   #
   # probabilityCutoff is only the default: once a sensitivity is set on the
   # device page in Home Assistant, LVA uses that instead (per wake word slot).
-  # Cutoffs: set per model on labelled room recordings it never trained on
-  # (day 1 + Nov 13-15, 92 h), for about 0.1 false wakes/h.
+  #
+  # Numbers: 6 labelled test days (140 h; tries: Alexa 111, Computer 145) the
+  # models never trained on. Cutoff = the highest that still catches as many
+  # tries as at 0.1 false wakes/h. The runs were picked on these days too, so
+  # expect slightly less on new ones. Each model file is named after its run;
+  # to switch, swap the commented `file`/`probabilityCutoff` pair.
   models = {
     computer_wohnzimmer = {
       name = "Computer (Wohnzimmer)";
       phrase = "Computer";
-      # v5 (Nov 17, run v5nw8-c6: negatives weighted 8x), best of 16 runs:
-      # 99/103 tries at 0.08 false wakes/h, Marie 7/9 (v4-c5 at 0.995:
-      # 97/103, Marie 7/9, 0.05/h). Usable from 0.92 (99/103, 0.09/h) to
-      # 0.97 (94/103, 0.08/h); 0.98 gives 92/103 at 0.04/h.
-      probabilityCutoff = 0.95;
+      # v7, M model, 40k steps, negatives x32: 141/145 tries, Charlotte 133/135
+      # (with TV or music on 39/41), Marie 8/10, 12 false wakes (0.09/h).
+      # At 0.95 instead: 139/145, Charlotte 131/135 (TV 38/41), Marie 8/10,
+      # 8 false wakes (0.06/h).
+      file = ./computer-v7hx32m40-c1.tflite;
+      probabilityCutoff = 0.93;
+      # v7, S model, negatives x16, fewer false wakes: 137/145, Charlotte
+      # 130/135 (TV 36/41), Marie 7/10, 5 false wakes (0.04/h).
+      # file = ./computer-v7h-c3.tflite;
+      # probabilityCutoff = 0.975;
+      # v5 (live until Nov 25): 135/145, Charlotte 127/135 (TV 33/41),
+      # Marie 8/10, 7 false wakes (0.05/h).
+      # file = ./computer-v5nw8-c6.tflite;
+      # probabilityCutoff = 0.95;
     };
     alexa_wohnzimmer = {
       name = "Alexa (Wohnzimmer)";
       phrase = "Alexa";
-      # v5 (Nov 17, run v5nw8-c4: negatives weighted 8x), best of 16 runs:
-      # 31/33 tries at 0.09 false wakes/h, Marie 13/13 (v4-c17 at 0.97:
-      # 31/33, Marie 12/13, 0.10/h). Counts after the Nov 17 word check.
-      probabilityCutoff = 0.95;
+      # v7, M model, 40k steps, negatives x48: 98/111 tries, Marie 55/62 (with
+      # TV or music on 14/15), Charlotte 43/49 (TV 22/27), 13 false wakes
+      # (0.09/h).
+      file = ./alexa-v7hx48m40-c15.tflite;
+      probabilityCutoff = 0.845;
+      # v7, M model, 40k steps, negatives x32, more of Charlotte's tries over
+      # TV and fewer false wakes: 98/111, Marie 54/62 (TV 13/15), Charlotte
+      # 44/49 (TV 23/27), 10 false wakes (0.07/h).
+      # file = ./alexa-v7hx32m40-c44.tflite;
+      # probabilityCutoff = 0.94;
+      # v5 (live until Nov 25): 89/111, Marie 47/62 (TV 13/15), Charlotte
+      # 42/49 (TV 22/27), 11 false wakes (0.08/h).
+      # file = ./alexa-v5nw8-c4.tflite;
+      # probabilityCutoff = 0.95;
     };
   };
 
-  # microWakeWord's model manifest, as wakesmith exports it.
+  # microWakeWord's model manifest, as wakesmith exports it (the M models need
+  # no larger tensor arena: scored with the same pymicro-wakeword as LVA).
   manifest =
     id: m:
     writeText "${id}.json" (
@@ -60,7 +85,7 @@ in
     lib.mapAttrsToList (id: m: [
       {
         name = "${id}.tflite";
-        path = ./. + "/${id}.tflite";
+        path = m.file;
       }
       {
         name = "${id}.json";
