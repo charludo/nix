@@ -27,7 +27,7 @@ v6's data with night negatives, plus everything from the label QC, training days
 
 ## Recipe (fixed)
 
-S model, 20k steps, weight averaging, negative weight 8, room echo (`house_rirs`), room noise; patched `mww.py`
+S model, 20k steps, weight averaging, negative weight 8 (16 from `v7h` on), room echo (`house_rirs`), room noise; patched `mww.py`
 (room noise + media exemption, model args) checked on every server.
 
 ## Arms (8 runs each, per word)
@@ -38,7 +38,18 @@ S model, 20k steps, weight averaging, negative weight 8, room echo (`house_rirs`
 | `v7p` | positives only |
 | `v7pn` | positives and sound-alike negatives |
 
-Then decide. Next candidates: negative weight 16 on the winner; later possibly model size / steps / more seeds.
+## Results so far and the rest of the round
+
+- `v7` (no clones) is the best Alexa arm; on Computer the three are equal. Overall arm: `v7`.
+- `v7h` = `v7` at negative weight 16: tries equal, cooler (thresholds ~0.01 lower, fewer false wakes in the best runs)
+  → weight 16 stays.
+- Next, one arm at a time (8 runs per word):
+  1. `v7nh`: cloned voices' negatives only, weight 16;
+  2. weight 32 on the winner of `v7h` / `v7nh`;
+  3. the best of the three once more as M (pointwise 96, first conv 48) at 40k steps;
+  4. the overall winner (S or M): 16 more runs per word;
+  5. the best single run per word is the deployment candidate (model files + threshold prepared, deploy by hand);
+     next week all models are re-tested on fresh days.
 
 ## Evaluation
 
