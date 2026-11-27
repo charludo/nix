@@ -20,6 +20,8 @@ in
       sentences = [
         "Erinnere mich {remembrance_text:text}"
         "Erinnerung {remembrance_text:text}"
+        # "Stelle eine Erinnerung für in drei Tagen mit <was>" (Nov 17).
+        "(Stelle|Erstelle) [mir] eine Erinnerung {remembrance_text:text}"
       ];
       inherit lists;
       script = {
