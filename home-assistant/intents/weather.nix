@@ -137,6 +137,8 @@ in
         "Wie (wird|ist) das Wetter (diese Woche|in den nächsten [sieben|7] Tagen|die nächste Woche)"
         "Wettervorhersage [für die nächsten [sieben|7] Tage]"
         "(Sieben|7) Tage[s] Wetter[vorhersage]"
+        "(Sieben|7) Tage[s] Prognose"
+        "[Wetter]prognose [für die nächsten [sieben|7] Tage]"
       ];
       script.speech.text = ''
         {% for d in state_attr('${daily}', 'forecast')[1:8] -%}
@@ -159,6 +161,41 @@ in
             Für {{ h }} Uhr habe ich keine Vorhersage.
           {% endif %}
         '';
+
+    # "Wie ist das Wetter in dreieinhalb Stunden" set an alarm (WeckerStellen,
+    # Nov 17). When, read by Duckling (remembrance's `query` reads `when_text`
+    # and returns it as `parsed.from`); the hourly forecast entry nearest to it.
+    WetterInZeit = {
+      sentences = [
+        "Wie (wird|ist) das Wetter in {remembrance_text:text}"
+      ];
+      lists.remembrance_text.wildcard = true;
+      script = {
+        action = lib.ha.remembrance.callService "query" {
+          kind = "reminder";
+          when_text = "in {{ text }}";
+        };
+        speech.text = ''
+          {%- set res = action_response -%}
+          {% if res.status == 'ok' %}
+            {% set target = as_datetime(res.parsed['from']) %}
+            {% set ns = namespace(m=none, d=999999) %}
+            {% for e in state_attr('${hourly}', 'forecast') %}
+              {% set d = ((as_datetime(e.datetime) - target).total_seconds()) | abs %}
+              {% if d < ns.d %}{% set ns.m = e %}{% set ns.d = d %}{% endif %}
+            {% endfor %}
+            {% set m = ns.m %}
+            {% if m and ns.d <= 5400 %}
+              Gegen {{ as_local(as_datetime(m.datetime)).hour }} Uhr wird es ${cond "m.condition"} bei ${num "m.temperature"} Grad, Niederschlag ${num "m.precipitation | default(0)"} Millimeter mit ${pct "m.precipitation_probability | default(0)"} Prozent Wahrscheinlichkeit.
+            {% else %}
+              Für dann habe ich keine Vorhersage.
+            {% endif %}
+          ${lib.ha.remembrance.notUnderstood}
+          {%- else -%}Das hat nicht geklappt.
+          {%- endif -%}
+        '';
+      };
+    };
 
     WetterWindAktuell = {
       sentences = [

@@ -91,6 +91,7 @@ _NOT_LABELS = {
 # Reminders: what is said before the text, and what introduces it.
 _REMIND_ME = re.compile(r"^\W*(?:bitte\s+)?erinnere?\s+(?:mich|uns)\b(?:\s+bitte\b)?", re.I)
 _ABOUT = re.compile(r"\b(?:daran,?\s+dass|daran,?|an|für|dass)\b", re.I)
+_WITH = re.compile(r"^mit\s+(?:dem\s+Text\s+)?", re.I)
 
 
 # Voice pipelines may turn punctuation into spaces (closest_intent does):
@@ -216,6 +217,9 @@ async def _reminder(text: str, duckling: Ask) -> Parsed:
     rest = _mask(rest, [m.span() for m in _REMIND_ME.finditer(rest)])
     about = _ABOUT.search(rest)
     summary = _clean(rest[about.end() :] if about else rest)
+    # "Stelle eine Erinnerung <wann> mit <was>": "mit" leads the summary, also
+    # after a "für" in front of the time ("für in drei Tagen mit …").
+    summary = _WITH.sub("", summary)
     if not summary:
         return Parsed(KIND_REMINDER, at=at, reason="no summary")
     return Parsed(KIND_REMINDER, summary=summary, at=at)
