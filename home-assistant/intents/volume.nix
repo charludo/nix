@@ -76,10 +76,32 @@ in
     // {
       MusikLautstaerke = silent (unmute {
         sentences = [ "Lautstärke {level}" ];
-        lists.level.range = {
-          from = 1;
-          to = 10;
-        };
+        # STT writes the numbers out, and closest_intent only knows a range's digits.
+        lists.level.values = lib.concatLists (
+          lib.imap1
+            (n: word: [
+              {
+                "in" = word;
+                out = n;
+              }
+              {
+                "in" = toString n;
+                out = n;
+              }
+            ])
+            [
+              "eins"
+              "zwei"
+              "drei"
+              "vier"
+              "fünf"
+              "sechs"
+              "sieben"
+              "acht"
+              "neun"
+              "zehn"
+            ]
+        );
         script.action = setVolume "{{ (level | int) / 10 }}";
       });
 
