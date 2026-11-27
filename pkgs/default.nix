@@ -16,10 +16,6 @@ basePackages
     inherit (inputs) nixvim;
   };
 
-  hass-tts-relay = callPackage ./by-name/hass-tts-relay/package.nix {
-    src = inputs.hass-tts-relay;
-  };
-
   hass-remembrance = callPackage ./by-name/hass-remembrance/package.nix {
     inherit (basePackages) duckling;
   };

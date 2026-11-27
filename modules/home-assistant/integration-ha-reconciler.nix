@@ -103,7 +103,9 @@ in
         # Pins each tts_relay satellite to `assist_satellite.<slug(name)>`, the
         # id its route addresses. Rename-only; device name and area are UI-managed.
         satelliteManifestFile = pkgs.writeText "ha-reconciler-satellites.json" (
-          builtins.toJSON (map (r: { name = r.satellite; }) (config.hass.ttsRelay or [ ]))
+          builtins.toJSON (
+            lib.concatMap (r: map (s: { name = s; }) r.satellites) (config.hass.ttsRelay or [ ])
+          )
         );
       in
       {

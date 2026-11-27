@@ -42,7 +42,8 @@ in
 
   hass.ttsRelay = [
     {
-      satellite = "satellite-wohnzimmer";
+      name = "Wohnzimmer";
+      satellites = [ "satellite-wohnzimmer" ];
       target = e.media_player.living_room;
       volume = 0.35;
     }

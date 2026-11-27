@@ -10,13 +10,17 @@ in
 {
   options.hass.ttsRelay = lib.mkOption {
     default = [ ];
-    description = "List of routes mapping an `assist_satellite` entity to a target Sonos `media_player`";
+    description = "List of routes mapping `assist_satellite` entities to a target Sonos `media_player`";
     type = lib.types.listOf (
       lib.types.submodule {
         options = {
-          satellite = lib.mkOption {
+          name = lib.mkOption {
             type = lib.types.str;
-            description = "assist_satellite entity_id whose TTS output should be redirected";
+            description = "Route name, unique; its slug is the route's ID";
+          };
+          satellites = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            description = "assist_satellite entity_ids whose TTS output should be redirected";
           };
           target = lib.mkOption {
             type = lib.types.str;
@@ -48,8 +52,8 @@ in
     services.home-assistant.config.tts_relay.routes = map (
       r:
       {
-        satellite = "assist_satellite.${lib.ha.mkSlug r.satellite}";
-        inherit (r) target rules;
+        inherit (r) name target rules;
+        satellites = map (s: "assist_satellite.${lib.ha.mkSlug s}") r.satellites;
       }
       // lib.optionalAttrs (r.volume != null) { inherit (r) volume; }
     ) cfg;

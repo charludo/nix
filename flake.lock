@@ -962,19 +962,6 @@
         "type": "path"
       }
     },
-    "hass-tts-relay": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795504586,
-        "narHash": "sha256-Otz5hRnNrtZyiQASOZX7xvQaqYXewTxgoeNqemZ5Wio=",
-        "path": "/home/charlotte/Projekte/hass-tts-relay",
-        "type": "path"
-      },
-      "original": {
-        "path": "/home/charlotte/Projekte/hass-tts-relay",
-        "type": "path"
-      }
-    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -1591,7 +1578,6 @@
         "haos-labelprinter": "haos-labelprinter",
         "hass-closest-intent": "hass-closest-intent",
         "hass-custom-integrations": "hass-custom-integrations",
-        "hass-tts-relay": "hass-tts-relay",
         "home-manager": "home-manager",
         "idagio": "idagio",
         "jovian": "jovian",

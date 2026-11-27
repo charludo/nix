@@ -57,8 +57,6 @@
     # Local checkout: matcher fixes not yet released (Nov 14).
     hass-closest-intent.url = "path:/home/charlotte/Projekte/hass-closest-intent";
     hass-closest-intent.flake = false;
-    hass-tts-relay.url = "path:/home/charlotte/Projekte/hass-tts-relay";
-    hass-tts-relay.flake = false;
     dwd-proxy.url = "path:./dwd-proxy";
     dwd-proxy.inputs.nixpkgs.follows = "nixpkgs";
   };
