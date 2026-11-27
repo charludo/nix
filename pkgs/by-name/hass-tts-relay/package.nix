@@ -28,13 +28,13 @@ in
 buildHomeAssistantComponent (finalAttrs: {
   owner = "charludo";
   domain = "tts_relay";
-  version = "0.1.0";
+  version = "0.2.0";
 
   src = fetchFromGitHub {
     owner = "charludo";
     repo = "hass-tts-relay";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-6WtCWTM9nfvv4ZUEuS2wdxoRB2F3mP2g/hRzkiBSCBA=";
+    hash = "sha256-ntp6EdIEyT/xAO6dg8yiDKWS0Smayag8rhM4Go/IPy8=";
   };
 
   passthru.tests = {
