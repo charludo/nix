@@ -128,6 +128,14 @@ def test_describe_timer(duckling, text, duration, label):
             at(29, 7, 15),
             "ich den Müll rausbringe",
         ),
+        # "Stelle eine Erinnerung <wann> mit <was>", as closest_intent passes it on.
+        (
+            "Erinnere mich für in drei Tagen mit wenn sie das nur einmal sagt dann bitte nicht wiederholen",
+            at(31, 14),
+            "wenn sie das nur einmal sagt dann bitte nicht wiederholen",
+        ),
+        ("Erinnere mich morgen um 9 mit Zahnarzt anrufen", at(29, 9), "Zahnarzt anrufen"),
+        ("Erinnere mich an das Treffen mit Jens morgen um 9", at(29, 9), "das Treffen mit Jens"),
     ],
 )
 def test_reminder(duckling, text, start, summary):

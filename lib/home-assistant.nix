@@ -93,6 +93,70 @@ rec {
       # Sonos), where a spoken confirmation would just talk over it.
       silentAction = mkEffect "silent";
 
+      # A slot list of the numbers `from`–`to` (≤ 100), each as digits and
+      # as a German word ("21", "einundzwanzig"), both out as digits:
+      # closest_intent scores a spoken "achtzehn" against the list.
+      numberSlotValues =
+        from: to:
+        let
+          ones = [
+            "null"
+            "eins"
+            "zwei"
+            "drei"
+            "vier"
+            "fünf"
+            "sechs"
+            "sieben"
+            "acht"
+            "neun"
+            "zehn"
+            "elf"
+            "zwölf"
+            "dreizehn"
+            "vierzehn"
+            "fünfzehn"
+            "sechzehn"
+            "siebzehn"
+            "achtzehn"
+            "neunzehn"
+          ];
+          tens = [
+            "zwanzig"
+            "dreißig"
+            "vierzig"
+            "fünfzig"
+            "sechzig"
+            "siebzig"
+            "achtzig"
+            "neunzig"
+          ];
+          word =
+            n:
+            let
+              o = lib.mod n 10;
+              t = lib.elemAt tens (n / 10 - 2);
+            in
+            if n < 20 then
+              lib.elemAt ones n
+            else if n == 100 then
+              "hundert"
+            else if o == 0 then
+              t
+            else
+              (if o == 1 then "ein" else lib.elemAt ones o) + "und" + t;
+        in
+        lib.concatMap (n: [
+          {
+            "in" = toString n;
+            out = toString n;
+          }
+          {
+            "in" = word n;
+            out = toString n;
+          }
+        ]) (lib.range from to);
+
       # One-step action sequence flipping `is_volume_muted` on the
       # given media_player. Drop-in for `script.action` /  `sequence`
       # at any intent or script site.

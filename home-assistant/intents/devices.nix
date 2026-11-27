@@ -45,6 +45,8 @@ let
   # also holds the printer's chamber light and the satellite's LED ring, and
   # the Pflanzlicht is a switch (wall socket).
   roomLights = map (l: l.light) (lib.attrValues e.light);
+
+  lichtSlotValues = lib.filter (v: lib.hasPrefix "light." v.out) geraetSlotValues;
 in
 {
   hass.voice.intents = {
@@ -102,6 +104,47 @@ in
           }
         ];
         speech.text = "Licht aus.";
+      };
+    };
+
+    # "Licht an" went to the Pflanzlicht (DeviceTurnOn, Nov 13).
+    LichtAn = ack {
+      sentences = [
+        "[das|alle] Licht[er] an[schalten|machen]"
+        "[Mach|Schalte] [das|alle] Licht[er] an"
+      ];
+      script = {
+        action = [
+          {
+            action = "light.turn_on";
+            target.entity_id = roomLights;
+          }
+        ];
+        speech.text = "Licht an.";
+      };
+    };
+
+    # "Strahler auf 50 %" switched it off (DeviceTurnOff, Nov 15).
+    LichtHelligkeit = ack {
+      sentences = [
+        # Split: closest_intent expands a pattern into at most 16 forms.
+        "[den |die |das ]{licht} auf {helligkeit} [Prozent]"
+        "(Stelle|Dimme) [den |die |das ]{licht} auf {helligkeit} [Prozent]"
+        "(Schalte|Mach) [den |die |das ]{licht} auf {helligkeit} [Prozent]"
+      ];
+      lists = {
+        licht.values = lichtSlotValues;
+        helligkeit.values = lib.ha.voice.numberSlotValues 1 100;
+      };
+      script = {
+        action = [
+          {
+            action = "light.turn_on";
+            target.entity_id = "{{ licht }}";
+            data.brightness_pct = "{{ helligkeit | int }}";
+          }
+        ];
+        speech.text = "{{ state_attr(licht, 'friendly_name') or 'Licht' }} auf {{ helligkeit }} Prozent.";
       };
     };
 

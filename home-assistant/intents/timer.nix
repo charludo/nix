@@ -78,7 +78,9 @@ in
         # any sentence containing "Timer" ("Verlängere den Timer um …"
         # started a timer).
         "{timer_label:label} Timer (auf|für) {remembrance_text:text} [starten]"
-        "Stelle einen Timer auf {remembrance_text:text}"
+        # "Setze einen Timer auf drei Minuten" named the timer "setze 1" (Nov 12).
+        "(Stelle|Setze) [einen] Timer (auf|für) {remembrance_text:text}"
+        "Mach [einen] Timer (auf|für) {remembrance_text:text}"
         "Timer (auf|für) {remembrance_text:text} [starten]"
         "{remembrance_text:text} Timer ab jetzt"
         "{remembrance_text:text} Timer"

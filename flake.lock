@@ -934,8 +934,8 @@
     "hass-closest-intent": {
       "flake": false,
       "locked": {
-        "lastModified": 1795173221,
-        "narHash": "sha256-e9k0ntNufP4Be9mumoZ4R561rO6adHzzbvLb3kQAU/g=",
+        "lastModified": 1795778098,
+        "narHash": "sha256-RU+Urn/upl0dELA6oaMITgM2gHh6hwVcym3D0wtoqak=",
         "path": "/home/charlotte/Projekte/hass-closest-intent",
         "type": "path"
       },

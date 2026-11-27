@@ -445,6 +445,32 @@
    }
   }
  ],
+ "de_DE time Erinnere mich an das Treffen mit Jens morgen um 9": [
+  {
+   "body": "morgen um 9",
+   "dim": "time",
+   "end": 49,
+   "latent": false,
+   "start": 38,
+   "value": {
+    "grain": "hour",
+    "type": "value",
+    "value": "2026-10-29T09:00:00.000+01:00",
+    "values": [
+     {
+      "grain": "hour",
+      "type": "value",
+      "value": "2026-10-29T09:00:00.000+01:00"
+     },
+     {
+      "grain": "hour",
+      "type": "value",
+      "value": "2026-10-29T21:00:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ],
  "de_DE time Erinnere mich an den Zahnarzt morgen um 9": [
   {
    "body": "morgen um 9",
@@ -519,6 +545,27 @@
       "grain": "hour",
       "type": "value",
       "value": "2026-10-29T21:00:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ],
+ "de_DE time Erinnere mich für in drei Tagen mit wenn sie das nur einmal sagt dann bitte nicht wiederholen": [
+  {
+   "body": "in drei Tagen",
+   "dim": "time",
+   "end": 31,
+   "latent": false,
+   "start": 18,
+   "value": {
+    "grain": "hour",
+    "type": "value",
+    "value": "2026-10-31T14:00:00.000+01:00",
+    "values": [
+     {
+      "grain": "hour",
+      "type": "value",
+      "value": "2026-10-31T14:00:00.000+01:00"
      }
     ]
    }
@@ -626,6 +673,32 @@
   }
  ],
  "de_DE time Erinnere mich morgen um 9 an den Zahnarzt": [
+  {
+   "body": "morgen um 9",
+   "dim": "time",
+   "end": 25,
+   "latent": false,
+   "start": 14,
+   "value": {
+    "grain": "hour",
+    "type": "value",
+    "value": "2026-10-29T09:00:00.000+01:00",
+    "values": [
+     {
+      "grain": "hour",
+      "type": "value",
+      "value": "2026-10-29T09:00:00.000+01:00"
+     },
+     {
+      "grain": "hour",
+      "type": "value",
+      "value": "2026-10-29T21:00:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ],
+ "de_DE time Erinnere mich morgen um 9 mit Zahnarzt anrufen": [
   {
    "body": "morgen um 9",
    "dim": "time",

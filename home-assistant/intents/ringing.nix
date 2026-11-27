@@ -42,6 +42,9 @@ in
         "Stop"
         "Ist gut"
         "(Timer|Wecker) aus"
+        # "Wecker abbrechen" set an alarm at "abbrechen" (Nov 19).
+        "Wecker (abbrechen|beenden|stoppen|ausmachen)"
+        "Alle Wecker (löschen|abbrechen|beenden|stoppen)"
         "Ruhe"
         "Aus"
         "Out" # Parakeet's "Aus" when it slips into English
