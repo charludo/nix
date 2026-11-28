@@ -25,9 +25,39 @@ let
   # NPU. Winner of the STT comparison (see the voice pipeline ToDo).
   stt = {
     repo = "Masterx/parakeet-tdt-0.6b-ultra-onnx";
+    # Our fine-tune of it (pkgs/by-name/parakeet-ultra-marie): its fp32 encoder and decoder replace the repo's,
+    # which still supplies the int8 files onnx-asr loads before the server swaps in the NPU shims. null: the repo's
+    # own model (dataDir "/var/lib/wyoming-parakeet-npu/ultra" still holds it, compiled).
+    model = pkgs.ours.parakeet-ultra-marie;
     port = 10300;
-    dataDir = "/var/lib/wyoming-parakeet-npu/ultra";
+    dataDir = "/var/lib/wyoming-parakeet-npu/" + (if stt.model == null then "ultra" else "ultra-marie");
   };
+
+  # Our model's files into the server's model directory before the bootstrap, which then only fetches what is still
+  # missing (the int8 files) and builds the static decoder IR. When the model changes, the decoder IR and the
+  # compiled NPU blobs go too: the bootstrap only builds the IR if it is missing.
+  sttModelFiles = [
+    "config.json"
+    "vocab.txt"
+    "nemo128.onnx"
+    "encoder-model.onnx"
+    "encoder-model.onnx.data"
+    "decoder_joint-model.onnx"
+  ];
+  installSttModel = pkgs.writeShellScript "install-stt-model" ''
+    set -eu
+    dir=${stt.dataDir}/nemo-parakeet-tdt-0.6b-v3
+    stamp=$dir/.model-source
+    if [ "$(cat "$stamp" 2>/dev/null)" != ${stt.model} ]; then
+      mkdir -p "$dir"
+      rm -rf ${stt.dataDir}/static_decoder ${stt.dataDir}/ov_cache
+      for f in ${lib.escapeShellArgs sttModelFiles}; do
+        cp --no-preserve=mode,ownership ${stt.model}/"$f" "$dir/$f.tmp"
+        mv "$dir/$f.tmp" "$dir/$f"
+      done
+      echo ${stt.model} > "$stamp"
+    fi
+  '';
 
   # Text-to-speech: Kyutai Pocket TTS (German model) via
   # marco-taylor/pocket-tts-german-wyoming. Advertises all 27 German preset
@@ -128,8 +158,12 @@ in
     wants = [ "network-online.target" ];
     environment.HF_REPO = stt.repo;
     serviceConfig = {
-      # Downloads missing model files, builds the static decoder IR.
-      ExecStartPre = "${lib.getExe' pkgs.ours.wyoming-parakeet-npu "wyoming-parakeet-npu-bootstrap"} --data-dir ${stt.dataDir}";
+      # Our model's files (if any), then the bootstrap: downloads missing model files, builds the static decoder IR.
+      ExecStartPre =
+        lib.optional (stt.model != null) installSttModel
+        ++ [
+          "${lib.getExe' pkgs.ours.wyoming-parakeet-npu "wyoming-parakeet-npu-bootstrap"} --data-dir ${stt.dataDir}"
+        ];
       ExecStart = lib.escapeShellArgs (
         [
           (lib.getExe pkgs.ours.wyoming-parakeet-npu)
