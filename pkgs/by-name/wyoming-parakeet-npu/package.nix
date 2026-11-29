@@ -48,6 +48,12 @@ python3Packages.buildPythonApplication {
     # depending on the exact audio length). Replay of the commands since
     # Nov 15: see "Voice pipeline — trace Nov 20.md".
     ./wake-word-pre-roll.patch
+    # `--turn-reask-every`/`--turn-reask-min`: after an undecided "not
+    # finished", ask Smart Turn again later in the same pause instead of
+    # waiting for --end-after-silence. Replay of 414 commands (Nov 29,
+    # voice-pipeline/wakeword/eptune/eptune4.py): fallback endings 35 -> 21,
+    # no intent changed.
+    ./smart-turn-reask.patch
   ];
 
   postPatch = ''

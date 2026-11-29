@@ -81,7 +81,7 @@ new file mode 100644
 index 0000000..ab80384
 --- /dev/null
 +++ b/src/wyoming_parakeet_npu/endpointing.py
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,193 @@
 +"""End-of-speech detection on the incoming audio, ahead of the client.
 +
 +Home Assistant streams audio to the STT server while it waits for its own VAD
@@ -156,6 +156,9 @@ index 0000000..ab80384
 +        opts.inter_op_num_threads = 1
 +        opts.intra_op_num_threads = threads
 +        opts.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
++        # Idle workers otherwise spin for 0.5 s after every call: after the
++        # final verdict that takes 3 of 4 cores from the TTS answering it.
++        opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
 +        self._session = onnxruntime.InferenceSession(
 +            model_path, sess_options=opts, providers=["CPUExecutionProvider"]
 +        )
