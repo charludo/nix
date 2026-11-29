@@ -1,0 +1,77 @@
+diff -ruN a/src/wyoming_parakeet_npu/endpointing.py b/src/wyoming_parakeet_npu/endpointing.py
+--- a/src/wyoming_parakeet_npu/endpointing.py
++++ b/src/wyoming_parakeet_npu/endpointing.py
+@@ -113,6 +113,12 @@
+     min_command_seconds: float = 1.0  # never end earlier than this
+     ask_after_silence: float = 0.064  # ask Smart Turn after this much silence
+     turn_threshold: float = 0.7  # Smart Turn: finished above this
++    # Ask again every this many seconds of further silence (None: once per
++    # pause), but only if the pause's first answer was at least reask_min:
++    # after a confident "not finished" Smart Turn flips within 0.1 s in
++    # thinking pauses ("Erinnere mich um 13.55 Uhr an | Contrast Stand Up").
++    reask_every: Optional[float] = None
++    reask_min: float = 0.3
+     end_after_silence: float = 0.6  # end regardless after this much silence
+     pad_end: float = 0.0  # silence appended before transcribing a cut here
+     # Start transcribing after this much silence (None: when Smart Turn is
+@@ -145,6 +151,7 @@
+     _speech: float = 0.0
+     _silence: float = 0.0
+     _asked: bool = False
++    _next_ask: Optional[float] = None  # silence at which to ask again
+     seconds: float = 0.0
+     reason: Optional[str] = None
+     turn_probabilities: list = field(default_factory=list)
+@@ -187,6 +194,7 @@
+                     self._heard += _SILERO_SECONDS
+                 self._silence = 0.0
+                 self._asked = False
++                self._next_ask = None
+                 self.speculated = None
+                 continue
+             self._silence += _SILERO_SECONDS
+@@ -195,7 +203,9 @@
+             spec = cfg.speculate_after_silence
+             if spec is not None and self._silence >= spec:
+                 self._speculate()
+-            if self._silence >= cfg.ask_after_silence and not self._asked:
++            first = not self._asked and self._silence >= cfg.ask_after_silence
++            again = self._next_ask is not None and self._silence >= self._next_ask
++            if first or again:
+                 self._asked = True
+                 # Smart Turn judges the audio up to now either way, but
+                 # without the pre-roll: with the wake word in front, it
+@@ -204,6 +214,8 @@
+                 skip = int(cfg.pre_roll * RATE) * 2
+                 prob = await asyncio.to_thread(cfg.smart_turn, audio[skip:])
+                 self.turn_probabilities.append(round(prob, 3))
++                if cfg.reask_every and (again or prob >= cfg.reask_min):
++                    self._next_ask = self._silence + cfg.reask_every
+                 if prob > cfg.turn_threshold:
+                     self.reason = "turn"
+                     return True
+diff -ruN a/src/wyoming_parakeet_npu/__main__.py b/src/wyoming_parakeet_npu/__main__.py
+--- a/src/wyoming_parakeet_npu/__main__.py
++++ b/src/wyoming_parakeet_npu/__main__.py
+@@ -123,6 +123,12 @@
+                         help="Seconds of silence before asking Smart Turn (default: 0.064)")
+     parser.add_argument("--turn-threshold", type=float, default=0.7,
+                         help="Smart Turn probability above which the turn has ended (default: 0.7)")
++    parser.add_argument("--turn-reask-every", type=float, default=None,
++                        help="Ask Smart Turn again every this many seconds of further silence "
++                        "(default: once per pause)")
++    parser.add_argument("--turn-reask-min", type=float, default=0.3,
++                        help="Ask again only if the pause's first answer was at least this "
++                        "(default: 0.3)")
+     parser.add_argument("--end-after-silence", type=float, default=0.6,
+                         help="Seconds of silence after which the turn ends regardless (default: 0.6)")
+     parser.add_argument("--min-command", type=float, default=1.0,
+@@ -214,6 +220,8 @@
+             speech_threshold=args.vad_threshold,
+             ask_after_silence=args.turn_ask_after,
+             turn_threshold=args.turn_threshold,
++            reask_every=args.turn_reask_every,
++            reask_min=args.turn_reask_min,
+             end_after_silence=args.end_after_silence,
+             min_command_seconds=args.min_command,
+             pad_end=args.pad_end,

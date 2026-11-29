@@ -106,6 +106,14 @@ in
         `qm set <id> --hostpci2 <address>,pcie=1` on the host.
       '';
     };
+
+    fullSpeed = lib.mkEnableOption ''
+      the NPU at full clock right away. By default it suspends after 10 ms of
+      idle and its firmware runs the next job at 900 instead of 1600 MHz: a
+      speech-to-text run then takes ~126 instead of ~66 ms. Keeps the NPU
+      powered, at an unmeasured power cost. Order NPU clients after
+      npu-full-speed.service: setting the clock restarts the NPU firmware
+    '';
   };
 
   config = lib.mkIf cfg.enable {
@@ -137,5 +145,30 @@ in
       pkgs.pciutils
       npu-check
     ];
+
+    # dvfs_mode only exists in debugfs; the driver keeps it across resumes.
+    systemd.services.npu-full-speed = lib.mkIf cfg.fullSpeed {
+      description = "Run the NPU at full clock without suspending";
+      wantedBy = [ "multi-user.target" ];
+      requires = [ "sys-kernel-debug.mount" ];
+      after = [
+        "sys-kernel-debug.mount"
+        "systemd-modules-load.service"
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        for _ in $(seq 30); do [ -e /sys/class/accel/accel0/device ] && break; sleep 1; done
+        dev=$(readlink -f /sys/class/accel/accel0/device)
+        echo on > "$dev/power/control"
+        dvfs=/sys/kernel/debug/accel/$(basename "$dev")/dvfs_mode
+        if [ "$(cat "$dvfs")" != 1 ]; then
+          echo 1 > "$dvfs"
+        fi
+        echo "NPU $(basename "$dev"): power/control $(cat "$dev/power/control"), dvfs_mode $(cat "$dvfs")"
+      '';
+    };
   };
 }
