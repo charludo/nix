@@ -86,7 +86,10 @@ in
     unsupervisedUpdates = false;
     runOnGPUHost = true;
     # Intel NPU passed through for speech-to-text (see modules/vms/npu.nix).
-    hardware.npu.enable = true;
+    hardware.npu = {
+      enable = true;
+      fullSpeed = true;
+    };
 
     # TTS (Pocket) is the only real CPU user (~3 cores while speaking); STT
     # runs on the NPU and needs ~0.2 CPU-s per command. 8 vCPUs on 0-7 were no
@@ -154,8 +157,14 @@ in
   systemd.services.wyoming-parakeet-npu = {
     description = "Wyoming Parakeet speech-to-text on the Intel NPU";
     wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
+    after = [
+      "network-online.target"
+      "npu-full-speed.service"
+    ];
+    wants = [
+      "network-online.target"
+      "npu-full-speed.service"
+    ];
     environment.HF_REPO = stt.repo;
     serviceConfig = {
       # Our model's files (if any), then the bootstrap: downloads missing model files, builds the static decoder IR.
@@ -196,6 +205,15 @@ in
           "--turn-ask-after"
           "0.1"
           "--pad-end"
+          "0.3"
+          # After an undecided "not finished" (>= 0.3), ask again every 0.096 s
+          # instead of waiting for the 0.6 s fallback. Replay of 414 commands
+          # (Nov 29): 14 of 35 fallback endings ~0.3 s earlier, none later, no
+          # intent changed. Asking earlier than 0.1 s instead: 24 -> 32 wrong
+          # intents out of 345 for 60 ms.
+          "--turn-reask-every"
+          "0.096"
+          "--turn-reask-min"
           "0.3"
           # TODO: FASTER: start transcribing after 64 ms of silence instead of
           # when Smart Turn is asked: the transcript is ready by the verdict
