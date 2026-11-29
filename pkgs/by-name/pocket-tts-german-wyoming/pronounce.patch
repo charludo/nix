@@ -1,0 +1,116 @@
+--- a/crates/pocket-tts-wyoming/src/lib.rs
++++ b/crates/pocket-tts-wyoming/src/lib.rs
+@@ -2,6 +2,7 @@
+ pub mod catalog;
+ pub mod german_normalizer;
+ pub mod logging;
++pub mod pronounce;
+ pub mod protocol;
+ pub mod server;
+ pub mod settings;
+--- a/crates/pocket-tts-wyoming/src/pronounce.rs
++++ b/crates/pocket-tts-wyoming/src/pronounce.rs
+@@ -0,0 +1,75 @@
++//! POCKET_TTS_PRONOUNCE: respellings for words the German model mispronounces,
++//! "Timer=Teimer;Laptop=Läptop". A respelling applies where a word starts with
++//! its spelling (so also "Timers", "Timern"), whether capitalized or not.
++use anyhow::{ensure, Result};
++
++pub type Respellings = Vec<(String, String)>;
++
++pub fn parse(raw: Option<&str>) -> Result<Respellings> {
++    let mut out = Vec::new();
++    for entry in raw.unwrap_or("").split(';').map(str::trim).filter(|e| !e.is_empty()) {
++        let (from, to) = entry.split_once('=').unwrap_or((entry, ""));
++        let (from, to) = (from.trim(), to.trim());
++        ensure!(
++            !from.is_empty() && !to.is_empty(),
++            "POCKET_TTS_PRONOUNCE entries are spelling=respelling, got {entry:?}"
++        );
++        out.push((from.to_owned(), to.to_owned()));
++    }
++    Ok(out)
++}
++
++fn with_first(word: &str, upper: bool) -> String {
++    let mut chars = word.chars();
++    let first = chars.next().map_or(String::new(), |c| {
++        if upper {
++            c.to_uppercase().collect()
++        } else {
++            c.to_lowercase().collect()
++        }
++    });
++    first + chars.as_str()
++}
++
++pub fn apply(text: &str, respellings: &Respellings) -> String {
++    let mut text = text.to_owned();
++    for (from, to) in respellings {
++        for upper in [true, false] {
++            let (from, to) = (with_first(from, upper), with_first(to, upper));
++            let mut out = String::with_capacity(text.len());
++            let mut rest = text.as_str();
++            let mut prev: Option<char> = None;
++            while let Some(at) = rest.find(&from) {
++                let before = rest[..at].chars().next_back().or(prev);
++                out.push_str(&rest[..at]);
++                if before.is_some_and(char::is_alphanumeric) {
++                    out.push_str(&from);
++                } else {
++                    out.push_str(&to);
++                }
++                prev = from.chars().next_back();
++                rest = &rest[at + from.len()..];
++            }
++            out.push_str(rest);
++            text = out;
++        }
++    }
++    text
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn respells_word_starts_only() {
++        let r = parse(Some("Timer=Teimer")).unwrap();
++        assert_eq!(
++            apply("Timer 1 läuft. Zwei Timern, timer, „Timer“. Intimer Küchentimer", &r),
++            "Teimer 1 läuft. Zwei Teimern, teimer, „Teimer“. Intimer Küchentimer"
++        );
++        assert_eq!(apply("TimerTimer", &r), "TeimerTimer");
++        assert!(parse(Some("Timer")).is_err());
++        assert!(parse(None).unwrap().is_empty());
++    }
++}
+--- a/crates/pocket-tts-wyoming/src/server.rs
++++ b/crates/pocket-tts-wyoming/src/server.rs
+@@ -195,6 +195,7 @@
+     } else {
+         text.clone()
+     };
++    let normalized = crate::pronounce::apply(&normalized, &shared.settings.pronounce);
+     let normalize_us = normalize_start.elapsed().as_nanos() as f64 / 1000.0;
+     shared.log.event("info", if shared.settings.normalizer == "misaki" {"MISAKI_NORMALIZED_TEXT"} else {"NORMALIZED_TEXT"}, Some(id), json!({"text":normalized,"escaped":pocket_tts_runtime::text::diagnostic_escaped(&normalized)}));
+     shared.log.event(
+--- a/crates/pocket-tts-wyoming/src/settings.rs
++++ b/crates/pocket-tts-wyoming/src/settings.rs
+@@ -19,6 +19,7 @@
+     pub download_voices: bool,
+     pub normalize: bool,
+     pub normalizer: String,
++    pub pronounce: crate::pronounce::Respellings,
+     pub ready_file: Option<PathBuf>,
+     pub log_level: String,
+ }
+@@ -100,6 +101,7 @@
+             download_voices: boolean("POCKET_TTS_DOWNLOAD_VOICES", true)?,
+             normalize: boolean("POCKET_TTS_NORMALIZE", true)?,
+             normalizer,
++            pronounce: crate::pronounce::parse(env::var("POCKET_TTS_PRONOUNCE").ok().as_deref())?,
+             ready_file: env::var("POCKET_TTS_READY_FILE").ok().map(PathBuf::from),
+             log_level,
+         })

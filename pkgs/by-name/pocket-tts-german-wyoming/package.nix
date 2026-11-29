@@ -30,6 +30,9 @@ rustPlatform.buildRustPackage rec {
     # soft limiter after synthesis, for voices that sound muffled. Unset (0 dB),
     # nothing changes.
     ./treble-boost.patch
+    # POCKET_TTS_PRONOUNCE: respellings applied after normalization, for words
+    # the German model mispronounces ("Timer=Teimer"). Unset, nothing changes.
+    ./pronounce.patch
   ];
 
   # Upstream builds for Gracemont (.cargo/config.toml, target-cpu=gracemont);

@@ -129,6 +129,9 @@ in
       # garbles digits otherwise.
       POCKET_TTS_NORMALIZE = "true";
       POCKET_TTS_NORMALIZER = "safe";
+      # In every reply, also remembrance's default timer names. Only word starts:
+      # "Küchentimer" stays.
+      POCKET_TTS_PRONOUNCE = "Timer=Teimer";
       POCKET_TTS_DOWNLOAD_VOICES = "true";
       POCKET_TTS_MODELS_DIR = "${tts.dataDir}/models";
       POCKET_TTS_VOICES_DIR = "${tts.dataDir}/voices";
