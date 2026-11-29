@@ -10,7 +10,7 @@
     name = "SRV-JELLYFIN";
 
     hardware.cores = 6;
-    hardware.memory = 24576;
+    hardware.memory = 20480;
     hardware.storage = "128G";
     hardware.gpu.enable = true;
 
