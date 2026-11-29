@@ -101,7 +101,7 @@ in
     # `qm set 2402 --cores 4 --affinity 0-3`.
     hardware.affinity = "0-3";
     # 4.5 GB in use; headroom for compiling the encoder buckets at startup.
-    hardware.memory = 12288;
+    hardware.memory = 16384;
     hardware.storage = "64G";
 
     networking.openPorts.tcp = [
@@ -168,11 +168,9 @@ in
     environment.HF_REPO = stt.repo;
     serviceConfig = {
       # Our model's files (if any), then the bootstrap: downloads missing model files, builds the static decoder IR.
-      ExecStartPre =
-        lib.optional (stt.model != null) installSttModel
-        ++ [
-          "${lib.getExe' pkgs.ours.wyoming-parakeet-npu "wyoming-parakeet-npu-bootstrap"} --data-dir ${stt.dataDir}"
-        ];
+      ExecStartPre = lib.optional (stt.model != null) installSttModel ++ [
+        "${lib.getExe' pkgs.ours.wyoming-parakeet-npu "wyoming-parakeet-npu-bootstrap"} --data-dir ${stt.dataDir}"
+      ];
       ExecStart = lib.escapeShellArgs (
         [
           (lib.getExe pkgs.ours.wyoming-parakeet-npu)
