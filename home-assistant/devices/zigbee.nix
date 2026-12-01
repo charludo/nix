@@ -90,16 +90,16 @@ in
     "Thermometer Serverschrank" = thermometer "00:12:4b:00:2a:5d:0e:3e" a.buro;
     "Thermometer Wohnzimmer" = thermometer "00:12:4b:00:2a:5d:23:0b" a.wohnzimmer;
 
-    "Thermometer Gewächshaus" = thermometerPressure "00:15:8d:00:09:45:19:da" a.terrasse;
+    "Thermometer Gewächshaus" = thermometerPressure "00:15:8d:00:09:45:19:da" a.gewachshaus;
     "Thermometer Nordseite" = thermometerPressure "00:15:8d:00:09:45:18:3a" a.terrasse;
 
     "Steckdose Serverschrank" = steckdose "a4:c1:38:a7:09:97:ff:85" a.buro;
-    "Steckdose Gewächshaus Heizung" = steckdose "a4:c1:38:e4:68:4c:2e:f8" a.terrasse; # DEAD!
-    "Steckdose Wasserpumpe" = steckdose "a4:c1:38:5a:fc:f5:62:61" a.terrasse;
+    "Steckdose Gewächshaus Heizung" = steckdose "a4:c1:38:e4:68:4c:2e:f8" a.gewachshaus; # DEAD!
+    "Steckdose Wasserpumpe" = steckdose "a4:c1:38:5a:fc:f5:62:61" a.gewachshaus;
     "Steckdose Pflanzenlicht" = steckdose "a4:c1:38:7a:85:ae:fb:a3" a.wohnzimmer; # DEAD!
 
     "Button Sofa" = button "f0:44:d3:ff:fe:f9:8a:60" a.wohnzimmer;
-    "Button Gewächshaus" = button "f0:44:d3:ff:fe:f9:86:c4" a.terrasse;
+    "Button Gewächshaus" = button "f0:44:d3:ff:fe:f9:86:c4" a.gewachshaus;
     "Button Büro" = button "f0:44:d3:ff:fe:f6:9e:0c" a.buro;
   };
 

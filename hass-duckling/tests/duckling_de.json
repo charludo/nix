@@ -1,0 +1,193 @@
+{
+ "de_DE time Oh fuck": [],
+ "de_DE time am 3.11.": [
+  {
+   "body": "am 3.11.",
+   "dim": "time",
+   "end": 8,
+   "latent": false,
+   "start": 0,
+   "value": {
+    "grain": "day",
+    "type": "value",
+    "value": "2026-11-03T00:00:00.000+01:00",
+    "values": [
+     {
+      "grain": "day",
+      "type": "value",
+      "value": "2026-11-03T00:00:00.000+01:00"
+     },
+     {
+      "grain": "day",
+      "type": "value",
+      "value": "2027-11-03T00:00:00.000+01:00"
+     },
+     {
+      "grain": "day",
+      "type": "value",
+      "value": "2028-11-03T00:00:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ],
+ "de_DE time am Samstag": [
+  {
+   "body": "am Samstag",
+   "dim": "time",
+   "end": 10,
+   "latent": false,
+   "start": 0,
+   "value": {
+    "grain": "day",
+    "type": "value",
+    "value": "2026-10-31T00:00:00.000+01:00",
+    "values": [
+     {
+      "grain": "day",
+      "type": "value",
+      "value": "2026-10-31T00:00:00.000+01:00"
+     },
+     {
+      "grain": "day",
+      "type": "value",
+      "value": "2026-11-07T00:00:00.000+01:00"
+     },
+     {
+      "grain": "day",
+      "type": "value",
+      "value": "2026-11-14T00:00:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ],
+ "de_DE time gestern Abend": [
+  {
+   "body": "gestern Abend",
+   "dim": "time",
+   "end": 13,
+   "latent": false,
+   "start": 0,
+   "value": {
+    "from": {
+     "grain": "hour",
+     "value": "2026-10-27T18:00:00.000+01:00"
+    },
+    "to": {
+     "grain": "hour",
+     "value": "2026-10-28T00:00:00.000+01:00"
+    },
+    "type": "interval",
+    "values": [
+     {
+      "from": {
+       "grain": "hour",
+       "value": "2026-10-27T18:00:00.000+01:00"
+      },
+      "to": {
+       "grain": "hour",
+       "value": "2026-10-28T00:00:00.000+01:00"
+      },
+      "type": "interval"
+     }
+    ]
+   }
+  }
+ ],
+ "de_DE time heute": [
+  {
+   "body": "heute",
+   "dim": "time",
+   "end": 5,
+   "latent": false,
+   "start": 0,
+   "value": {
+    "grain": "day",
+    "type": "value",
+    "value": "2026-10-28T00:00:00.000+01:00",
+    "values": [
+     {
+      "grain": "day",
+      "type": "value",
+      "value": "2026-10-28T00:00:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ],
+ "de_DE time heute früh um 4 Uhr": [
+  {
+   "body": "heute früh um 4 Uhr",
+   "dim": "time",
+   "end": 19,
+   "latent": false,
+   "start": 0,
+   "value": {
+    "grain": "hour",
+    "type": "value",
+    "value": "2026-10-28T04:00:00.000+01:00",
+    "values": [
+     {
+      "grain": "hour",
+      "type": "value",
+      "value": "2026-10-28T04:00:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ],
+ "de_DE time in drei Stunden": [
+  {
+   "body": "in drei Stunden",
+   "dim": "time",
+   "end": 15,
+   "latent": false,
+   "start": 0,
+   "value": {
+    "grain": "minute",
+    "type": "value",
+    "value": "2026-10-28T17:00:00.000+01:00",
+    "values": [
+     {
+      "grain": "minute",
+      "type": "value",
+      "value": "2026-10-28T17:00:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ],
+ "de_DE time irgendwann": [],
+ "de_DE time um 4 Uhr": [
+  {
+   "body": "um 4 Uhr",
+   "dim": "time",
+   "end": 8,
+   "latent": false,
+   "start": 0,
+   "value": {
+    "grain": "hour",
+    "type": "value",
+    "value": "2026-10-28T16:00:00.000+01:00",
+    "values": [
+     {
+      "grain": "hour",
+      "type": "value",
+      "value": "2026-10-28T16:00:00.000+01:00"
+     },
+     {
+      "grain": "hour",
+      "type": "value",
+      "value": "2026-10-29T04:00:00.000+01:00"
+     },
+     {
+      "grain": "hour",
+      "type": "value",
+      "value": "2026-10-29T16:00:00.000+01:00"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+parse:
+  name: Parse
+  description: >-
+    What Duckling reads in a text: its entities (`entities`), as it returns
+    them.
+  fields:
+    text:
+      name: Text
+      required: true
+      example: "morgen um halb acht"
+      selector:
+        text:
+    dims:
+      name: Dimensions
+      description: What to look for; default time.
+      example:
+        - time
+        - duration
+      selector:
+        object:
+    language: &language
+      name: Language
+      description: Default Home Assistant's.
+      selector:
+        language:
+
+time:
+  name: Time
+  description: >-
+    When a question is about ("heute Morgen um 4", "am Wochenende", "heute
+    Nacht"): `from`, `to` and `grain` (Duckling's, `interval` or `night`).
+    Readers so far - de.
+  fields:
+    text:
+      name: Time as said
+      required: true
+      example: "heute Morgen um 4"
+      selector:
+        text:
+    past:
+      name: About the past
+      description: >-
+        The latest time it can mean that has begun ("um 4" at 14:00 is 4:00
+        today), instead of the next one (16:00).
+      selector:
+        boolean:
+    language: *language

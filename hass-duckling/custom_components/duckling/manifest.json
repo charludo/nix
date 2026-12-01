@@ -1,0 +1,13 @@
+{
+  "domain": "duckling",
+  "name": "Duckling",
+  "codeowners": [
+    "@charludo"
+  ],
+  "dependencies": [],
+  "documentation": "https://github.com/charludo/hass-duckling",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/charludo/hass-duckling/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
