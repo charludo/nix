@@ -136,6 +136,8 @@ def test_describe_timer(duckling, text, duration, label):
         ),
         ("Erinnere mich morgen um 9 mit Zahnarzt anrufen", at(29, 9), "Zahnarzt anrufen"),
         ("Erinnere mich an das Treffen mit Jens morgen um 9", at(29, 9), "das Treffen mit Jens"),
+        # This morning, not tomorrow ("morgen um 11").
+        ("Erinnere mich heute Morgen um 11 an die Post", at(28, 11), "die Post"),
     ],
 )
 def test_reminder(duckling, text, start, summary):

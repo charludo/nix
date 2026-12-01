@@ -1,4 +1,4 @@
-{ lib }:
+_:
 # Building blocks for voice intents on top of hass-remembrance (timers,
 # reminders, alarms): sentence shapes, slot lists, the service call, and Jinja
 # macros for the spoken answers. German only.
@@ -21,7 +21,8 @@ rec {
   #   uhrzeit(dt)     "7 Uhr", "13:30 Uhr"
   #   zeitpunkt(iso)  "heute um 13 Uhr", "morgen um 7:30 Uhr",
   #                   "am Samstag um 9 Uhr", "am 3.11. um 9 Uhr"
-  #   datum(iso)      "heute", "morgen", "am Samstag", "am 3.11."; a
+  #   datum(iso)      "heute", "morgen", "gestern", "am Samstag" (the coming
+  #                   or the last), "am 3.11."; a
   #                   naive one ("2026-11-15T00:00:00") is a local date
   #   wecker_choices(items)      "Du hast 2 Wecker: morgen um 7 Uhr und
   #                              am Samstag um 8:30 Uhr."
@@ -72,7 +73,9 @@ rec {
       {%- if days == 0 -%}heute
       {%- elif days == 1 -%}morgen
       {%- elif days == 2 -%}übermorgen
-      {%- elif 2 < days < 7 -%}am {{ wochentage[d.weekday()] }}
+      {%- elif days == -1 -%}gestern
+      {%- elif days == -2 -%}vorgestern
+      {%- elif 2 < days < 7 or -7 < days < -2 -%}am {{ wochentage[d.weekday()] }}
       {%- else -%}am {{ d.day }}.{{ d.month }}.
       {%- endif -%}
     {%- endmacro -%}

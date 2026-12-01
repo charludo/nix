@@ -106,7 +106,13 @@ _SPLIT_CLOCK = re.compile(
 )
 
 
+# "heute Morgen" is this morning, but Duckling reads "heute morgen um 11" as
+# tomorrow at 11 ("morgen um 11" is the longer match).
+_THIS_MORNING = re.compile(r"\b(heute|gestern|vorgestern)\s+morgen\b", re.I)
+
+
 def repair(text: str) -> str:
+    text = _THIS_MORNING.sub(r"\1 früh", text)
     text = _SPLIT_DECIMAL.sub(r"\1,\2 \3", text)
     text = _SPLIT_DATE.sub(r"am \1.\2.", text)
     return _SPLIT_CLOCK.sub(r"\1:\2", text)

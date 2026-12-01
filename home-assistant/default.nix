@@ -16,6 +16,7 @@
     ./assets.nix
     ./buttons.nix
     ./database.nix
+    ./duckling.nix
     ./lgtv.nix
     ./misc.nix
     ./music-assistant.nix

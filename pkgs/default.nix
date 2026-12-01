@@ -20,6 +20,10 @@ basePackages
     inherit (basePackages) duckling;
   };
 
+  hass-duckling = callPackage ./by-name/hass-duckling/package.nix {
+    inherit (basePackages) duckling;
+  };
+
   home-assistant =
     basePackages.home-assistant
     // {

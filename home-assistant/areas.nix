@@ -11,24 +11,28 @@ in
       order = 1;
       icon = "mdi:sprout";
     };
-    "Wohnzimmer" = thermometer "thermometer_wohnzimmer" // {
+    "Gewächshaus" = thermometer "thermometer_gewachshaus" // {
       order = 2;
+      icon = "mdi:greenhouse";
+    };
+    "Wohnzimmer" = thermometer "thermometer_wohnzimmer" // {
+      order = 3;
       icon = "mdi:sofa";
     };
     "Büro" = thermometer "thermometer_buro" // {
-      order = 3;
+      order = 4;
       icon = "mdi:desktop-classic";
     };
     "Schlafzimmer" = thermometer "thermometer_schlafzimmer" // {
-      order = 4;
+      order = 5;
       icon = "mdi:bed-king";
     };
     "Badezimmer" = thermometer "thermometer_badezimmer" // {
-      order = 5;
+      order = 6;
       icon = "mdi:shower";
     };
     "Flur" = {
-      order = 6;
+      order = 7;
       icon = "mdi:door";
     };
   };
