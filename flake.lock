@@ -962,6 +962,22 @@
         "type": "path"
       }
     },
+    "hass-mallard": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796817898,
+        "narHash": "sha256-f0QOJuL4Xbrlh70aIOhwqqR+j6Vz8xHUbcfz43v9YIU=",
+        "ref": "refs/heads/main",
+        "rev": "8eda6ad27581bdb8c3880993c9df25bbb00c09d1",
+        "revCount": 25,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-mallard"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-mallard"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -1046,6 +1062,26 @@
         "owner": "simple-nixos-mailserver",
         "repo": "nixos-mailserver",
         "type": "gitlab"
+      }
+    },
+    "mallard": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797187748,
+        "narHash": "sha256-Smcr+XJNA7ULgZxBLw8g4iEH0gZLgj+4seMB6zoHSg4=",
+        "ref": "refs/heads/main",
+        "rev": "100801610539aa3931c6d8df06a8d4d75f4050e2",
+        "revCount": 1128,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/mallard"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/mallard"
       }
     },
     "mdbook": {
@@ -1544,10 +1580,12 @@
         "haos-labelprinter": "haos-labelprinter",
         "hass-closest-intent": "hass-closest-intent",
         "hass-custom-integrations": "hass-custom-integrations",
+        "hass-mallard": "hass-mallard",
         "home-manager": "home-manager",
         "idagio": "idagio",
         "jovian": "jovian",
         "mailserver": "mailserver",
+        "mallard": "mallard",
         "mdbook": "mdbook",
         "nix-colors": "nix-colors",
         "nix-flatpak": "nix-flatpak",

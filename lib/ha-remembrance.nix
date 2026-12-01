@@ -3,8 +3,9 @@
 # reminders, alarms): sentence shapes, slot lists, the service call, and Jinja
 # macros for the spoken answers. German only.
 rec {
-  # Alarms with a "Musik: <playlist>" line in their description (just
-  # "Musik": this one) wake up to that playlist instead of the chime.
+  # Alarms with a "Musik: <request>" line in their description wake up to
+  # what mallard plays for the request (just "Musik": this playlist)
+  # instead of the chime.
   defaultWakePlaylist = "500 random tracks (from library)";
 
   # Jinja macros, prepended to a template that uses them:
