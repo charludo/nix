@@ -13,15 +13,15 @@ let
       "sanften"
     ];
     wecker_musik.values = [ "mit Musik" ];
+    wecker_wunsch.wildcard = true;
   };
 
-  # "sanft", "mit Musik" (the default wake-up playlist) or a playlist from
-  # Music Assistant's list (`mass_playlist`, so a misheard name still finds
-  # it). Passed on as the alarm's description, which the ring script reads
-  # ("Sanft", "Musik", "Musik: <playlist>"). Slots, as the script only sees
-  # what a slot caught.
+  # "sanft", "mit Musik" (the default wake-up playlist) or a request for
+  # mallard, resolved when the alarm rings. Passed on as the alarm's
+  # description, which the ring script reads ("Sanft", "Musik", "Musik:
+  # <request>"). Slots, as the script only sees what a slot caught.
   description = ''
-    {%- set music = 'Musik: ' ~ mass_playlist if mass_playlist is defined else ('Musik' if wecker_musik is defined else "") -%}
+    {%- set music = 'Musik: ' ~ wecker_wunsch if wecker_wunsch is defined else ('Musik' if wecker_musik is defined else "") -%}
     {{- ['Sanft' if wecker_sanft is defined else "", music] | select | join('\n') -}}
   '';
 
@@ -69,8 +69,8 @@ in
       sentences = [
         "[Stelle einen] {wecker_sanft} Wecker {remembrance_text:text}"
         "[Stelle einen] Wecker {remembrance_text:text}"
-        "Weck mich {remembrance_text:text} {wecker_sanft} mit der Playlist {mass_playlist}"
-        "Weck mich {remembrance_text:text} mit der Playlist {mass_playlist}"
+        "Weck mich {remembrance_text:text} {wecker_sanft} mit der Playlist {wecker_wunsch}"
+        "Weck mich {remembrance_text:text} mit der Playlist {wecker_wunsch}"
         "Weck mich {remembrance_text:text} {wecker_sanft} {wecker_musik}"
         "Weck mich {remembrance_text:text} {wecker_musik}"
         "Weck mich {remembrance_text:text} {wecker_sanft}"
@@ -94,7 +94,7 @@ in
               {{- 'Sanfter ' if wecker_sanft is defined else "" }}Wecker {{ ns.n | join(' und ') }} um {{ uhrzeit(as_local(as_datetime(i.start))) }} gestellt
             {%- else -%}{{ 'Sanfter ' if wecker_sanft is defined else "" }}Wecker {{ zeitpunkt(i.start) }} gestellt
             {%- endif -%}
-            {{- ', mit der Playlist ' ~ mass_playlist if mass_playlist is defined else (', mit Musik' if wecker_musik is defined else "") -}}.
+            {{- ', mit der Playlist ' ~ wecker_wunsch if wecker_wunsch is defined else (', mit Musik' if wecker_musik is defined else "") -}}.
           ${r.notUnderstood}
           ${r.failed "Wecker"}
           {%- else -%}Das hat nicht geklappt.

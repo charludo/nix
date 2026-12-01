@@ -16,6 +16,27 @@ let
   silent = lib.ha.voice.silentAction;
   ack = lib.ha.voice.acknowledgeAction;
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
+
+  # What the player plays, said by mallard: `rules` names one of its rule
+  # sets ("what", "who"), `options` its options ("details": everything).
+  describe = rules: options: sentences: {
+    inherit sentences;
+    script = {
+      action = [
+        {
+          action = "mallard.describe";
+          target.entity_id = player;
+          data = { inherit rules options; };
+          response_variable = "r";
+        }
+        {
+          stop = "";
+          response_variable = "r";
+        }
+      ];
+      speech.text = "{{ action_response[${builtins.toJSON player}].sentence }}";
+    };
+  };
 in
 {
   hass.voice.intents = {
@@ -205,131 +226,75 @@ in
       };
     });
 
-    MusikPlaylist = unmute {
+    # Everything else said after "Spiele …" goes to mallard as one request:
+    # tracks, albums, artists, works, genres, playlists, themes. Silent when
+    # music starts; only a miss is said.
+    MusikSpielen = unmute {
       sentences = [
-        "(Spiele|Spiel|Starte) die Playlist {mass_playlist}"
+        "(Spiele|Spiel|Starte) {musik}"
+        "Musik von {musik}"
       ];
-      script = {
-        action = [ (playMA "playlist" "{{ mass_playlist }}") ];
-        speech.text = "Spiele die Playlist {{ mass_playlist }}.";
-      };
-    };
-
-    MusikAlbum = unmute {
-      sentences = [
-        "(Spiele|Spiel|Starte) das Album {mass_album}"
-      ];
-      script = {
-        action = [ (playMA "album" "{{ mass_album }}") ];
-        speech.text = "Spiele das Album {{ mass_album }}.";
-      };
-    };
-
-    MusikGenre = unmute {
-      sentences = [
-        "(Spiele|Spiel|Starte) {mass_genre} (Musik|Lieder)"
-        "(Spiele|Spiel|Starte) [die ]Musikrichtung {mass_genre}"
-      ];
+      lists.musik.wildcard = true;
       script = {
         action = [
           {
-            action = "music_assistant.play_media";
-            target.entity_id = player;
-            data.media_id = "{{ mass_genre }}";
-          }
-        ];
-        speech.text = "Spiele {{mass_genre}} Musik.";
-      };
-    };
-
-    MusikKuenstler = unmute {
-      sentences = [
-        "(Spiele|Spiel) (was|etwas|Musik|etwas Musik) von {mass_artist}"
-        "Musik von {mass_artist}"
-      ];
-      script = {
-        action = [ (playMA "artist" "{{ mass_artist }}") ];
-        speech.text = "Spiele Musik von {{ mass_artist }}.";
-      };
-    };
-
-    MusikSong = silent (unmute {
-      sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
-        "Spiele (das|den) (Lied|Stück|Song) {mass_track}"
-        "Spiel (das|den) (Lied|Stück|Song) {mass_track}"
-        "Starte (das|den) (Lied|Stück|Song) {mass_track}"
-      ];
-      script = {
-        action = [ (playMA "track" "{{ mass_track }}") ];
-        speech.text = "Spiele {{ mass_track }}.";
-      };
-    });
-
-    # Music Assistant only exposes title/artist/album on the player (no
-    # composer or year), so what's said depends on the kind of media: a
-    # podcast is named by its show, a track by artist and album. The album
-    # artist is added only when it differs, which is what carries the
-    # orchestra/ensemble on classical and compilation releases.
-    MusikWasIstDas = {
-      sentences = [
-        "Was ist das"
-        "Was (läuft|spielt) [da|hier|gerade|jetzt]"
-        # Split: closest_intent expands each pattern into at most 16 forms,
-        # and as one pattern "Was für ein Titel ist das" was cut off.
-        "Was [für ein|ein] (Lied|Song|Titel|Stück) ist das"
-        # Split: closest_intent expands a pattern into at most 16 forms.
-        "Was [für ein|ein] (Lied|Song|Titel|Stück) läuft"
-        "Was für ein (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
-        "Was ein (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
-        "Was (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
-        # Split: closest_intent expands a pattern into at most 16 forms.
-        "Welche[s] (Lied|Song|Titel|Stück|Album) ist das"
-        "Welche(r|n) (Lied|Song|Titel|Stück|Album) ist das"
-      ];
-      script.speech.text = ''
-        {%- set p = '${player}' -%}
-        {%- set t = state_attr(p, 'media_title') -%}
-        {%- if is_state(p, ['off', 'idle', 'standby', 'unavailable', 'unknown']) or not t -%}
-          Es läuft gerade nichts.
-        {%- else -%}
-          {%- set artist = state_attr(p, 'media_artist') -%}
-          {%- set album = state_attr(p, 'media_album_name') -%}
-          {%- set album_artist = state_attr(p, 'media_album_artist') -%}
-          {%- set kind = state_attr(p, 'media_content_type') | default("", true) | string -%}
-          {%- if 'podcast' in kind -%}
-            {{ t }}{{ (', aus dem Podcast ' ~ album) if album else "" }}.
-          {%- elif 'audiobook' in kind -%}
-            {{ ('Das Hörbuch ' ~ album ~ ', ') if album and album != t else "" }}{{ t }}{{ (' von ' ~ artist) if artist else "" }}.
-          {%- else -%}
-            {{ t }}{{ (' von ' ~ artist) if artist else "" }}{{ (', vom Album ' ~ album) if album and album != t else "" }}{{ (' von ' ~ album_artist) if album_artist and album_artist != artist else "" }}.
-          {%- endif -%}
-        {%- endif -%}
-      '';
-    };
-
-    MusikSongVonKuenstler = silent (unmute {
-      sentences = [
-        # One per verb: closest_intent expands a pattern into at most 16
-        # forms, and as one pattern the "Starte" forms were cut off.
-        "Spiele [das|den] [Lied|Stück|Song] {mass_track} von {mass_artist}"
-        "Spiel [das|den] [Lied|Stück|Song] {mass_track} von {mass_artist}"
-        "Starte [das|den] [Lied|Stück|Song] {mass_track} von {mass_artist}"
-      ];
-      script = {
-        action = [
-          {
-            action = "music_assistant.play_media";
+            action = "mallard.play";
             target.entity_id = player;
             data = {
-              media_id = "{{ mass_track }}";
-              media_type = "track";
-              artist = "{{ mass_artist }}";
+              query = "{{ musik }}";
+              enqueue = "replace";
             };
+            response_variable = "r";
+          }
+          {
+            stop = "";
+            response_variable = "r";
           }
         ];
-        speech.text = "Spiele {{ mass_track }} von {{ mass_artist }}.";
+        card = {
+          type = "tts_relay";
+          title = "{{ 'silent' if action_response.played else '' }}";
+          content = "";
+        };
+        speech.text = ''
+          {%- set r = action_response -%}
+          {%- if not r.found -%}Dazu habe ich nichts gefunden.
+          {%- elif not r.played -%}{{ r.name }} kann ich nicht abspielen.
+          {%- else -%}Spiele {{ r.name }}
+          {%- endif -%}
+        '';
       };
-    });
+    };
+
+    MusikWasIstDas = describe "what" { } [
+      "Was ist das"
+      "Was (läuft|spielt) [da|hier|gerade|jetzt]"
+      # Split: closest_intent expands each pattern into at most 16 forms,
+      # and as one pattern "Was für ein Titel ist das" was cut off.
+      "Was [für ein|ein] (Lied|Song|Titel|Stück) ist das"
+      # Split: closest_intent expands a pattern into at most 16 forms.
+      "Was [für ein|ein] (Lied|Song|Titel|Stück) läuft"
+      "Was für ein (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
+      "Was ein (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
+      "Was (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
+      # Split: closest_intent expands a pattern into at most 16 forms.
+      "Welche[s] (Lied|Song|Titel|Stück|Album) ist das"
+      "Welche(r|n) (Lied|Song|Titel|Stück|Album) ist das"
+    ];
+
+    MusikWerSpieltDas = describe "who" { } [
+      "Wer (spielt|singt) [das|da|hier|gerade|jetzt]"
+      "Von wem ist das"
+      "Wer ist das"
+    ];
+
+    MusikWasGenau = describe "what" { details = true; } [
+      "Was (ist|läuft|spielt) [da|das] genau"
+      "Was ist das genau für ein (Lied|Song|Titel|Stück)"
+    ];
+
+    MusikWerGenau = describe "who" { details = true; } [
+      "Wer (spielt|singt) [da|das] genau"
+    ];
   };
 }

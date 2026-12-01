@@ -89,11 +89,7 @@
     tokenPath = config.age.secrets.hass-reconciler-token.path;
   };
   hass.bambu.enable = true;
-  hass.massSlotLists = {
-    enable = true;
-    massTokenPath = config.age.secrets.mass-token.path;
-    hassTokenPath = config.age.secrets.hass-mass-token.path;
-  };
+  hass.mallard.enable = true;
   hass.closestIntent.enable = true;
   # Over the Bluetooth dongle passed through to the VM; the clock is added in the UI.
   hass.echoWallClock.enable = true;

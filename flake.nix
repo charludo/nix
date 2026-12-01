@@ -51,6 +51,11 @@
 
     hass-custom-integrations.url = "path:/home/charlotte/Projekte/hass-custom-integrations";
     hass-custom-integrations.inputs.nixpkgs.follows = "nixpkgs";
+    # git+file, not path: only tracked files, never the local library data or build output.
+    mallard.url = "git+file:///home/charlotte/Projekte/mallard";
+    mallard.inputs.nixpkgs.follows = "nixpkgs";
+    hass-mallard.url = "git+file:///home/charlotte/Projekte/hass-mallard";
+    hass-mallard.flake = false;
     # Fork with PT-P300BT support, until it is upstream.
     haos-labelprinter.url = "path:/home/charlotte/Projekte/haos-labelprinter";
     haos-labelprinter.flake = false;

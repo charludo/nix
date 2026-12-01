@@ -10,9 +10,9 @@ let
 
   soundUrl = path: "/local/sounds/${baseNameOf path}";
 
-  # Alarms with a "Musik: <playlist>" line in their description wake up to
-  # that playlist instead of the chime (`wake_playlist`), on the Sonos's
-  # Music Assistant player.
+  # Alarms with a "Musik: <request>" line in their description wake up to
+  # what mallard plays for it (`wake_playlist`; just "Musik": the default
+  # playlist) instead of the chime, on the Sonos's Music Assistant player.
   musicPlayer = {
     ${e.media_player.living_room} = e.media_player.living_room_2;
     ${e.media_player.office} = e.media_player.office_2;
@@ -57,13 +57,33 @@ let
       ];
       "then" = [
         {
-          action = "music_assistant.play_media";
-          target.entity_id = "{{ player }}";
-          data = {
-            media_id = "{{ playlist }}";
-            media_type = "playlist";
-            enqueue = "replace";
-          };
+          "if" = [
+            {
+              condition = "template";
+              value_template = "{{ playlist == ${builtins.toJSON lib.ha.remembrance.defaultWakePlaylist} }}";
+            }
+          ];
+          "then" = [
+            {
+              action = "music_assistant.play_media";
+              target.entity_id = "{{ player }}";
+              data = {
+                media_id = "{{ playlist }}";
+                media_type = "playlist";
+                enqueue = "replace";
+              };
+            }
+          ];
+          "else" = [
+            {
+              action = "mallard.play";
+              target.entity_id = "{{ player }}";
+              data = {
+                query = "{{ playlist }}";
+                enqueue = "replace";
+              };
+            }
+          ];
         }
       ];
     }

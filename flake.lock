@@ -952,14 +952,30 @@
         ]
       },
       "locked": {
-        "lastModified": 1795432145,
-        "narHash": "sha256-3MmwYmSs5m8AiRZ21W0stqKCpH9DynQdC/YqN1biv+U=",
+        "lastModified": 1796024582,
+        "narHash": "sha256-RF6Zwljwo1x3irF1hZ/8JnhucQ5sIVL2DJ78bgIh4RM=",
         "path": "/home/charlotte/Projekte/hass-custom-integrations",
         "type": "path"
       },
       "original": {
         "path": "/home/charlotte/Projekte/hass-custom-integrations",
         "type": "path"
+      }
+    },
+    "hass-mallard": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796074655,
+        "narHash": "sha256-mQ12PcE2l1B4bjzCrIbSq3YeVtBh5JfEFhF0UdokycU=",
+        "ref": "refs/heads/main",
+        "rev": "3d527da6c332f02e000c92ac9251aced49e6420c",
+        "revCount": 11,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-mallard"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-mallard"
       }
     },
     "home-manager": {
@@ -1046,6 +1062,26 @@
         "owner": "simple-nixos-mailserver",
         "repo": "nixos-mailserver",
         "type": "gitlab"
+      }
+    },
+    "mallard": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796111926,
+        "narHash": "sha256-B973drg/fATIu6y+d3WhBGvhLstVqnXbuhq+fBcmeWk=",
+        "ref": "refs/heads/main",
+        "rev": "6d67a641d15871ea18319183ca2ad344952e7101",
+        "revCount": 321,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/mallard"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/mallard"
       }
     },
     "mdbook": {
@@ -1578,10 +1614,12 @@
         "haos-labelprinter": "haos-labelprinter",
         "hass-closest-intent": "hass-closest-intent",
         "hass-custom-integrations": "hass-custom-integrations",
+        "hass-mallard": "hass-mallard",
         "home-manager": "home-manager",
         "idagio": "idagio",
         "jovian": "jovian",
         "mailserver": "mailserver",
+        "mallard": "mallard",
         "mdbook": "mdbook",
         "musnix": "musnix",
         "nix-colors": "nix-colors",
