@@ -13,18 +13,18 @@ in
       settings_garten_bewasserung = {
         name = "Garten: Bewässerung";
         icon = "mdi:water";
-        area = a.terrasse;
+        area = a.gewachshaus;
       };
       settings_garten_heizung = {
         name = "Garten: Heizung";
         icon = "mdi:radiator";
-        area = a.terrasse;
+        area = a.gewachshaus;
       };
 
       pumpe_uebersprungen = {
         name = "Pumpe übersprungen (Regen)";
         icon = "mdi:weather-rainy";
-        area = a.terrasse;
+        area = a.gewachshaus;
       };
 
       turalarm = {
