@@ -965,11 +965,11 @@
     "hass-mallard": {
       "flake": false,
       "locked": {
-        "lastModified": 1796074655,
-        "narHash": "sha256-mQ12PcE2l1B4bjzCrIbSq3YeVtBh5JfEFhF0UdokycU=",
+        "lastModified": 1796294362,
+        "narHash": "sha256-tzCbPHYl0vbaYxwvXc9YQNwR8Wp9sIl1zopUkNqUjCs=",
         "ref": "refs/heads/main",
-        "rev": "3d527da6c332f02e000c92ac9251aced49e6420c",
-        "revCount": 11,
+        "rev": "b803b044641136e12b24fc9129b2435a073aee30",
+        "revCount": 21,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-mallard"
       },
@@ -1071,11 +1071,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796111926,
-        "narHash": "sha256-B973drg/fATIu6y+d3WhBGvhLstVqnXbuhq+fBcmeWk=",
+        "lastModified": 1796164356,
+        "narHash": "sha256-70yBlXCZVqR7hmmEwIHABmRETTRbZG9EE6XE+N8UhFI=",
         "ref": "refs/heads/main",
-        "rev": "6d67a641d15871ea18319183ca2ad344952e7101",
-        "revCount": 321,
+        "rev": "468880f0a71235451b4ad1e05852d009eda1dedc",
+        "revCount": 486,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/mallard"
       },
