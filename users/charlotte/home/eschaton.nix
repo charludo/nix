@@ -14,6 +14,11 @@
   agenix-rekey.pubkey = ../keys/perostek_age.pub;
 
   cli = {
+    claude-code = {
+      enable = true;
+      label = "private";
+      profiles.claude-work.label = "work";
+    };
     netrc.file = config.age.secrets.netrc.path;
     k9s.enable = true;
     rmpc.enable = true;

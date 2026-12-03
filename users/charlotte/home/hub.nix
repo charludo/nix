@@ -26,6 +26,11 @@
     pdfpc.enable = true;
   };
   cli = {
+    claude-code = {
+      enable = true;
+      label = "private";
+      profiles.claude-work.label = "work";
+    };
     netrc.file = config.age.secrets.netrc.path;
     k9s.enable = true;
     rmpc.enable = true;
