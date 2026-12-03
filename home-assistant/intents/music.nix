@@ -18,7 +18,29 @@ let
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
 
   # What the player plays, said by mallard: `rules` names one of its rule
-  # sets ("what", "who"), `options` its options ("details": everything).
+  # sets ("what", "who"), `options` its options (each on, off or left to
+  # the rule set's default).
+  # Everything mallard can say about a track, for "genau".
+  everything = lib.genAttrs [
+    "set"
+    "key"
+    "catalog"
+    "year"
+    "composers"
+    "lyricists"
+    "librettists"
+    "arrangers"
+    "conductor"
+    "ensembles"
+    "soloists"
+    "singers"
+    "members"
+    "featured"
+    "roles"
+    "versions"
+    "album"
+  ] (_: true);
+
   describe = rules: options: sentences: {
     inherit sentences;
     script = {
@@ -288,12 +310,12 @@ in
       "Wer ist das"
     ];
 
-    MusikWasGenau = describe "what" { details = true; } [
+    MusikWasGenau = describe "what" everything [
       "Was (ist|läuft|spielt) [da|das] genau"
       "Was ist das genau für ein (Lied|Song|Titel|Stück)"
     ];
 
-    MusikWerGenau = describe "who" { details = true; } [
+    MusikWerGenau = describe "who" everything [
       "Wer (spielt|singt) [da|das] genau"
     ];
   };

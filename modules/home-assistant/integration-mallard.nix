@@ -46,6 +46,13 @@ in
         enable = true;
         # Albums MusicBrainz has no release for (Swan Lake) get placed track by track.
         perTrackFallback = true;
+        # Japanese too, for the anime's titles: mallard's default is only the languages it speaks.
+        languages = [
+          "de"
+          "en"
+          "ja"
+          "mul"
+        ];
       };
     };
 
@@ -54,6 +61,12 @@ in
       {
         inherit (cfg) url;
         language = "de";
+        # mallard's classical defaults name the catalogue, ensemble and conductor; here they don't.
+        options = {
+          catalog = false;
+          ensembles = false;
+          conductor = false;
+        };
         localization = {
           works = [
             "de"
