@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Charlotte Hartmann Paludo <git@charlotteharludo.com>
+Subject: [PATCH] Time/DE: add "letzte/vergangene/gestern Nacht"
+
+Signed-off-by: Charlotte Hartmann Paludo <git@charlotteharludo.com>
+---
+ Duckling/Time/DE/Corpus.hs | 33 +++++++++++++++++++++++----------
+ Duckling/Time/DE/Rules.hs  | 13 ++++++++++++-
+ 2 files changed, 35 insertions(+), 11 deletions(-)
+
+diff --git a/Duckling/Time/DE/Corpus.hs b/Duckling/Time/DE/Corpus.hs
+index ec6058b..19ba41d 100644
+--- a/Duckling/Time/DE/Corpus.hs
++++ b/Duckling/Time/DE/Corpus.hs
+@@ -31,20 +31,33 @@ corpus = (context, testOptions, allExamples)
+ 
+ nightCorpora :: [Corpus]
+ nightCorpora =
+-  [ at (2013, 2, 12, 2, 0, 0) ((2013, 2, 11, 21, 0, 0), (2013, 2, 12, 9, 0, 0))
+-  , at (2013, 2, 12, 14, 0, 0) ((2013, 2, 12, 21, 0, 0), (2013, 2, 13, 9, 0, 0))
+-  , at (2013, 2, 12, 23, 0, 0) ((2013, 2, 12, 21, 0, 0), (2013, 2, 13, 9, 0, 0))
++  [ at (2013, 2, 12, 2, 0, 0)
++       ((2013, 2, 11, 21, 0, 0), (2013, 2, 12, 9, 0, 0))
++       ((2013, 2, 10, 21, 0, 0), (2013, 2, 11, 9, 0, 0))
++  , at (2013, 2, 12, 14, 0, 0)
++       ((2013, 2, 12, 21, 0, 0), (2013, 2, 13, 9, 0, 0))
++       ((2013, 2, 11, 21, 0, 0), (2013, 2, 12, 9, 0, 0))
++  , at (2013, 2, 12, 23, 0, 0)
++       ((2013, 2, 12, 21, 0, 0), (2013, 2, 13, 9, 0, 0))
++       ((2013, 2, 11, 21, 0, 0), (2013, 2, 12, 9, 0, 0))
+   ]
+   where
+-    at now thisNight =
++    at now thisNight lastNight =
+       ( context {referenceTime = refTime now (-2)}
+       , testOptions
+-      , examples (datetimeInterval thisNight Hour)
+-                 [ "heute nacht"
+-                 , "diese nacht"
+-                 , "in der nacht"
+-                 , "heute nachts"
+-                 ]
++      , concat
++          [ examples (datetimeInterval thisNight Hour)
++                     [ "heute nacht"
++                     , "diese nacht"
++                     , "in der nacht"
++                     , "heute nachts"
++                     ]
++          , examples (datetimeInterval lastNight Hour)
++                     [ "letzte nacht"
++                     , "vergangene nacht"
++                     , "gestern nacht"
++                     ]
++          ]
+       )
+ 
+ negativeCorpus :: NegativeCorpus
+diff --git a/Duckling/Time/DE/Rules.hs b/Duckling/Time/DE/Rules.hs
+index 166fbe0..d6df047 100644
+--- a/Duckling/Time/DE/Rules.hs
++++ b/Duckling/Time/DE/Rules.hs
+@@ -1480,7 +1480,7 @@ ruleNight :: Rule
+ ruleNight = Rule
+   { name = "night"
+   , pattern =
+-    [ regex "(?<!heute )(?<!diese )nachts?"
++    [ regex "(?<!heute )(?<!diese )(?<!gestern )nachts?"
+     ]
+   , prod = \_ -> Token Time . mkLatent . partOfDay <$> night
+   }
+@@ -1494,6 +1494,16 @@ ruleThisNight = Rule
+   , prod = \_ -> Token Time . partOfDay . notLatent <$> night
+   }
+ 
++ruleLastNight :: Rule
++ruleLastNight = Rule
++  { name = "last night"
++  , pattern =
++    [ regex "(letzte|vergangene|gestern) nachts?"
++    ]
++  , prod = \_ ->
++      Token Time . partOfDay . notLatent . predNth (-1) False <$> night
++  }
++
+ ruleDayofmonthOrdinal :: Rule
+ ruleDayofmonthOrdinal = Rule
+   { name = "<day-of-month> (ordinal)"
+@@ -1886,6 +1896,7 @@ rules =
+   , ruleNextTime
+   , ruleNight
+   , ruleThisNight
++  , ruleLastNight
+   , ruleNoon
+   , ruleNthTimeAfterTime
+   , ruleNthTimeAfterTime2

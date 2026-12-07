@@ -51,7 +51,7 @@ in
               map
                 (nv: {
                   id = lib.ha.mkSlug nv.name;
-                  name = nv.name;
+                  inherit (nv) name;
                   icon = nv.value.icon;
                   humidity_entity_id = nv.value.humidityEntity;
                   temperature_entity_id = nv.value.temperatureEntity;

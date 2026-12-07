@@ -189,10 +189,11 @@ let
   '';
 in
 {
-  # Called by remembrance once per ring round, with the item's fields as
-  # variables plus `round` (from 1). Rings on the Sonos of each of its
-  # `areas` at once (none: everywhere). Timers and alarms only ring (the
-  # chime, or an alarm's music), every round; reminders also say what rang.
+  # Started once per ring round by the automation below, with the item's
+  # fields as variables plus `round` (from 1). Rings on the Sonos of each
+  # of its `areas` at once (none: everywhere). Timers and alarms only ring
+  # (the chime, or an alarm's music), every round; reminders also say what
+  # rang.
   hass.scripts.remembrance_ring = {
     alias = "Remembrance ring";
     icon = "mdi:bell-ring";
@@ -238,6 +239,24 @@ in
             };
           }
         ];
+      }
+    ];
+  };
+
+  hass.automations.remembrance_ring = {
+    alias = "Remembrance: ring";
+    mode = "parallel";
+    trigger = [
+      {
+        trigger = "event";
+        event_type = "remembrance_ringing";
+      }
+    ];
+    action = [
+      {
+        action = "script.turn_on";
+        target.entity_id = "script.remembrance_ring";
+        data.variables = "{{ trigger.event.data }}";
       }
     ];
   };

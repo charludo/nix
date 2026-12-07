@@ -1,6 +1,6 @@
 { lib, e }:
 let
-  ha = lib.ha;
+  inherit (lib) ha;
   alle = e.media_player.alle;
 
   # Variant of mkServiceButton with the Sonos visual defaults (white

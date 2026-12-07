@@ -9,18 +9,17 @@ let
   # Timers and alarms ring their chime with 3 s of quiet in between: a
   # round every chime + 3 s.
   every = sound: lib.ha.soundDurationMs pkgs sound / 1000.0 + 3;
-  # Reminders and alarms come from the CalDAV calendar (Radicale on gsv).
-  # Off until its login is in the HA secrets (`hass-secrets`):
-  #   remembrance_caldav_url  the calendar's own URL
-  #   remembrance_caldav_username, remembrance_caldav_password
-  # Without it, the reminder and alarm intents answer that they aren't set up.
-  withCalendar = true;
 in
 {
   hass.remembrance = {
     enable = true;
     settings = {
-      ring_script = "script.remembrance_ring";
+      # Reminders and alarms live in this CalDAV calendar (Radicale on gsv).
+      calendar = {
+        url = "!secret remembrance_caldav_url";
+        username = "!secret remembrance_caldav_username";
+        password = "!secret remembrance_caldav_password";
+      };
       # Seconds between rounds, and until it gives up.
       ring = {
         timer = {
@@ -41,13 +40,6 @@ in
         };
       };
       snooze_delay = 600;
-    }
-    // lib.optionalAttrs withCalendar {
-      calendar = {
-        url = "!secret remembrance_caldav_url";
-        username = "!secret remembrance_caldav_username";
-        password = "!secret remembrance_caldav_password";
-      };
     };
   };
 }

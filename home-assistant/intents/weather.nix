@@ -26,25 +26,45 @@ let
   # it (the wildcard also takes "Wie ist das Wetter? Oh fuck."): what the
   # sensors measure now.
   wannSlot.wann.wildcard = true;
-  parseWann = past: [
-    {
-      action = "duckling.time";
-      data = {
-        text = "{{ wann | default('heute', true) }}";
-        inherit past;
-      };
-      response_variable = "w";
-    }
-    {
-      variables = {
-        geraten = "{{ w.status != 'ok' and w.reason in ['no time', 'vague time'] }}";
-        jetzt = ''
-          {{ w.status == 'ok'
-             and (as_datetime(w['to']) - as_datetime(w['from'])).total_seconds() <= 3600
-             and ((as_datetime(w['from']) - now()).total_seconds() | abs) <= 900 }}'';
-      };
-    }
-  ];
+
+  # Duckling reads "heute Nacht" as the coming night, so in the past tense
+  # the last one is meant. Without an answer (Duckling unreachable) the
+  # variable gets an invalid one, which the speech reports.
+  readWann =
+    past: variable:
+    let
+      text = "wann | default('heute', true)";
+      pastText = "${text} | regex_replace('heute Nacht', 'letzte Nacht', ignorecase=true)";
+    in
+    [
+      {
+        action = "duckling.time";
+        data = {
+          text = "{{ ${if past then pastText else text} }}";
+          inherit past;
+        };
+        response_variable = variable;
+        continue_on_error = true;
+      }
+      {
+        variables.${variable} =
+          "{{ ${variable} | default({'status': 'invalid', 'reason': 'duckling unavailable'}) }}";
+      }
+    ];
+  parseWann =
+    past:
+    readWann past "w"
+    ++ [
+      {
+        variables = {
+          geraten = "{{ w.status != 'ok' and w.reason in ['no time', 'vague time'] }}";
+          jetzt = ''
+            {{ w.status == 'ok'
+               and (as_datetime(w['to']) - as_datetime(w['from'])).total_seconds() <= 3600
+               and ((as_datetime(w['from']) - now()).total_seconds() | abs) <= 900 }}'';
+        };
+      }
+    ];
   # As the answer starts: what was said ("Heute Nacht war es …").
   wannText = "{%- set W = wann | default('heute', true) | trim -%}{%- set W = W[:1] | upper ~ W[1:] -%}";
 
@@ -470,15 +490,7 @@ let
       inherit sentences;
       lists = wannSlot;
       script = {
-        action = [
-          {
-            action = "duckling.time";
-            data = {
-              text = "{{ wann | default('heute', true) }}";
-              inherit past;
-            };
-            response_variable = "r";
-          }
+        action = readWann past "r" ++ [
           {
             stop = "";
             response_variable = "r";

@@ -1,0 +1,120 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Charlotte Hartmann Paludo <git@charlotteharludo.com>
+Subject: [PATCH] Time/DE: "heute/diese/in der Nacht" is the night from 21:00
+ to 9:00
+
+Signed-off-by: Charlotte Hartmann Paludo <git@charlotteharludo.com>
+---
+ Duckling/Time/DE/Corpus.hs      | 21 ++++++++++++++++++++-
+ Duckling/Time/DE/Rules.hs       | 21 +++++++++++++++------
+ tests/Duckling/Time/DE/Tests.hs |  4 ++--
+ 3 files changed, 37 insertions(+), 9 deletions(-)
+
+diff --git a/Duckling/Time/DE/Corpus.hs b/Duckling/Time/DE/Corpus.hs
+index 8829e5a..ec6058b 100644
+--- a/Duckling/Time/DE/Corpus.hs
++++ b/Duckling/Time/DE/Corpus.hs
+@@ -10,6 +10,7 @@
+ module Duckling.Time.DE.Corpus
+   ( corpus
+   , negativeCorpus
++  , nightCorpora
+   ) where
+ 
+ import Data.String
+@@ -19,7 +20,7 @@ import Duckling.Locale
+ import Duckling.Resolve
+ import Duckling.Testing.Types hiding (examples)
+ import Duckling.Time.Corpus
+-import Duckling.Time.Types hiding (Month)
++import Duckling.Time.Types hiding (Month, refTime)
+ import Duckling.TimeGrain.Types hiding (add)
+ 
+ context :: Context
+@@ -28,6 +29,24 @@ context = testContext {locale = makeLocale DE Nothing}
+ corpus :: Corpus
+ corpus = (context, testOptions, allExamples)
+ 
++nightCorpora :: [Corpus]
++nightCorpora =
++  [ at (2013, 2, 12, 2, 0, 0) ((2013, 2, 11, 21, 0, 0), (2013, 2, 12, 9, 0, 0))
++  , at (2013, 2, 12, 14, 0, 0) ((2013, 2, 12, 21, 0, 0), (2013, 2, 13, 9, 0, 0))
++  , at (2013, 2, 12, 23, 0, 0) ((2013, 2, 12, 21, 0, 0), (2013, 2, 13, 9, 0, 0))
++  ]
++  where
++    at now thisNight =
++      ( context {referenceTime = refTime now (-2)}
++      , testOptions
++      , examples (datetimeInterval thisNight Hour)
++                 [ "heute nacht"
++                 , "diese nacht"
++                 , "in der nacht"
++                 , "heute nachts"
++                 ]
++      )
++
+ negativeCorpus :: NegativeCorpus
+ negativeCorpus = (context, testOptions, examples)
+   where
+diff --git a/Duckling/Time/DE/Rules.hs b/Duckling/Time/DE/Rules.hs
+index 172952b..166fbe0 100644
+--- a/Duckling/Time/DE/Rules.hs
++++ b/Duckling/Time/DE/Rules.hs
+@@ -1473,17 +1473,25 @@ ruleAfterTimeofdayPostfix = Rule
+       _ -> Nothing
+   }
+ 
++night :: Maybe TimeData
++night = interval TTime.Open (hour False 21) (hour False 9)
++
+ ruleNight :: Rule
+ ruleNight = Rule
+   { name = "night"
+   , pattern =
+-    [ regex "nachts?"
++    [ regex "(?<!heute )(?<!diese )nachts?"
+     ]
+-  , prod = \_ ->
+-      let from = hour False 0
+-          to = hour False 4
+-      in Token Time . mkLatent . partOfDay <$>
+-           interval TTime.Open from to
++  , prod = \_ -> Token Time . mkLatent . partOfDay <$> night
++  }
++
++ruleThisNight :: Rule
++ruleThisNight = Rule
++  { name = "this night"
++  , pattern =
++    [ regex "(heute|diese) nachts?"
++    ]
++  , prod = \_ -> Token Time . partOfDay . notLatent <$> night
+   }
+ 
+ ruleDayofmonthOrdinal :: Rule
+@@ -1877,6 +1885,7 @@ rules =
+   , ruleNextNCycle
+   , ruleNextTime
+   , ruleNight
++  , ruleThisNight
+   , ruleNoon
+   , ruleNthTimeAfterTime
+   , ruleNthTimeAfterTime2
+diff --git a/tests/Duckling/Time/DE/Tests.hs b/tests/Duckling/Time/DE/Tests.hs
+index 383ca75..008fa1b 100644
+--- a/tests/Duckling/Time/DE/Tests.hs
++++ b/tests/Duckling/Time/DE/Tests.hs
+@@ -22,11 +22,11 @@ import Duckling.Time.DE.Corpus
+ import Duckling.Types (Range(..))
+ 
+ tests :: TestTree
+-tests = testGroup "DE Tests"
++tests = testGroup "DE Tests" $
+   [ makeCorpusTest [Seal Time] corpus
+   , makeNegativeCorpusTest [Seal Time] negativeCorpus
+   , rangeTests
+-  ]
++  ] ++ map (makeCorpusTest [Seal Time]) nightCorpora
+ 
+ rangeTests :: TestTree
+ rangeTests = testCase "Range Test" $

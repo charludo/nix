@@ -56,12 +56,18 @@
     mallard.inputs.nixpkgs.follows = "nixpkgs";
     hass-mallard.url = "git+file:///home/charlotte/Projekte/hass-mallard";
     hass-mallard.flake = false;
+    # Not published yet; pkgs/default.nix builds them from these checkouts.
+    hass-duckling.url = "git+file:///home/charlotte/Projekte/hass-duckling";
+    hass-duckling.flake = false;
+    hass-echo-wall-clock.url = "git+file:///home/charlotte/Projekte/hass-echo-wall-clock";
+    hass-echo-wall-clock.flake = false;
+    hass-grocery-categorize.url = "git+file:///home/charlotte/Projekte/hass-grocery-categorize";
+    hass-grocery-categorize.flake = false;
+    hass-remembrance.url = "git+file:///home/charlotte/Projekte/hass-remembrance";
+    hass-remembrance.flake = false;
     # Fork with PT-P300BT support, until it is upstream.
     haos-labelprinter.url = "path:/home/charlotte/Projekte/haos-labelprinter";
     haos-labelprinter.flake = false;
-    # Local checkout: matcher fixes not yet released (Nov 14).
-    hass-closest-intent.url = "path:/home/charlotte/Projekte/hass-closest-intent";
-    hass-closest-intent.flake = false;
     dwd-proxy.url = "path:./dwd-proxy";
     dwd-proxy.inputs.nixpkgs.follows = "nixpkgs";
   };

@@ -1,0 +1,82 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Charlotte Hartmann Paludo <git@charlotteharludo.com>
+Subject: [PATCH] Time/DE: add "morgen Nacht"
+
+Signed-off-by: Charlotte Hartmann Paludo <git@charlotteharludo.com>
+---
+ Duckling/Time/DE/Corpus.hs |  8 +++++++-
+ Duckling/Time/DE/Rules.hs  | 13 ++++++++++++-
+ 2 files changed, 19 insertions(+), 2 deletions(-)
+
+diff --git a/Duckling/Time/DE/Corpus.hs b/Duckling/Time/DE/Corpus.hs
+index 19ba41d..f278cc5 100644
+--- a/Duckling/Time/DE/Corpus.hs
++++ b/Duckling/Time/DE/Corpus.hs
+@@ -34,15 +34,18 @@ nightCorpora =
+   [ at (2013, 2, 12, 2, 0, 0)
+        ((2013, 2, 11, 21, 0, 0), (2013, 2, 12, 9, 0, 0))
+        ((2013, 2, 10, 21, 0, 0), (2013, 2, 11, 9, 0, 0))
++       ((2013, 2, 12, 21, 0, 0), (2013, 2, 13, 9, 0, 0))
+   , at (2013, 2, 12, 14, 0, 0)
+        ((2013, 2, 12, 21, 0, 0), (2013, 2, 13, 9, 0, 0))
+        ((2013, 2, 11, 21, 0, 0), (2013, 2, 12, 9, 0, 0))
++       ((2013, 2, 13, 21, 0, 0), (2013, 2, 14, 9, 0, 0))
+   , at (2013, 2, 12, 23, 0, 0)
+        ((2013, 2, 12, 21, 0, 0), (2013, 2, 13, 9, 0, 0))
+        ((2013, 2, 11, 21, 0, 0), (2013, 2, 12, 9, 0, 0))
++       ((2013, 2, 13, 21, 0, 0), (2013, 2, 14, 9, 0, 0))
+   ]
+   where
+-    at now thisNight lastNight =
++    at now thisNight lastNight nextNight =
+       ( context {referenceTime = refTime now (-2)}
+       , testOptions
+       , concat
+@@ -57,6 +60,9 @@ nightCorpora =
+                      , "vergangene nacht"
+                      , "gestern nacht"
+                      ]
++          , examples (datetimeInterval nextNight Hour)
++                     [ "morgen nacht"
++                     ]
+           ]
+       )
+ 
+diff --git a/Duckling/Time/DE/Rules.hs b/Duckling/Time/DE/Rules.hs
+index d6df047..cc66aaa 100644
+--- a/Duckling/Time/DE/Rules.hs
++++ b/Duckling/Time/DE/Rules.hs
+@@ -1480,7 +1480,7 @@ ruleNight :: Rule
+ ruleNight = Rule
+   { name = "night"
+   , pattern =
+-    [ regex "(?<!heute )(?<!diese )(?<!gestern )nachts?"
++    [ regex "(?<!heute )(?<!diese )(?<!gestern )(?<!morgen )nachts?"
+     ]
+   , prod = \_ -> Token Time . mkLatent . partOfDay <$> night
+   }
+@@ -1504,6 +1504,16 @@ ruleLastNight = Rule
+       Token Time . partOfDay . notLatent . predNth (-1) False <$> night
+   }
+ 
++ruleNextNight :: Rule
++ruleNextNight = Rule
++  { name = "next night"
++  , pattern =
++    [ regex "morgen nachts?"
++    ]
++  , prod = \_ ->
++      Token Time . partOfDay . notLatent . predNth 1 False <$> night
++  }
++
+ ruleDayofmonthOrdinal :: Rule
+ ruleDayofmonthOrdinal = Rule
+   { name = "<day-of-month> (ordinal)"
+@@ -1897,6 +1907,7 @@ rules =
+   , ruleNight
+   , ruleThisNight
+   , ruleLastNight
++  , ruleNextNight
+   , ruleNoon
+   , ruleNthTimeAfterTime
+   , ruleNthTimeAfterTime2

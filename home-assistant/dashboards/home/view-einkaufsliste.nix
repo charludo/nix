@@ -1,20 +1,20 @@
 {
   lib,
-  supermarkets,
+  stores,
   todoEntity,
 }:
 let
-  ha = lib.ha;
+  inherit (lib) ha;
 
-  mkSupermarketButton =
+  mkStoreButton =
     name: spec:
     ha.mkServiceButton {
       inherit name;
-      icon = spec.icon;
-      service = "grocery_categorize.refresh";
-      serviceData.supermarket = name;
+      inherit (spec) icon;
+      service = "grocery_categorize.render";
+      serviceData.store = name;
       haptic = "medium";
-      bg = spec.color;
+      bg = "var(--${spec.color})";
       fg = "var(--black)";
     };
 
@@ -23,13 +23,13 @@ let
     icon = "mdi:printer";
     haptic = "medium";
     tapAction = {
-      action = "url";
-      url_path = "/api/grocery_categorize/print";
+      action = "navigate";
+      navigation_path = "/grocery-categorize?print";
       haptic = "medium";
     };
   };
 
-  buttons = lib.mapAttrsToList mkSupermarketButton supermarkets ++ [ printButton ];
+  buttons = lib.mapAttrsToList mkStoreButton stores ++ [ printButton ];
 in
 {
   type = "sections";
@@ -54,7 +54,7 @@ in
       cards = ha.mkButtonGrid 3 buttons ++ [
         {
           type = "markdown";
-          content = "{{ state_attr('sensor.einkaufsliste', 'markdown') or '_Tippe einen Markt an, um die Liste zu generieren._' }}";
+          content = "{{ state_attr('sensor.grocery_categorize_einkaufsliste', 'markdown') or '_Tippe einen Markt an, um die Liste zu generieren._' }}";
         }
       ];
     }

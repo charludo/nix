@@ -1,6 +1,6 @@
 { lib, e }:
 let
-  ha = lib.ha;
+  inherit (lib) ha;
 in
 {
   type = "sections";

@@ -17,7 +17,7 @@ let
 in
 # Facebook's parser for times, durations and numbers in text, as an HTTP
 # server (`duckling-example-exe`). The Hackage release (2020) in nixpkgs is
-# broken; master builds with its version bounds relaxed and two patches.
+# broken; master builds with its version bounds relaxed and patches.
 lib.pipe haskellPackages.duckling [
   # nixpkgs dropped pcre (v1), which regex-pcre links against; take the
   # variant with the C library bundled, as duckling does on Windows.
@@ -38,6 +38,15 @@ lib.pipe haskellPackages.duckling [
     # German: "anderthalb Stunden", "zweieinhalb Minuten",
     # "zwei Stunden und eine halbe".
     ./de-and-a-half.patch
+    # German: "heute/gestern morgen" is the morning, not "tomorrow".
+    ./de-morning-after-day-word.patch
+    # German: "heute/diese/in der Nacht" is the night from 21:00 to 9:00,
+    # the running one while it lasts.
+    ./de-this-night.patch
+    # German: "letzte/vergangene/gestern Nacht".
+    ./de-last-night.patch
+    # German: "morgen Nacht".
+    ./de-next-night.patch
   ])
   doJailbreak
   markUnbroken
