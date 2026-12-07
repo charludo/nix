@@ -19,27 +19,33 @@ let
 
   # What the player plays, said by mallard: `rules` names one of its rule
   # sets ("what", "who"), `options` its options (each on, off or left to
-  # the rule set's default).
+  # the rule set's default; the rest come from integration-mallard.nix).
   # Everything mallard can say about a track, for "genau".
-  everything = lib.genAttrs [
-    "set"
-    "key"
-    "catalog"
-    "year"
-    "composers"
-    "lyricists"
-    "librettists"
-    "arrangers"
-    "conductor"
-    "ensembles"
-    "soloists"
-    "singers"
-    "members"
-    "featured"
-    "roles"
-    "versions"
-    "album"
-  ] (_: true);
+  everything = {
+    key = true;
+    catalog = true;
+    composed = true;
+    year = true;
+    place = true;
+    composers = true;
+    lyricists = true;
+    librettists = true;
+    arrangers = true;
+    conductor = true;
+    ensembles = true;
+    soloists = true;
+    singers = true;
+    members = true;
+    featured = true;
+    otherPerformers = true;
+    roles = true;
+    versions = true;
+    album = true;
+  };
+  # "who" has no `set` option; "what" does.
+  everythingWhat = everything // {
+    set = true;
+  };
 
   describe = rules: options: sentences: {
     inherit sentences;
@@ -310,7 +316,7 @@ in
       "Wer ist das"
     ];
 
-    MusikWasGenau = describe "what" everything [
+    MusikWasGenau = describe "what" everythingWhat [
       "Was (ist|läuft|spielt) [da|das] genau"
       "Was ist das genau für ein (Lied|Song|Titel|Stück)"
     ];

@@ -16,7 +16,11 @@ in
       default = { };
       example = lib.literalExpression ''
         {
-          ring_script = "script.remembrance_ring";
+          calendar = {
+            url = "!secret remembrance_caldav_url";
+            username = "!secret remembrance_caldav_username";
+            password = "!secret remembrance_caldav_password";
+          };
           ring.timer = { interval = 20; limit = 120; };
           snooze_delay = 600;
         }
@@ -25,17 +29,9 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (
-    lib.mkMerge [
-      {
-        services.home-assistant.customComponents = [ pkgs.ours.hass-remembrance ];
-        services.home-assistant.config.remembrance = cfg.settings;
-        services.home-assistant.config.logger.logs."custom_components.remembrance" = "debug";
-      }
-      # Reads times and durations in sentences (`parse`, `create_from_text`).
-      (lib.mkIf config.services.duckling.enable {
-        hass.remembrance.settings.duckling_url = config.services.duckling.url;
-      })
-    ]
-  );
+  config = lib.mkIf cfg.enable {
+    services.home-assistant.customComponents = [ pkgs.ours.hass-remembrance ];
+    services.home-assistant.config.remembrance = cfg.settings;
+    services.home-assistant.config.logger.logs."custom_components.remembrance" = "debug";
+  };
 }

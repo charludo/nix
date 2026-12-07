@@ -1,7 +1,8 @@
 _:
 # Building blocks for voice intents on top of hass-remembrance (timers,
-# reminders, alarms): sentence shapes, slot lists, the service call, and Jinja
-# macros for the spoken answers. German only.
+# reminders, alarms): Duckling reads what was said (`duckling.parse`), one
+# remembrance action acts on it, and Jinja macros speak the answer. German
+# only.
 rec {
   # Alarms with a "Musik: <request>" line in their description wake up to
   # what mallard plays for the request (just "Musik": this playlist)
@@ -15,6 +16,8 @@ rec {
   #                   (no hyphen after a number: Pocket TTS's normaliser
   #                   doesn't spell out "5-Minuten" and garbles it)
   #   und(names)      "A, B und C"
+  #   tage(days)      "werktags", "jeden Tag", "am Wochenende",
+  #                   "montags und mittwochs" (weekdays as `mon`…`sun`)
   #   timer_choices(items)  "Du hast 2 Timer: einen 5 Minuten Timer und
   #                   einen Nudel-Timer." (a satellite can't take a follow-up
   #                   answer, so ambiguity lists instead of asking)
@@ -31,7 +34,7 @@ rec {
   #   wake_playlist(description) the playlist an alarm wakes up to, "" if none
   #   wake_gentle(description)   "1" if the alarm gets louder gently ("Sanft"
   #                              line), "" if it rings at full volume
-  # `t` is an item as remembrance's services and events return it.
+  # `t` is an item as remembrance's actions and events return it.
   jinja = ''
     {%- macro dauer(sec) -%}
       {%- set t = sec | float(0) | round(0) | int -%}
@@ -56,6 +59,17 @@ rec {
     {%- endmacro -%}
     {%- macro und(names) -%}
       {{- (names[:-1] | join(', ') ~ ' und ' ~ names[-1]) if names | length > 1 else names[0] -}}
+    {%- endmacro -%}
+    {%- macro tage(days) -%}
+      {%- set namen = {'mon': 'montags', 'tue': 'dienstags', 'wed': 'mittwochs', 'thu': 'donnerstags', 'fri': 'freitags', 'sat': 'samstags', 'sun': 'sonntags'} -%}
+      {%- if days | length == 7 -%}jeden Tag
+      {%- elif days | length == 5 and 'sat' not in days and 'sun' not in days -%}werktags
+      {%- elif days | length == 2 and 'sat' in days and 'sun' in days -%}am Wochenende
+      {%- else -%}
+        {%- set ns = namespace(n=[]) -%}
+        {%- for d in days -%}{%- set ns.n = ns.n + [namen[d]] -%}{%- endfor -%}
+        {{- und(ns.n) -}}
+      {%- endif -%}
     {%- endmacro -%}
     {%- macro timer_choices(items) -%}
       {%- set ns = namespace(n=[]) -%}
@@ -102,30 +116,114 @@ rec {
 
   area = "{{ preferred_area_id | default('') }}";
 
-  # Answers to a failed calendar write, as Jinja `elif` branches on `res`;
-  # `what` names the items ("Erinnerungen", "Wecker").
-  failed = what: ''
-    {%- elif res.reason == 'no calendar configured' -%}${what} sind noch nicht eingerichtet.
-    {%- elif res.reason == 'in the past' -%}Dieser Zeitpunkt ist schon vorbei.
-    {%- elif (res.reason or "").startswith('calendar') -%}Ich komme gerade nicht an den Kalender.
+  # Answers to a failed calendar write, as Jinja `elif` branches on `res`.
+  failed = ''
+    {%- elif res.reason == 'in_the_past' -%}Dieser Zeitpunkt ist schon vorbei.
+    {%- elif res.reason == 'calendar_error' -%}Ich komme gerade nicht an den Kalender.
   '';
 
-  # Answers to a sentence `create_from_text` didn't understand, as Jinja
-  # `elif` branches on `res` (more per kind: `no duration`, `no summary`).
+  # Answers to something Duckling couldn't read, as Jinja `elif` branches on
+  # `res`: the reasons of `duckling.time`, which the reading steps below
+  # answer with too.
   notUnderstood = ''
     {%- elif res.reason == 'vague time' -%}Bitte sag mir eine genaue Uhrzeit.
     {%- elif res.reason == 'no time' -%}Ich habe keine Uhrzeit verstanden.
-    {%- elif (res.reason or "").startswith('duckling') or res.reason == 'no duckling configured' -%}Ich kann gerade keine Zeitangaben lesen.
+    {%- elif res.reason == 'duckling unavailable' -%}Ich kann gerade keine Zeitangaben lesen.
   '';
 
-  # Call `remembrance.<service>` and stop with its response, which the
-  # speech reads as `action_response`.
-  callService = service: data: [
+  # Step: stop here when `condition` (a template) holds, with
+  # `{status: invalid, reason}` as the response the speech reads.
+  stopIf = condition: reason: {
+    "if" = [
+      {
+        condition = "template";
+        value_template = condition;
+      }
+    ];
+    "then" = [
+      {
+        variables.r = {
+          status = "invalid";
+          inherit reason;
+        };
+      }
+      {
+        stop = "";
+        response_variable = "r";
+      }
+    ];
+  };
+
+  # Steps: Duckling reads `text` (a template) for the dimensions `dims`
+  # (`duckling.parse`), its answer in `variable`. Without an answer
+  # (Duckling unreachable) the script stops.
+  read = variable: dims: text: [
+    {
+      action = "duckling.parse";
+      data = { inherit text dims; };
+      response_variable = variable;
+      continue_on_error = true;
+    }
+    (stopIf "{{ ${variable} is not defined }}" "duckling unavailable")
+  ];
+
+  # The first duration in Duckling's answer `d`, in seconds; none without one.
+  seconds =
+    d:
+    "{{ ${d}.entities | selectattr('dim', 'eq', 'duration') | map(attribute='value.normalized.value') | first | default(none) }}";
+
+  # The first time in Duckling's answer `d` that is one moment or one day,
+  # as a Duckling entity (none without one): `value.value` is when,
+  # `value.grain` `day` a day without a time.
+  moment =
+    d:
+    "{{ ${d}.entities | selectattr('dim', 'eq', 'time') | selectattr('value.type', 'eq', 'value') | selectattr('value.grain', 'in', ['day', 'hour', 'minute', 'second']) | first | default(none) }}";
+
+  # Steps: the moment in `text` into `zeit`. A time that is neither a moment
+  # nor a day ("morgen früh", "nächste Woche") stops the script.
+  readTime =
+    text:
+    read "duckling" [ "time" ] text
+    ++ [
+      { variables.zeit = moment "duckling"; }
+      (stopIf "{{ zeit is none and duckling.entities | selectattr('dim', 'eq', 'time') | list | count > 0 }}" "vague time")
+    ];
+
+  # Of `zeit`'s readings, the one with the earliest hour, 0:00 last: "um 7"
+  # is 7:00, not 19:00. Its date too: "um 7" at 8:00 is tomorrow. none for a
+  # day without a time.
+  clockReading = ''
+    {%- if zeit is none or zeit.value.grain == 'day' -%}{{ none }}
+    {%- else -%}
+      {%- set ns = namespace(best=zeit.value['values'][0].value) -%}
+      {%- for reading in zeit.value['values'] -%}
+        {%- if (as_datetime(reading.value).hour or 24) < (as_datetime(ns.best).hour or 24) -%}
+          {%- set ns.best = reading.value -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ ns.best }}
+    {%- endif -%}
+  '';
+
+  # `text` without the time in `zeit` and without a leading "an", "für",
+  # "mit", "dass" or "daran, dass": what a reminder is about.
+  withoutTime = ''
+    {%- set rest = text[:zeit.start] ~ ' ' ~ text[zeit.end:] if zeit else text -%}
+    {%- set rest = rest | regex_replace('\s+', ' ') | trim(' ,.') -%}
+    {{- rest | regex_replace('^((an|für|mit|dass|daran,? dass) )*', "", ignorecase=True) | trim(' ,.') -}}
+  '';
+
+  # Steps: call `remembrance.<service>` with `data` and stop with its
+  # response, plus `said` (templates: what was read, for the speech). The
+  # speech reads it as `action_response`.
+  callService = service: data: said: [
+    { variables.said = said; }
     {
       action = "remembrance.${service}";
       inherit data;
       response_variable = "r";
     }
+    { variables.r = "{{ dict(r, **said) }}"; }
     {
       stop = "";
       response_variable = "r";

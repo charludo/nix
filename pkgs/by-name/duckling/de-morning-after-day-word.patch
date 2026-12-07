@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Charlotte Hartmann Paludo <git@charlotteharludo.com>
+Subject: [PATCH] Time/DE: read "heute/gestern morgen" as the morning
+
+Signed-off-by: Charlotte Hartmann Paludo <git@charlotteharludo.com>
+---
+ Duckling/Time/DE/Corpus.hs | 21 +++++++++++++++++++++
+ Duckling/Time/DE/Rules.hs  |  4 ++--
+ 2 files changed, 23 insertions(+), 2 deletions(-)
+
+diff --git a/Duckling/Time/DE/Corpus.hs b/Duckling/Time/DE/Corpus.hs
+index 45dbe80..8829e5a 100644
+--- a/Duckling/Time/DE/Corpus.hs
++++ b/Duckling/Time/DE/Corpus.hs
+@@ -499,6 +499,27 @@ allExamples = concat
+   , examples (datetimeInterval ((2013, 2, 15, 18, 0, 0), (2013, 2, 18, 0, 0, 0)) Hour)
+              [ "dieses wochenende"
+              ]
++  , examples (datetimeInterval ((2013, 2, 12, 3, 0, 0), (2013, 2, 12, 12, 0, 0)) Hour)
++             [ "heute morgen"
++             ]
++  , examples (datetimeInterval ((2013, 2, 11, 3, 0, 0), (2013, 2, 11, 12, 0, 0)) Hour)
++             [ "gestern morgen"
++             ]
++  , examples (datetimeInterval ((2013, 2, 10, 3, 0, 0), (2013, 2, 10, 12, 0, 0)) Hour)
++             [ "vorgestern morgen"
++             ]
++  , examples (datetime (2013, 2, 12, 4, 0, 0) Hour)
++             [ "heute morgen um 4"
++             ]
++  , examples (datetime (2013, 2, 11, 4, 0, 0) Hour)
++             [ "gestern morgen um 4"
++             ]
++  , examples (datetime (2013, 2, 10, 7, 0, 0) Hour)
++             [ "vorgestern morgen um 7 Uhr"
++             ]
++  , examples (datetime (2013, 2, 13, 4, 0, 0) Hour)
++             [ "morgen um 4"
++             ]
+   , examples (datetimeInterval ((2013, 2, 18, 3, 0, 0), (2013, 2, 18, 12, 0, 0)) Hour)
+              [ "montag morgens"
+              ]
+diff --git a/Duckling/Time/DE/Rules.hs b/Duckling/Time/DE/Rules.hs
+index 2109cd4..172952b 100644
+--- a/Duckling/Time/DE/Rules.hs
++++ b/Duckling/Time/DE/Rules.hs
+@@ -37,7 +37,7 @@ ruleInstants = mkRuleInstants
+        "(genau)? ?jetzt|diesen moment|in diesem moment|gerade eben" )
+   , ( "today"           , TG.Day   ,  0,
+        "heute|(um diese zeit|zu dieser zeit|um diesen zeitpunkt|zu diesem zeitpunkt)" )
+-  , ( "tomorrow"        , TG.Day   ,  1, "morgen" )
++  , ( "tomorrow"        , TG.Day   ,  1, "(?<!heute )(?<!gestern )morgen" )
+   , ( "yesterday"       , TG.Day   , -1, "gestern" )
+   , ( "after tomorrow"  , TG.Day   ,  2, "(ü)bermorgen" )
+   , ( "before yesterday", TG.Day   , -2, "vorgestern" )
+@@ -1340,7 +1340,7 @@ ruleMorning :: Rule
+ ruleMorning = Rule
+   { name = "morning"
+   , pattern =
+-    [ regex "morgens|(in der )?fr(ü)h|vor ?mittags?|am morgen"
++    [ regex "morgens|(in der )?fr(ü)h|vor ?mittags?|am morgen|(?<=heute |gestern )morgen"
+     ]
+   , prod = \_ ->
+       let from = hour False 3

@@ -15,34 +15,34 @@ in
       description = "HA todo entity ID to read uncompleted items from";
     };
 
-    supermarkets = lib.mkOption {
+    stores = lib.mkOption {
       default = { };
-      description = "Map of supermarket display name to categories shown on the shopping dashboard";
+      description = "Map of store display name to the sections shown on the shopping dashboard";
       example = lib.literalExpression ''
         {
-          ALDI.categories = [ "Obst" "Gemüse" "Milchprodukte" ];
+          ALDI.sections = [ "Obst" "Gemüse" "Milchprodukte" ];
           REWE = {
-            color = "var(--red)";
-            categories = [ "Obst" "Aufschnitt" ];
+            color = "red";
+            sections = [ "Obst" "Aufschnitt" ];
           };
         }
       '';
       type = lib.types.attrsOf (
         lib.types.submodule {
           options = {
-            categories = lib.mkOption {
+            sections = lib.mkOption {
               type = lib.types.listOf lib.types.str;
-              description = "Aisle-ordered list of category names";
+              description = "Aisle-ordered list of section names";
             };
             color = lib.mkOption {
               type = lib.types.str;
-              default = "var(--green)";
-              description = "CSS color expression for the supermarket's button";
+              default = "green";
+              description = "HA color name (red, green, ...) for the store's button and its stripe in the panel";
             };
             icon = lib.mkOption {
               type = lib.types.str;
               default = "mdi:cart-outline";
-              description = "MDI icon shown on the supermarket's button";
+              description = "MDI icon shown on the store's button";
             };
           };
         }
@@ -50,20 +50,15 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.supermarkets != { }) {
-    services.home-assistant.customComponents = [
-      pkgs.ours.home-assistant.grocery-categorize
-    ];
-
-    services.home-assistant.extraPackages = py: [
-      py.rapidfuzz
-      py.numpy
-      py.markdown
-    ];
+  config = lib.mkIf (cfg.stores != { }) {
+    services.home-assistant.customComponents = [ pkgs.ours.hass-grocery-categorize ];
 
     services.home-assistant.config.grocery_categorize = {
       todo_entity = cfg.todoEntity;
-      supermarkets = lib.mapAttrs (_: s: s.categories) cfg.supermarkets;
+      stores = lib.mapAttrsToList (name: store: {
+        inherit name;
+        inherit (store) icon color sections;
+      }) cfg.stores;
     };
   };
 }

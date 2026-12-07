@@ -1,44 +1,44 @@
-{ pkgs, ... }:
 {
-  services.home-assistant.extraPackages = _: [
-    pkgs.ours.home-assistant.grocery-categorize-cli
-  ];
-
   hass.shopping = {
     todoEntity = "todo.shopping_list";
-    supermarkets = {
+    stores = {
       REWE = {
-        color = "var(--red)";
+        color = "red";
         icon = "mdi:cart";
-        categories = [
+        sections = [
           "Obst"
           "Gemüse"
           "Backwaren"
           "Aufstrich"
-          "Coffee&Tea"
-          "Salz&Gewürze"
+          "Cerealien"
+          "Kaffee & Tee"
+          "Salz & Gewürze"
           "Backzutaten"
           "Delikatessen"
           "Aufschnitt"
-          "Nudeln&Reis"
+          "Nudeln"
+          "Reis"
           "Tomatensoße"
           "Konserven"
           "Asia"
           "Soßen"
-          "Essig&Öl"
+          "Essig"
+          "Öl"
           "Fleisch"
           "Alkohol"
           "Eier"
           "Fisch"
           "Veganes"
           "Milchprodukte"
-          "FrischeNudeln"
+          "Frische Nudeln"
           "Schreibwaren"
           "Softdrinks"
-          "Reinigungsmittel&Müll"
+          "Fruchtsäfte"
+          "Reinigungsmittel"
+          "Müll"
           "Zahnputz"
           "Kosmetik"
-          "Seife&Shampoo"
+          "Seife & Shampoo"
           "Mexiko"
           "Süßwaren"
           "Snacks"
@@ -48,36 +48,41 @@
       };
 
       Edeka = {
-        color = "var(--yellow)";
+        color = "yellow";
         icon = "mdi:cart";
-        categories = [
+        sections = [
           "Gemüse"
           "Obst"
           "Veganes"
-          "FrischeNudeln"
+          "Frische Nudeln"
           "Eier"
           "Kosmetik"
           "Zahnputz"
-          "Seife&Shampoo"
-          "Reinigungsmittel&Müll"
-          "Essig&Öl"
+          "Seife & Shampoo"
+          "Reinigungsmittel"
+          "Müll"
+          "Essig"
+          "Öl"
           "Konserven"
           "Soßen"
           "Aufstrich"
+          "Cerealien"
           "Backwaren"
-          "Coffee&Tea"
+          "Kaffee & Tee"
           "Delikatessen"
           "Fisch"
           "Asia"
           "Backzutaten"
-          "Nudeln&Reis"
+          "Nudeln"
+          "Reis"
           "Tomatensoße"
           "Aufschnitt"
           "Milchprodukte"
           "Fleisch"
-          "Salz&Gewürze"
+          "Salz & Gewürze"
           "Alkohol"
           "Softdrinks"
+          "Fruchtsäfte"
           "Süßwaren"
           "Snacks"
           "Mexiko"
@@ -88,27 +93,28 @@
       };
 
       Baumarkt = {
-        color = "var(--green)";
+        color = "green";
         icon = "mdi:excavator";
-        categories = [
-          "Gartencenter&Baumarkt"
+        sections = [
+          "Gartencenter"
+          "Baumarkt"
           "Sonstiges"
         ];
       };
 
       Asiamarkt = {
-        color = "var(--blue)";
+        color = "blue";
         icon = "mdi:rice";
-        categories = [
+        sections = [
           "Asia"
           "Mexiko"
         ];
       };
 
       Apotheke = {
-        color = "var(--white)";
+        color = "white";
         icon = "mdi:pill-multiple";
-        categories = [
+        sections = [
           "Apotheke"
         ];
       };
