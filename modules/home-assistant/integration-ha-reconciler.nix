@@ -68,8 +68,7 @@ in
         bluetoothManifestFile = pkgs.writeText "ha-reconciler-bluetooth.json" (
           builtins.toJSON (
             lib.mapAttrsToList (
-              deviceName: dev:
-              mkDevice deviceName dev // { inherit (dev) address integration; }
+              deviceName: dev: mkDevice deviceName dev // { inherit (dev) address integration; }
             ) config.hass.devices.bluetooth
           )
         );

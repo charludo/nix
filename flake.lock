@@ -931,19 +931,6 @@
         "type": "path"
       }
     },
-    "hass-closest-intent": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1794841262,
-        "narHash": "sha256-BLrwTdyie3dLgyjgfbL2+ei4UTxcb1Z7zRuLSJTfaKU=",
-        "path": "/home/charlotte/Projekte/hass-closest-intent",
-        "type": "path"
-      },
-      "original": {
-        "path": "/home/charlotte/Projekte/hass-closest-intent",
-        "type": "path"
-      }
-    },
     "hass-custom-integrations": {
       "inputs": {
         "flake-utils": "flake-utils_2",
@@ -962,6 +949,54 @@
         "type": "path"
       }
     },
+    "hass-duckling": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796517577,
+        "narHash": "sha256-lFEVfyzBwbNW7QYqu3/biwVrS3pTYJjJNbD3FCkjpmA=",
+        "ref": "refs/heads/main",
+        "rev": "9c5a01433c80613edfd28085669dded137748fbf",
+        "revCount": 18,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-duckling"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-duckling"
+      }
+    },
+    "hass-echo-wall-clock": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796920219,
+        "narHash": "sha256-VAbnzlKrinuzYgFMq2LsT4NfYm+T5ZYK4Aq/qXrbNG4=",
+        "ref": "refs/heads/main",
+        "rev": "38e1952c19a2a894ef22375b66771c10cdd3d109",
+        "revCount": 35,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-echo-wall-clock"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-echo-wall-clock"
+      }
+    },
+    "hass-grocery-categorize": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796652657,
+        "narHash": "sha256-B53DcHjgvzCahr37b5J0FoYP0w8XXm8N/+tKGPTCrBQ=",
+        "ref": "refs/heads/main",
+        "rev": "58dd529572f42b6b324e657fc92d4c7083131782",
+        "revCount": 23,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-grocery-categorize"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-grocery-categorize"
+      }
+    },
     "hass-mallard": {
       "flake": false,
       "locked": {
@@ -976,6 +1011,22 @@
       "original": {
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-mallard"
+      }
+    },
+    "hass-remembrance": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796885586,
+        "narHash": "sha256-JD4QkQ1XQWZQRLHeZoAraK1sqPQr62EPzcWJBHb9Zw4=",
+        "ref": "refs/heads/main",
+        "rev": "979ca0ff864359df99c2a8dcfa92d028d36725a0",
+        "revCount": 75,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-remembrance"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-remembrance"
       }
     },
     "home-manager": {
@@ -1578,9 +1629,12 @@
         "eso-reshade": "eso-reshade",
         "firefox-addons": "firefox-addons",
         "haos-labelprinter": "haos-labelprinter",
-        "hass-closest-intent": "hass-closest-intent",
         "hass-custom-integrations": "hass-custom-integrations",
+        "hass-duckling": "hass-duckling",
+        "hass-echo-wall-clock": "hass-echo-wall-clock",
+        "hass-grocery-categorize": "hass-grocery-categorize",
         "hass-mallard": "hass-mallard",
+        "hass-remembrance": "hass-remembrance",
         "home-manager": "home-manager",
         "idagio": "idagio",
         "jovian": "jovian",

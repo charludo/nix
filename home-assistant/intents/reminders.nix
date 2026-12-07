@@ -3,19 +3,15 @@ let
   r = lib.ha.remembrance;
   inherit (r) area callService;
 
-  # `text`: as said, read by remembrance with Duckling.
+  # `text`: what about and when, as said.
   lists.remembrance_text.wildcard = true;
-
-  # "Erinnerung an …" (or "für …") says what about first, "Erinnere mich
-  # morgen um 10 an …" when first; remembrance finds both, from "Erinnere
-  # mich <text>" (what about follows "an", "für" or "dass").
-  remindText = "Erinnere mich {{ text }}";
 in
 {
   hass.voice.intents = {
     # "Erinnere mich morgen um 10 Uhr vormittags an xyz", "Erinnerung an
     # xyz am 17. April um 5 Uhr nachmittags", "Erinnerung für xyz in 10
-    # Minuten". The preposition stays in `text` (remembrance needs it).
+    # Minuten": the time Duckling reads, what about is the rest. A day
+    # without a time: 9:00 that day.
     ErinnerungStellen = {
       sentences = [
         "Erinnere mich {remembrance_text:text}"
@@ -25,20 +21,30 @@ in
       ];
       inherit lists;
       script = {
-        action = callService "create_from_text" {
-          kind = "reminder";
-          text = remindText;
-          inherit area;
-        };
+        action =
+          r.readTime "{{ text }}"
+          ++ [
+            (r.stopIf "{{ zeit is none }}" "no time")
+            {
+              variables.at = "{{ as_datetime(zeit.value.value).date() ~ ' 09:00' if zeit.value.grain == 'day' else zeit.value.value }}";
+            }
+            { variables.about = r.withoutTime; }
+            (r.stopIf "{{ about == '' }}" "no summary")
+          ]
+          ++ callService "reminder_create" {
+            label = "{{ about }}";
+            at = "{{ at }}";
+            inherit area;
+          } { };
         speech.text = ''
           ${r.jinja}
           {%- set res = action_response -%}
           {%- if res.status == 'ok' -%}
             {%- set i = res['items'][0] -%}
             Okay, Erinnerung {{ zeitpunkt(i.start) }}: {{ i.label }}.
-          {%- elif res.reason == 'no summary' -%}Ich habe nicht verstanden, woran ich dich erinnern soll.
+          {%- elif res.reason == 'no summary' -%}Woran soll ich dich erinnern?
           ${r.notUnderstood}
-          ${r.failed "Erinnerungen"}
+          ${r.failed}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
@@ -54,17 +60,34 @@ in
       ];
       inherit lists;
       script = {
-        action = callService "query" {
-          kind = "reminder";
-          when_text = "{{ text if text is defined else 'heute' }}";
-        };
+        action = [
+          {
+            action = "duckling.time";
+            data.text = "{{ text | default('heute') }}";
+            response_variable = "wann";
+            continue_on_error = true;
+          }
+          (r.stopIf "{{ wann is not defined }}" "duckling unavailable")
+          (r.stopIf "{{ wann.status != 'ok' }}" "{{ wann.reason }}")
+        ]
+        ++
+          callService "query"
+            {
+              kind = "reminder";
+              from = "{{ wann['from'] }}";
+              to = "{{ wann['to'] }}";
+            }
+            {
+              from = "{{ wann['from'] }}";
+              to = "{{ wann['to'] }}";
+            };
         speech.text = ''
           ${r.jinja}
           {%- set res = action_response -%}
           {%- set items = res['items'] -%}
           {%- if res.status == 'ok' -%}
-            {%- set one_day = (as_datetime(res.parsed.to) - as_datetime(res.parsed['from'])).total_seconds() <= 86400 -%}
-            {%- set tag = datum(res.parsed['from']) -%}
+            {%- set one_day = (as_datetime(res.to) - as_datetime(res['from'])).total_seconds() <= 86400 -%}
+            {%- set tag = datum(res['from']) -%}
             {%- set tag = tag[:1] | upper ~ tag[1:] -%}
             {%- if not items -%}{{ tag if one_day else 'Da' }} steht nichts an.
             {%- elif one_day -%}
@@ -77,7 +100,6 @@ in
               {%- endfor -%}
             {%- endif -%}
           ${r.notUnderstood}
-          ${r.failed "Erinnerungen"}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
@@ -93,10 +115,23 @@ in
       ];
       inherit lists;
       script = {
-        action = callService "reminder_delete_from_text" {
-          text = "{{ text }}";
-          inherit area;
-        };
+        action =
+          r.readTime "{{ text }}"
+          ++ [
+            {
+              variables = {
+                date = "{{ as_datetime(zeit.value.value).date() if zeit else '' }}";
+                time = "{{ as_datetime(zeit.value.value).strftime('%H:%M') if zeit and zeit.value.grain in ['hour', 'minute'] else '' }}";
+                about = r.withoutTime;
+              };
+            }
+          ]
+          ++ callService "reminder_delete" {
+            label = "{{ about }}";
+            date = "{{ date }}";
+            time = "{{ time }}";
+            inherit area;
+          } { };
         speech.text = ''
           ${r.jinja}
           {%- set res = action_response -%}
@@ -106,7 +141,7 @@ in
           {%- elif res.status == 'ambiguous' -%}{{ erinnerung_choices(res.candidates) }}
           {%- elif res.status == 'no_match' -%}Diese Erinnerung gibt es nicht.
           ${r.notUnderstood}
-          ${r.failed "Erinnerungen"}
+          ${r.failed}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';

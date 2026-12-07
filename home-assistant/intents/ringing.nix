@@ -4,23 +4,36 @@ let
   r = lib.ha.remembrance;
   inherit (r) area callService;
 
-  # Snooze what rings (or rang) of `kind`; `verb`: "Okay, ich <verb> dich …",
-  # `none`: the answer when nothing of that kind rang.
+  # Snooze what rings (or rang) of `kind` for the duration said ("10
+  # Minuten"), or until the time said ("um 7"); `verb`: "Okay, ich <verb>
+  # dich …", `none`: the answer when nothing of that kind rang.
   snooze = kind: verb: none: sentences: {
     inherit sentences;
     lists.remembrance_text.wildcard = true;
     script = {
-      action = callService "snooze" {
-        inherit kind area;
-        delay_text = "{{ text }}";
-      };
+      action =
+        r.read "duckling" [ "time" "duration" ] "{{ text }}"
+        ++ [
+          {
+            variables = {
+              delay = r.seconds "duckling";
+              zeit = r.moment "duckling";
+            };
+          }
+          (r.stopIf "{{ delay is none and zeit is none }}" "no time")
+        ]
+        ++ callService "snooze" {
+          inherit kind area;
+          delay = "{{ delay }}";
+          at = "{{ zeit.value.value if delay is none else '' }}";
+        } { };
       speech.text = ''
         ${r.jinja}
         {%- set res = action_response -%}
         {%- if res.status == 'ok' -%}
-          {%- set delay = res.parsed.delay | float(0) -%}
-          Okay, ich ${verb} dich {{ 'in ' ~ dauer(delay) if delay < 3600 else zeitpunkt(res.parsed.at) }} noch mal.
-        {%- elif res.reason == 'in the past' -%}Dieser Zeitpunkt ist schon vorbei.
+          {%- set delay = res.delay | float(0) -%}
+          Okay, ich ${verb} dich {{ 'in ' ~ dauer(delay) if delay < 3600 else zeitpunkt(res.at) }} noch mal.
+        {%- elif res.reason == 'in_the_past' -%}Dieser Zeitpunkt ist schon vorbei.
         {%- elif res.status == 'no_match' -%}${none}
         ${r.notUnderstood}
         {%- else -%}Das hat nicht geklappt.

@@ -1,6 +1,6 @@
 { lib, e }:
 let
-  ha = lib.ha;
+  inherit (lib) ha;
 
   bottyDocked = ha.stateIs e.vacuum.botty "docked";
   bottyNotDocked = ha.stateNot e.vacuum.botty "docked";
