@@ -13,13 +13,10 @@ in
 basePackages
 // {
   # Built from the local checkouts until v0.1.0 is on GitHub; then drop these
-  # four lines and their flake inputs, and fill in the packages' hashes.
+  # overrides and their flake inputs, and fill in the packages' hashes.
   hass-duckling = basePackages.hass-duckling.overrideAttrs { src = inputs.hass-duckling; };
   hass-echo-wall-clock = basePackages.hass-echo-wall-clock.overrideAttrs {
     src = inputs.hass-echo-wall-clock;
-  };
-  hass-grocery-categorize = basePackages.hass-grocery-categorize.overrideAttrs {
-    src = inputs.hass-grocery-categorize;
   };
   hass-remembrance = basePackages.hass-remembrance.overrideAttrs { src = inputs.hass-remembrance; };
 
