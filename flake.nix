@@ -61,8 +61,6 @@
     hass-duckling.flake = false;
     hass-echo-wall-clock.url = "git+file:///home/charlotte/Projekte/hass-echo-wall-clock";
     hass-echo-wall-clock.flake = false;
-    hass-grocery-categorize.url = "git+file:///home/charlotte/Projekte/hass-grocery-categorize";
-    hass-grocery-categorize.flake = false;
     hass-remembrance.url = "git+file:///home/charlotte/Projekte/hass-remembrance";
     hass-remembrance.flake = false;
     # Fork with PT-P300BT support, until it is upstream.

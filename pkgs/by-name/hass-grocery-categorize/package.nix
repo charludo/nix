@@ -42,7 +42,7 @@ buildHomeAssistantComponent (finalAttrs: {
     owner = "charludo";
     repo = "hass-grocery-categorize";
     tag = "v${finalAttrs.version}";
-    hash = lib.fakeHash;
+    hash = "sha256-B53DcHjgvzCahr37b5J0FoYP0w8XXm8N/+tKGPTCrBQ=";
   };
 
   inherit dependencies;
