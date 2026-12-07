@@ -981,22 +981,6 @@
         "url": "file:///home/charlotte/Projekte/hass-echo-wall-clock"
       }
     },
-    "hass-grocery-categorize": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796652657,
-        "narHash": "sha256-B53DcHjgvzCahr37b5J0FoYP0w8XXm8N/+tKGPTCrBQ=",
-        "ref": "refs/heads/main",
-        "rev": "58dd529572f42b6b324e657fc92d4c7083131782",
-        "revCount": 23,
-        "type": "git",
-        "url": "file:///home/charlotte/Projekte/hass-grocery-categorize"
-      },
-      "original": {
-        "type": "git",
-        "url": "file:///home/charlotte/Projekte/hass-grocery-categorize"
-      }
-    },
     "hass-mallard": {
       "flake": false,
       "locked": {
@@ -1632,7 +1616,6 @@
         "hass-custom-integrations": "hass-custom-integrations",
         "hass-duckling": "hass-duckling",
         "hass-echo-wall-clock": "hass-echo-wall-clock",
-        "hass-grocery-categorize": "hass-grocery-categorize",
         "hass-mallard": "hass-mallard",
         "hass-remembrance": "hass-remembrance",
         "home-manager": "home-manager",
