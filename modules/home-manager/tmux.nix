@@ -14,6 +14,7 @@ in
     programs.tmux = {
       enable = true;
       aggressiveResize = true;
+      baseIndex = 1;
       clock24 = true;
       escapeTime = 0;
       focusEvents = true;
@@ -23,8 +24,14 @@ in
       shell = "${lib.getExe pkgs.fish}";
       terminal = "xterm-256color";
 
-      plugins = with pkgs.tmuxPlugins; [
-        dotbar
+      plugins = [
+        {
+          plugin = pkgs.tmuxPlugins.dotbar;
+          extraConfig = ''
+            set -g @tmux-dotbar-position top
+            set -g @tmux-dotbar-bg "${config.colors.palette.base00}"
+          '';
+        }
       ];
 
       extraConfig = ''
@@ -36,12 +43,6 @@ in
 
         set-option -sa terminal-overrides ",xterm*:Tc"
         set-option -g renumber-windows on
-
-        set -g base-index 1
-        setw -g pane-base-index 1
-
-        set -g @tmux-dotbar-position top
-        set -g @tmux-dotbar-bg "${config.colors.palette.base00}"
       '';
     };
   };

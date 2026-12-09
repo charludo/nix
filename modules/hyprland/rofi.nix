@@ -331,7 +331,10 @@ let
   };
   rofi-projects = pkgs.writeShellApplication {
     name = "rofi-projects";
-    runtimeInputs = [ pkgs.hyprshot ];
+    runtimeInputs = [
+      config.wayland.windowManager.hyprland.package
+      pkgs.jq
+    ];
     text = # bash
       ''
         set +o nounset
@@ -365,8 +368,14 @@ let
                     # shellcheck disable=SC1065
                     coproc (
                       ${config.home.sessionVariables.TERMINAL} --working-directory "$dir" -e direnv exec . nvim &
+                      main=$!
                       if [ "$ROFI_RETV" = 10 ] && [ -n "''${extra_commands[$entry]}" ]
                       then
+                        for _ in $(seq 100)
+                        do
+                          hyprctl clients -j | jq -e --argjson pid "$main" 'any(.pid == $pid)' > /dev/null && break
+                          sleep 0.05
+                        done
                         ${config.home.sessionVariables.TERMINAL} -e ${lib.getExe config.programs.tmux.package} new-session -A -s "$entry" -c "$dir" direnv exec . bash -c "''${extra_commands[$entry]}" &
                       fi
                       wait
