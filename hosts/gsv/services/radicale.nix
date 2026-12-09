@@ -49,7 +49,15 @@ in
         collection = lib.escapeRegex path;
         permissions = "rw";
       }
-    ) radicale.shared;
+    ) radicale.shared
+    // lib.mapAttrs' (
+      path: readers:
+      lib.nameValuePair "read ${path}" {
+        user = "^(${lib.concatMapStringsSep "|" lib.escapeRegex readers})$";
+        collection = lib.escapeRegex path;
+        permissions = "r";
+      }
+    ) radicale.readOnly;
   };
 
   services.nginx = {
