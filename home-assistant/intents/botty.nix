@@ -1,27 +1,7 @@
-{ lib, config, ... }:
+{ config, ... }:
 let
   e = config.hass.entities;
-
-  rooms = {
-    Wohnzimmer = e.input_boolean.botty_wohnzimmer_reinigen;
-    Buero = e.input_boolean.botty_buro_reinigen;
-    Kueche = e.input_boolean.botty_kueche_reinigen;
-    Sofa = e.input_boolean.botty_sofa_reinigen;
-  };
-
-  allRoomBools = lib.attrValues rooms;
-
-  cleanRoom = roomBool: [
-    {
-      action = "input_boolean.turn_off";
-      target.entity_id = allRoomBools;
-    }
-    {
-      action = "input_boolean.turn_on";
-      target.entity_id = roomBool;
-    }
-    { action = e.script.botty_reinigung; }
-  ];
+  inherit (config.hass.botty) cleanRoom;
 in
 {
   hass.voice.intents = {
@@ -54,7 +34,7 @@ in
         "[Botty] Wohnzimmer (reinigen|saugen)"
       ];
       script = {
-        action = cleanRoom rooms.Wohnzimmer;
+        action = cleanRoom.wohnzimmer;
         speech.text = "Reinige Wohnzimmer.";
       };
     };
@@ -68,7 +48,7 @@ in
         "[Botty] (Büro|Arbeitszimmer) (reinigen|saugen)"
       ];
       script = {
-        action = cleanRoom rooms.Buero;
+        action = cleanRoom.buro;
         speech.text = "Reinige Büro.";
       };
     };
@@ -79,7 +59,7 @@ in
         "[Botty] Küche (reinigen|saugen)"
       ];
       script = {
-        action = cleanRoom rooms.Kueche;
+        action = cleanRoom.kueche;
         speech.text = "Reinige Küche.";
       };
     };
@@ -95,7 +75,7 @@ in
         "[vorm|vor dem] (Sofa|Fernseher) (reinigen|saugen)"
       ];
       script = {
-        action = cleanRoom rooms.Sofa;
+        action = cleanRoom.sofa;
         speech.text = "Reinige Sofa.";
       };
     };

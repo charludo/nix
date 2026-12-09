@@ -1,4 +1,4 @@
-_:
+{ lib, ... }:
 # Building blocks for voice intents on top of hass-remembrance (timers,
 # reminders, alarms): Duckling reads what was said (`duckling.parse`), one
 # remembrance action acts on it, and Jinja macros speak the answer. German
@@ -8,6 +8,10 @@ rec {
   # what mallard plays for the request (just "Musik": this playlist)
   # instead of the chime.
   defaultWakePlaylist = "500 random tracks (from library)";
+
+  # Reminders with a "<actionKey>: <name>" line in their description are
+  # scheduled actions (see `scheduled_action`).
+  actionKey = "Aktion";
 
   # Jinja macros, prepended to a template that uses them:
   #   dauer(seconds)  "1 Minute und 30 Sekunden"; whole minutes from 10 min
@@ -31,6 +35,16 @@ rec {
   #                              am Samstag um 8:30 Uhr."
   #   erinnerung_choices(items)  "Du hast 2 Erinnerungen: an Zahnarzt und an
   #                              Blumen gießen."
+  #   erinnerungen(items)        "Hier ist deine Erinnerung: Zahnarzt in 30 Minuten.
+  #                              Ort: Praxis." for one, "Hier sind 3 Erinnerungen
+  #                              für dich: erstens, A; zweitens, B; und
+  #                              drittens, C." for several (the lead time, the
+  #                              place: per item, after its label)
+  #   scheduled_action(item, known)  the name of the scheduled action in an item's
+  #                              "Aktion: <name>" line, if the item is of the main
+  #                              calendar and the name is in `known`; "" otherwise
+  #   aktionen(names)            "Führe geplante Aktion aus: A. Führe geplante
+  #                              Aktion aus: B."
   #   wake_playlist(description) the playlist an alarm wakes up to, "" if none
   #   wake_gentle(description)   "1" if the alarm gets louder gently ("Sanft"
   #                              line), "" if it rings at full volume
@@ -105,6 +119,32 @@ rec {
     {%- macro erinnerung_choices(items) -%}
       Du hast {{ items | length }} Erinnerungen: {{ und(items | map(attribute='label') | map('regex_replace', '^', 'an ') | list) }}.
     {%- endmacro -%}
+    {%- macro erinnerungen(items) -%}
+      {%- macro lead_text(t) -%}
+        {%- set lead = t.offset | default(0) | float(0) -%}
+        {{- ' in ' ~ dauer(lead) if lead >= 60 else "" -}}
+      {%- endmacro -%}
+      {%- if items | length == 1 -%}
+        {%- set t = items[0] -%}
+        Hier ist deine Erinnerung: {{ t.label }}{{ lead_text(t) }}.{{ ' Ort: ' ~ t.location ~ '.' if t.location else "" }}
+      {%- else -%}
+        {%- set ordinals = ['erstens', 'zweitens', 'drittens', 'viertens', 'fünftens', 'sechstens', 'siebtens', 'achtens', 'neuntens', 'zehntens'] -%}
+        {%- set ns = namespace(parts=[]) -%}
+        {%- for t in items -%}
+          {%- set ordinal = ordinals[loop.index0] if loop.index0 < 10 else loop.index ~ '.' -%}
+          {%- set place = ', Ort: ' ~ t.location if t.location else "" -%}
+          {%- set ns.parts = ns.parts + [ordinal ~ ', ' ~ t.label ~ lead_text(t) ~ place] -%}
+        {%- endfor -%}
+        Hier sind {{ items | length }} Erinnerungen für dich: {{ ns.parts[:-1] | join('; ') }}; und {{ ns.parts[-1] }}.
+      {%- endif -%}
+    {%- endmacro -%}
+    {%- macro scheduled_action(item, known) -%}
+      {%- set m = (item.description or "") | regex_findall('(?im)^\s*${actionKey}\s*:\s*(.*?)\s*$') -%}
+      {{- m[0] if item.kind == 'reminder' and item.calendar == 'main' and m and m[0] in known else "" -}}
+    {%- endmacro -%}
+    {%- macro aktionen(names) -%}
+      {%- for name in names -%}Führe geplante Aktion aus: {{ name }}.{{ ' ' if not loop.last else "" }}{%- endfor -%}
+    {%- endmacro -%}
     {%- macro wake_playlist(description) -%}
       {%- set m = (description or "") | regex_findall('(?im)^\s*musik\s*:?\s*(.*?)\s*$') -%}
       {{- (m[0] or "${defaultWakePlaylist}") if m else "" -}}
@@ -115,6 +155,48 @@ rec {
   '';
 
   area = "{{ preferred_area_id | default('') }}";
+
+  everyDay = [
+    "mon"
+    "tue"
+    "wed"
+    "thu"
+    "fri"
+    "sat"
+    "sun"
+  ];
+  dayNames = {
+    mon = "Montag";
+    tue = "Dienstag";
+    wed = "Mittwoch";
+    thu = "Donnerstag";
+    fri = "Freitag";
+    sat = "Samstag";
+    sun = "Sonntag";
+  };
+  # A repeat as said ("werktags", "jeden Montag", "samstags"), as weekdays.
+  repeat =
+    words: days:
+    map (word: {
+      "in" = word;
+      out = days;
+    }) words;
+  dayValues =
+    repeat [ "werktags" "wochentags" "Montag bis Freitag" ] (lib.take 5 everyDay)
+    ++ repeat [ "täglich" "jeden Tag" ] everyDay
+    ++ repeat [ "am Wochenende" ] (lib.drop 5 everyDay)
+    ++ lib.concatMap (
+      day: repeat [ "${lib.toLower dayNames.${day}}s" "jeden ${dayNames.${day}}" ] [ day ]
+    ) everyDay;
+
+  # Up to three repeats: "montags und donnerstags". They never reach Duckling.
+  repeatSlots = "{wecker_tag1}[ und {wecker_tag2}[ und {wecker_tag3}]]";
+  repeatLists = {
+    wecker_tag1.values = dayValues;
+    wecker_tag2.values = dayValues;
+    wecker_tag3.values = dayValues;
+  };
+  repeatDays = "{{ ((wecker_tag1 | default([])) + (wecker_tag2 | default([])) + (wecker_tag3 | default([]))) | unique | list }}";
 
   # Answers to a failed calendar write, as Jinja `elif` branches on `res`.
   failed = ''
@@ -178,6 +260,18 @@ rec {
   moment =
     d:
     "{{ ${d}.entities | selectattr('dim', 'eq', 'time') | selectattr('value.type', 'eq', 'value') | selectattr('value.grain', 'in', ['day', 'hour', 'minute', 'second']) | first | default(none) }}";
+
+  # Steps: the `time` ("HH:MM") and the `date` of the clock reading in `zeit`,
+  # "" for what wasn't said.
+  readClock = [
+    { variables.uhr = clockReading; }
+    {
+      variables = {
+        time = "{{ as_datetime(uhr).strftime('%H:%M') if uhr else '' }}";
+        date = "{{ as_datetime(uhr or zeit.value.value).date() if zeit else '' }}";
+      };
+    }
+  ];
 
   # Steps: the moment in `text` into `zeit`. A time that is neither a moment
   # nor a day ("morgen früh", "nächste Woche") stops the script.

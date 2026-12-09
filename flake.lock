@@ -984,11 +984,11 @@
     "hass-mallard": {
       "flake": false,
       "locked": {
-        "lastModified": 1796626740,
-        "narHash": "sha256-cPK5gV6kOcRe/wjZbARIqel7Wad4zE1fCBjBKN77Abw=",
+        "lastModified": 1796817898,
+        "narHash": "sha256-f0QOJuL4Xbrlh70aIOhwqqR+j6Vz8xHUbcfz43v9YIU=",
         "ref": "refs/heads/main",
-        "rev": "0f82c17723e5d64cb0a0e1e24f3fe5b060c8cae8",
-        "revCount": 23,
+        "rev": "8eda6ad27581bdb8c3880993c9df25bbb00c09d1",
+        "revCount": 25,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-mallard"
       },
@@ -1000,11 +1000,11 @@
     "hass-remembrance": {
       "flake": false,
       "locked": {
-        "lastModified": 1796529918,
-        "narHash": "sha256-2e3tf5e+pSoxklvmOKPdQJo4G0J3zwf8VlhwKDks97Q=",
+        "lastModified": 1796817435,
+        "narHash": "sha256-e32Dkic8shaIElAaKQMQDuM2ml3peFadZFWDMa5wha0=",
         "ref": "refs/heads/main",
-        "rev": "73933a72e57189e2324bc2c86ae3ed87c9ba55bd",
-        "revCount": 43,
+        "rev": "efca56f5fd86a97debd00df3f8b009f980294d6d",
+        "revCount": 56,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-remembrance"
       },

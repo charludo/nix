@@ -3,49 +3,13 @@ let
   r = lib.ha.remembrance;
   inherit (r) area callService;
 
-  everyDay = [
-    "mon"
-    "tue"
-    "wed"
-    "thu"
-    "fri"
-    "sat"
-    "sun"
-  ];
-  names = {
-    mon = "Montag";
-    tue = "Dienstag";
-    wed = "Mittwoch";
-    thu = "Donnerstag";
-    fri = "Freitag";
-    sat = "Samstag";
-    sun = "Sonntag";
-  };
-  # A repeat as said ("werktags", "jeden Montag", "samstags"), as weekdays.
-  repeat =
-    words: days:
-    map (word: {
-      "in" = word;
-      out = days;
-    }) words;
-  dayValues =
-    repeat [ "werktags" "wochentags" "Montag bis Freitag" ] (lib.take 5 everyDay)
-    ++ repeat [ "täglich" "jeden Tag" ] everyDay
-    ++ repeat [ "am Wochenende" ] (lib.drop 5 everyDay)
-    ++ lib.concatMap (
-      day: repeat [ "${lib.toLower names.${day}}s" "jeden ${names.${day}}" ] [ day ]
-    ) everyDay;
-  # Up to three repeats: "montags und donnerstags". They never reach Duckling.
-  tage = "{wecker_tag1}[ und {wecker_tag2}[ und {wecker_tag3}]]";
-  days = "{{ ((wecker_tag1 | default([])) + (wecker_tag2 | default([])) + (wecker_tag3 | default([]))) | unique | list }}";
+  tage = r.repeatSlots;
+  days = r.repeatDays;
 
   # `text`: when, as said ("um 7", "morgen um 6:30", "für Samstag").
   # Prepositions stay in it: "7" alone isn't a time.
-  lists = {
+  lists = r.repeatLists // {
     remembrance_text.wildcard = true;
-    wecker_tag1.values = dayValues;
-    wecker_tag2.values = dayValues;
-    wecker_tag3.values = dayValues;
     wecker_sanft.values = [
       "sanft"
       "sanften"
@@ -62,18 +26,6 @@ let
     {%- set music = 'Musik: ' ~ wecker_wunsch if wecker_wunsch is defined else ('Musik' if wecker_musik is defined else "") -%}
     {{- ['Sanft' if wecker_sanft is defined else "", music] | select | join('\n') -}}
   '';
-
-  # Steps: the alarm's `time` ("HH:MM") and `date` from `zeit`, "" for what
-  # wasn't said.
-  readAlarmTime = [
-    { variables.uhr = r.clockReading; }
-    {
-      variables = {
-        time = "{{ as_datetime(uhr).strftime('%H:%M') if uhr else '' }}";
-        date = "{{ as_datetime(uhr or zeit.value.value).date() if zeit else '' }}";
-      };
-    }
-  ];
 
   # Delete alarms as said (see `WeckerLoeschen`); `all` for "alle Wecker …".
   # Alarms named by a time or by days go together: every alarm at 7 for
@@ -108,7 +60,7 @@ let
           }
           (r.stopIf "{{ zeit is none and not days }}" "no time")
         ]
-        ++ readAlarmTime
+        ++ r.readClock
         ++ lib.optional (!all) (r.stopIf "{{ time == '' }}" "no clock")
         ++ [
           {
@@ -124,7 +76,8 @@ let
               all = true;
               inherit area;
             } said;
-            "else" = callService "alarm_skip" {
+            "else" = callService "skip" {
+              kind = "alarm";
               date = "{{ date }}";
               time = "{{ time }}";
               all = true;
@@ -181,7 +134,7 @@ in
         ]
         ++ r.readTime "{{ text }}"
         ++ [ (r.stopIf "{{ zeit is none }}" "no time") ]
-        ++ readAlarmTime
+        ++ r.readClock
         ++ [ (r.stopIf "{{ time == '' }}" "vague time") ]
         ++ callService "alarm_create" {
           time = "{{ time }}";

@@ -8,6 +8,8 @@ let
   e = config.hass.entities;
   inherit (config.hass.voice) sounds ttsEntity;
 
+  known = builtins.toJSON (lib.mapAttrsToList (_: action: action.name) config.hass.scheduledActions);
+
   soundUrl = path: "/local/sounds/${baseNameOf path}";
 
   # Alarms with a "Musik: <request>" line in their description wake up to
@@ -94,27 +96,54 @@ let
     alarm = sounds.alarmclock;
   };
 
-  # What a reminder says (twice), from the item remembrance passes: what
-  # about, how long until it starts, where. Rendered for every kind, but
-  # only reminders have `offset` (an undefined one aborts the script).
+  # Reminders that name a scheduled action are not read as reminders: the
+  # action is announced instead (the automation runs it).
+  remindersOf = ''
+    ${lib.ha.remembrance.jinja}
+    {%- set ns = namespace(items=[]) -%}
+    {%- for item in spoken if not scheduled_action(item, ${known}) -%}
+      {%- set ns.items = ns.items + [item] -%}
+    {%- endfor -%}
+    {{ ns.items }}
+  '';
+  scheduledOf = ''
+    ${lib.ha.remembrance.jinja}
+    {%- set ns = namespace(names=[]) -%}
+    {%- for item in spoken -%}
+      {%- set name = scheduled_action(item, ${known}) -%}
+      {%- if name -%}
+        {%- set ns.names = ns.names + [name] -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {{ ns.names }}
+  '';
+  # What a ring says (twice): the reminders as one text, then the actions.
   text = ''
     ${lib.ha.remembrance.jinja}
-    {%- if kind == 'reminder' -%}
-      {%- set o = offset | default(0) | float(0) -%}
-      Hier ist deine Erinnerung: {{ label }}{{ ' in ' ~ dauer(o) if o >= 60 else "" }}.
-      {%- if location %} Ort: {{ location }}.{% endif -%}
-    {%- endif -%}
+    {%- set reminder_text = erinnerungen(reminders) if reminders else "" -%}
+    {%- set action_text = aktionen(scheduled) -%}
+    {{ [reminder_text, action_text] | select | join(' ') }}
   '';
   # After the second time: when the next reminder of the same occurrence
-  # comes (`next_offset`: seconds before the start; this one rang `offset`
-  # before it), if any.
+  # comes for each reminder that has one (`next_offset`: seconds before
+  # the start; this one rang `offset` before it). Said once if every
+  # reminder repeats after the same wait, else per reminder that repeats.
   again = ''
     ${lib.ha.remembrance.jinja}
-    {%- if kind == 'reminder' and next_offset is defined and next_offset is not none and next_offset != "" -%}
-      {%- set wait = offset | default(0) | float(0) - next_offset | float(0) -%}
+    {%- set ns = namespace(waits=[], parts=[]) -%}
+    {%- for t in reminders if t.next_offset is defined and t.next_offset is not none -%}
+      {%- set wait = t.offset | default(0) | float(0) - t.next_offset | float(0) -%}
       {%- if wait > 0 -%}
-        Ich erinnere dich {{ 'in ' ~ dauer(wait) if wait < 3600 else zeitpunkt((now() + timedelta(seconds=wait)).isoformat()) }} erneut.
+        {%- set when = 'in ' ~ dauer(wait) if wait < 3600 else zeitpunkt((now() + timedelta(seconds=wait)).isoformat()) -%}
+        {%- set ns.waits = ns.waits + [wait] -%}
+        {%- set ns.parts = ns.parts + ['an ' ~ t.label ~ ' ' ~ when] -%}
+        {%- set ns.when = when -%}
       {%- endif -%}
+    {%- endfor -%}
+    {%- if ns.waits | length == reminders | length and ns.waits | unique | list | length == 1 -%}
+      Ich erinnere dich {{ ns.when }} erneut.
+    {%- elif ns.waits -%}
+      Ich erinnere dich {{ und(ns.parts) }} erneut.
     {%- endif -%}
   '';
 
@@ -131,10 +160,12 @@ let
 
   # Reminders: chime, the text; 5 s after the text has been said
   # (estimated: Pocket TTS says ~18 characters a second) the same again,
-  # then when it comes next. Stops early if dismissed in between.
+  # then when it comes next. Stops early once all of them were dismissed
+  # in between (a reminder that timed out does not count).
   reminderTwice =
     let
       volume.volume = announceVolume;
+      noneRinging = "ids | select('in', state_attr('binary_sensor.remembrance_ringing', 'items') | default([], true) | map(attribute='id') | list) | list | length == 0";
     in
     [
       {
@@ -161,15 +192,51 @@ let
               }
             ];
             "then" = [
-              { delay.seconds = "{{ (1.5 + (text | length) / 18 + 5) | round(1) }}"; }
               {
+                variables = {
+                  ids = "{{ spoken | map(attribute='id') | list }}";
+                  reading_ends = "{{ now().timestamp() + 1.5 + (text | length) / 18 + 5 }}";
+                };
+              }
+              {
+                # This soon after the round started, a reminder can only have left by a dismissal (limit: remembrance.nix).
                 "if" = [
                   {
                     condition = "template";
-                    value_template = "{{ id not in state_attr('binary_sensor.remembrance_ringing', 'items') | default([], true) | map(attribute='id') | list }}";
+                    value_template = "{{ ${noneRinging} }}";
                   }
                 ];
                 "then" = [ { stop = "dismissed"; } ];
+              }
+              {
+                repeat.sequence = [
+                  {
+                    wait_for_trigger = [
+                      {
+                        trigger = "event";
+                        event_type = "remembrance_dismissed";
+                        event_data.reason = "dismissed";
+                      }
+                    ];
+                    timeout = "{{ [reading_ends - now().timestamp(), 0.1] | max }}";
+                    continue_on_timeout = true;
+                  }
+                  {
+                    "if" = [
+                      {
+                        condition = "template";
+                        value_template = "{{ wait.trigger is not none and wait.trigger.event.data.id in ids and ${noneRinging} }}";
+                      }
+                    ];
+                    "then" = [ { stop = "dismissed"; } ];
+                  }
+                ];
+                repeat.until = [
+                  {
+                    condition = "template";
+                    value_template = "{{ wait.trigger is none }}";
+                  }
+                ];
               }
             ];
           }
@@ -177,66 +244,63 @@ let
       }
     ];
 
-  # The speakers of the given areas; none given, or none of them has a
-  # speaker: all speakers.
-  speakersOf = areas: ''
-    {%- set area_to_target = ${builtins.toJSON (lib.ha.voice.satelliteAreaToTarget config)} -%}
-    {%- set ns = namespace(speakers=[]) -%}
-    {%- for area in ${areas} if area in area_to_target -%}
-      {%- set ns.speakers = ns.speakers + [area_to_target[area]] -%}
+  areaToTarget = builtins.toJSON (lib.ha.voice.satelliteAreaToTarget config);
+  allSpeakers = "${areaToTarget}.values() | unique | list";
+  # The speakers of the given areas that have one.
+  speakersOf =
+    areas:
+    "${areaToTarget}.items() | selectattr('0', 'in', ${areas}) | map(attribute='1') | unique | list";
+
+  # The items that ring on the given speaker: those without a speaker of
+  # their own (no areas, or areas without a speaker) and those with it.
+  itemsOf = speaker: ''
+    {%- set ns = namespace(here=[]) -%}
+    {%- for item in items -%}
+      {%- set own = ${speakersOf "item.areas"} -%}
+      {%- if not own or ${speaker} in own -%}
+        {%- set ns.here = ns.here + [item] -%}
+      {%- endif -%}
     {%- endfor -%}
-    {{ (ns.speakers or area_to_target.values() | list) | unique | list }}
+    {{ ns.here }}
   '';
 in
 {
-  # Started once per ring round by the automation below, with the item's
-  # fields as variables plus `round` (from 1). Rings on the Sonos of each
-  # of its `areas` at once (none: everywhere). Timers and alarms only ring
-  # (the chime, or an alarm's music), every round; reminders also say what
-  # rang.
+  # Started by the automation below once per moment something rings, with
+  # `items`: every item whose round started then, each with its `round`
+  # (from 1). Each Sonos rings the items that belong to it
+  # (`itemsOf`). Timers and alarms only ring (the chime, or an alarm's
+  # music), every round; reminders also say what rang, all of them as one
+  # text.
   hass.scripts.remembrance_ring = {
     alias = "Remembrance ring";
     icon = "mdi:bell-ring";
     mode = "parallel";
     fields = {
-      kind.selector.select.options = [
-        "timer"
-        "reminder"
-        "alarm"
-      ];
-      label.selector.text = { };
-      areas.selector.area.multiple = true;
-      location.selector.text = { };
-      duration.selector.number.mode = "box";
-      offset.selector.number.mode = "box";
-      next_offset.selector.number.mode = "box";
-      round.selector.number.mode = "box";
+      items.selector.object = { };
     };
     sequence = [
-      {
-        variables = {
-          speakers = speakersOf "(areas if areas is sequence and areas is not string else [])";
-          inherit text again;
-          playlist = playlistOf;
-          gentle = gentleOf;
-        };
-      }
+      { variables.speakers = "{{ ${allSpeakers} }}"; }
       {
         repeat.for_each = "{{ speakers }}";
         repeat.sequence = [
+          { variables.here = itemsOf "repeat.item"; }
           {
-            action = "script.turn_on";
-            target.entity_id = "script.remembrance_ring_speaker";
-            data.variables = {
-              target = "{{ repeat.item }}";
-              id = "{{ id }}";
-              kind = "{{ kind }}";
-              round = "{{ round | int(1) }}";
-              text = "{{ text }}";
-              again = "{{ again }}";
-              playlist = "{{ playlist }}";
-              gentle = "{{ gentle }}";
-            };
+            "if" = [
+              {
+                condition = "template";
+                value_template = "{{ here | length > 0 }}";
+              }
+            ];
+            "then" = [
+              {
+                action = "script.turn_on";
+                target.entity_id = "script.remembrance_ring_speaker";
+                data.variables = {
+                  target = "{{ repeat.item }}";
+                  items = "{{ here }}";
+                };
+              }
+            ];
           }
         ];
       }
@@ -261,14 +325,36 @@ in
     ];
   };
 
-  # One ring round on one speaker (`target`), from remembrance_ring.
+  # One ring on one speaker (`target`), from remembrance_ring, for the
+  # `items` ringing there: one chime per kind, the reminders as one text.
+  # An alarm's music or gentle volume follow the first alarm.
   hass.scripts.remembrance_ring_speaker = {
     alias = "Remembrance ring (one speaker)";
     icon = "mdi:bell-ring";
     mode = "parallel";
     sequence = [
       {
-        variables.player = "{{ ${builtins.toJSON musicPlayer}.get(target, target) }}";
+        variables = {
+          player = "{{ ${builtins.toJSON musicPlayer}.get(target, target) }}";
+          timers = "{{ items | selectattr('kind', 'eq', 'timer') | list }}";
+          alarms = "{{ items | selectattr('kind', 'eq', 'alarm') | list }}";
+          spoken = "{{ items | selectattr('kind', 'eq', 'reminder') | list }}";
+        };
+      }
+      {
+        variables = {
+          reminders = remindersOf;
+          scheduled = scheduledOf;
+          description = "{{ alarms[0].description if alarms else '' }}";
+          round = "{{ alarms[0].round if alarms else 1 }}";
+        };
+      }
+      {
+        variables = {
+          playlist = playlistOf;
+          gentle = gentleOf;
+          inherit text again;
+        };
       }
       {
         action = "media_player.volume_mute";
@@ -276,42 +362,46 @@ in
         data.is_volume_muted = false;
       }
       {
-        choose = [
+        "if" = [
           {
-            conditions = [
-              {
-                condition = "template";
-                value_template = "{{ kind == 'alarm' }}";
-              }
-            ];
-            sequence = [
-              {
-                choose = [
-                  {
-                    conditions = [
-                      {
-                        condition = "template";
-                        value_template = "{{ playlist != '' }}";
-                      }
-                    ];
-                    sequence = musicRound;
-                  }
-                ];
-                default = [ (playSound "alarm" { volume = chimeVolume; }) ];
-              }
-            ];
-          }
-          {
-            conditions = [
-              {
-                condition = "template";
-                value_template = "{{ kind == 'reminder' }}";
-              }
-            ];
-            sequence = reminderTwice;
+            condition = "template";
+            value_template = "{{ timers | length > 0 }}";
           }
         ];
-        default = [ (playSound "timer" { volume = announceVolume; }) ];
+        "then" = [ (playSound "timer" { volume = announceVolume; }) ];
+      }
+      {
+        "if" = [
+          {
+            condition = "template";
+            value_template = "{{ alarms | length > 0 }}";
+          }
+        ];
+        "then" = [
+          {
+            choose = [
+              {
+                conditions = [
+                  {
+                    condition = "template";
+                    value_template = "{{ playlist != '' }}";
+                  }
+                ];
+                sequence = musicRound;
+              }
+            ];
+            default = [ (playSound "alarm" { volume = chimeVolume; }) ];
+          }
+        ];
+      }
+      {
+        "if" = [
+          {
+            condition = "template";
+            value_template = "{{ spoken | length > 0 }}";
+          }
+        ];
+        "then" = reminderTwice;
       }
     ];
   };
@@ -333,7 +423,7 @@ in
       {
         variables = {
           playlist = playlistOf;
-          speakers = speakersOf "(trigger.event.data.areas | default([]))";
+          speakers = "{{ ${speakersOf "(trigger.event.data.areas | default([]))"} or ${allSpeakers} }}";
         };
       }
       {

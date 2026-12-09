@@ -20,6 +20,35 @@ in
         username = "!secret remembrance_caldav_username";
         password = "!secret remembrance_caldav_password";
       };
+      calendars = [
+        {
+          name = "Privat Charlotte";
+          url = "!secret remembrance_private_charlotte_url";
+          username = "!secret remembrance_caldav_username";
+          password = "!secret remembrance_caldav_password";
+          alerts = [ 300 ];
+        }
+        {
+          name = "Arbeit Charlotte";
+          url = "!secret remembrance_work_charlotte_ics";
+          type = "feed";
+          alerts = [ 300 ];
+          announce = {
+            patterns = [ ".*" ];
+            areas = [ "wohnzimmer" ];
+          };
+        }
+        {
+          name = "Arbeit Marie";
+          url = "!secret remembrance_work_marie_ics";
+          type = "feed";
+          alerts = [ 300 ];
+          announce = {
+            patterns = [ ".*" ];
+            areas = [ "wohnzimmer" ];
+          };
+        }
+      ];
       # Seconds between rounds, and until it gives up.
       ring = {
         timer = {
