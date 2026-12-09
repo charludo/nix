@@ -106,10 +106,14 @@ in
     ];
   };
 
-  # Upcoming tagged reminders and alarms from the calendar.
-  upcoming = {
+  # Upcoming tagged reminders and alarms from the main calendar and the
+  # additional ones (`calendar.remembrance_<slug of name>`).
+  upcoming = calendars: {
     type = "calendar";
-    entities = [ "calendar.remembrance" ];
+    entities = [
+      "calendar.remembrance"
+    ]
+    ++ map (c: "calendar.remembrance_${ha.mkSlug c.name}") calendars;
     initial_view = "dayGridDay";
   };
 }

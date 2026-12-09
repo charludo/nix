@@ -31,7 +31,15 @@ in
 
   config = lib.mkIf cfg.enable {
     services.home-assistant.customComponents = [ pkgs.ours.hass-remembrance ];
-    services.home-assistant.config.remembrance = cfg.settings;
+    # `readLocation` is for the ring script only; Remembrance rejects unknown keys.
+    services.home-assistant.config.remembrance =
+      cfg.settings
+      // lib.optionalAttrs (cfg.settings ? calendar) {
+        calendar = removeAttrs cfg.settings.calendar [ "readLocation" ];
+      }
+      // lib.optionalAttrs (cfg.settings ? calendars) {
+        calendars = map (c: removeAttrs c [ "readLocation" ]) cfg.settings.calendars;
+      };
     services.home-assistant.config.logger.logs."custom_components.remembrance" = "debug";
   };
 }

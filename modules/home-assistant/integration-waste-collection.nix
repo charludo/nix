@@ -108,6 +108,13 @@ in
                 default = "sensor.muell_${name}";
                 description = "Entity whose state is the next collection date (ISO).";
               };
+
+              calendar = lib.mkOption {
+                type = lib.types.str;
+                readOnly = true;
+                default = "calendar.muell_${name}";
+                description = "Calendar entity listing every collection date (any day can be asked for).";
+              };
             };
           }
         )
@@ -128,6 +135,7 @@ in
 
       sources = map (c: {
         name = "static";
+        calendar_title = "muell_${c.slug}";
         args = {
           type = c.name;
           frequency = "WEEKLY";
@@ -145,6 +153,11 @@ in
         value_template = "{{ value.date.isoformat() }}";
       }) collections;
     };
+
+    # The calendar title gives the entity id; the name people see is the collection's.
+    services.home-assistant.config.homeassistant.customize = lib.listToAttrs (
+      map (c: lib.nameValuePair c.calendar { friendly_name = c.name; }) collections
+    );
 
     hass.devices.sensors = lib.mapAttrs' (
       slug: _: lib.nameValuePair "muell_${slug}" { }
