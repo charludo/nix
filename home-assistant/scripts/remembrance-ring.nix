@@ -10,6 +10,14 @@ let
 
   known = builtins.toJSON (lib.mapAttrsToList (_: action: action.name) config.hass.scheduledActions);
 
+  # The calendars whose reminders say where (`readLocation` in remembrance.nix).
+  places = builtins.toJSON (
+    lib.optional (config.hass.remembrance.settings.calendar.readLocation or false) "main"
+    ++ map (c: c.name) (
+      lib.filter (c: c.readLocation or false) (config.hass.remembrance.settings.calendars or [ ])
+    )
+  );
+
   soundUrl = path: "/local/sounds/${baseNameOf path}";
 
   # Alarms with a "Musik: <request>" line in their description wake up to
@@ -120,7 +128,7 @@ let
   # What a ring says (twice): the reminders as one text, then the actions.
   text = ''
     ${lib.ha.remembrance.jinja}
-    {%- set reminder_text = erinnerungen(reminders) if reminders else "" -%}
+    {%- set reminder_text = erinnerungen(reminders, ${places}) if reminders else "" -%}
     {%- set action_text = aktionen(scheduled) -%}
     {{ [reminder_text, action_text] | select | join(' ') }}
   '';

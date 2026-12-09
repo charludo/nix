@@ -1000,11 +1000,11 @@
     "hass-remembrance": {
       "flake": false,
       "locked": {
-        "lastModified": 1796817435,
-        "narHash": "sha256-e32Dkic8shaIElAaKQMQDuM2ml3peFadZFWDMa5wha0=",
+        "lastModified": 1796843643,
+        "narHash": "sha256-ZcvLrCgkVCPTb7/gecds2vYXxsXfGEbMWgLK0vYFsyc=",
         "ref": "refs/heads/main",
-        "rev": "efca56f5fd86a97debd00df3f8b009f980294d6d",
-        "revCount": 56,
+        "rev": "84459d02a2c28a6e48b27edd891e177c9e8fcaad",
+        "revCount": 74,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-remembrance"
       },

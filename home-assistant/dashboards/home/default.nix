@@ -30,7 +30,10 @@ in
       (import ./view-sonos.nix { inherit lib e; })
       (import ./view-tv.nix { inherit lib e; })
       (import ./view-x1c.nix { inherit lib; })
-      (import ./view-wecker.nix { inherit lib; })
+      (import ./view-wecker.nix {
+        inherit lib;
+        calendars = config.hass.remembrance.settings.calendars or [ ];
+      })
       (import ./view-einkaufsliste.nix {
         inherit lib;
         stores = config.hass.shopping.stores or { };

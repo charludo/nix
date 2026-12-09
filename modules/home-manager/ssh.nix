@@ -23,12 +23,16 @@ in
           User = "root";
         };
 
+        home-assistant = {
+          hostname = "192.168.24.103";
+          User = "paki";
+        };
         satellite-wohnzimmer = {
           hostname = "192.168.24.208";
           User = "paki";
         };
 
-        "${lib.concatStringsSep " " (builtins.attrNames lib.helpers.allVMSSHConfigs)}" = {
+        "home-assistant ${lib.concatStringsSep " " (builtins.attrNames lib.helpers.allVMSSHConfigs)}" = {
           User = "paki";
         };
         "proxmox home-assistant ${lib.concatStringsSep " " (builtins.attrNames lib.helpers.allVMSSHConfigs)}" =

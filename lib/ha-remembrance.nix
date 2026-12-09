@@ -35,11 +35,12 @@ rec {
   #                              am Samstag um 8:30 Uhr."
   #   erinnerung_choices(items)  "Du hast 2 Erinnerungen: an Zahnarzt und an
   #                              Blumen gießen."
-  #   erinnerungen(items)        "Hier ist deine Erinnerung: Zahnarzt in 30 Minuten.
-  #                              Ort: Praxis." for one, "Hier sind 3 Erinnerungen
-  #                              für dich: erstens, A; zweitens, B; und
-  #                              drittens, C." for several (the lead time, the
-  #                              place: per item, after its label)
+  #   erinnerungen(items, places) "Hier ist deine Erinnerung: Zahnarzt in 30 Minuten.
+  #                              Ort: Praxis." for one, "Hier sind 3 Erinnerungen für
+  #                              dich: erstens, A; zweitens, B; und drittens, C." for
+  #                              several (the lead time and place per item, after its
+  #                              label); the place only for items of the calendars in
+  #                              `places` (`main`, or a calendar's name)
   #   scheduled_action(item, known)  the name of the scheduled action in an item's
   #                              "Aktion: <name>" line, if the item is of the main
   #                              calendar and the name is in `known`; "" otherwise
@@ -119,21 +120,24 @@ rec {
     {%- macro erinnerung_choices(items) -%}
       Du hast {{ items | length }} Erinnerungen: {{ und(items | map(attribute='label') | map('regex_replace', '^', 'an ') | list) }}.
     {%- endmacro -%}
-    {%- macro erinnerungen(items) -%}
+    {%- macro erinnerungen(items, places) -%}
       {%- macro lead_text(t) -%}
         {%- set lead = t.offset | default(0) | float(0) -%}
         {{- ' in ' ~ dauer(lead) if lead >= 60 else "" -}}
       {%- endmacro -%}
+      {%- macro place(t) -%}
+        {%- set calendar = 'main' if t.calendar == 'main' else t.calendar_name -%}
+        {{- t.location if t.location and calendar in places else "" -}}
+      {%- endmacro -%}
       {%- if items | length == 1 -%}
         {%- set t = items[0] -%}
-        Hier ist deine Erinnerung: {{ t.label }}{{ lead_text(t) }}.{{ ' Ort: ' ~ t.location ~ '.' if t.location else "" }}
+        Hier ist deine Erinnerung: {{ t.label }}{{ lead_text(t) }}.{{ ' Ort: ' ~ place(t) ~ '.' if place(t) else "" }}
       {%- else -%}
         {%- set ordinals = ['erstens', 'zweitens', 'drittens', 'viertens', 'fünftens', 'sechstens', 'siebtens', 'achtens', 'neuntens', 'zehntens'] -%}
         {%- set ns = namespace(parts=[]) -%}
         {%- for t in items -%}
           {%- set ordinal = ordinals[loop.index0] if loop.index0 < 10 else loop.index ~ '.' -%}
-          {%- set place = ', Ort: ' ~ t.location if t.location else "" -%}
-          {%- set ns.parts = ns.parts + [ordinal ~ ', ' ~ t.label ~ lead_text(t) ~ place] -%}
+          {%- set ns.parts = ns.parts + [ordinal ~ ', ' ~ t.label ~ lead_text(t) ~ (', Ort: ' ~ place(t) if place(t) else "")] -%}
         {%- endfor -%}
         Hier sind {{ items | length }} Erinnerungen für dich: {{ ns.parts[:-1] | join('; ') }}; und {{ ns.parts[-1] }}.
       {%- endif -%}
@@ -247,6 +251,19 @@ rec {
       continue_on_error = true;
     }
     (stopIf "{{ ${variable} is not defined }}" "duckling unavailable")
+  ];
+
+  # Steps: Duckling reads the stretch of time in `text` (a template) into
+  # `wann` (`from`, `to`); the script stops with the reason when it can't.
+  readSpan = text: [
+    {
+      action = "duckling.time";
+      data = { inherit text; };
+      response_variable = "wann";
+      continue_on_error = true;
+    }
+    (stopIf "{{ wann is not defined }}" "duckling unavailable")
+    (stopIf "{{ wann.status != 'ok' }}" "{{ wann.reason }}")
   ];
 
   # The first duration in Duckling's answer `d`, in seconds; none without one.
