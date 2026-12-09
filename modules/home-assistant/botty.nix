@@ -63,7 +63,25 @@ in
       default = [ ];
       description = "Room IDs";
     };
+
+    cleanRoom = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.listOf lib.types.anything);
+      readOnly = true;
+      description = "Steps that clean only the zone of that name";
+    };
   };
+
+  config.hass.botty.cleanRoom = lib.mapAttrs (slug: _: [
+    {
+      action = "input_boolean.turn_off";
+      target.entity_id = zoneToggles;
+    }
+    {
+      action = "input_boolean.turn_on";
+      target.entity_id = zoneBool slug;
+    }
+    { action = e.script.botty_reinigung; }
+  ]) cfg.zones;
 
   config.hass.scripts.botty_reinigung = lib.mkIf (cfg.zones != { }) {
     alias = "Botty Reinigung";

@@ -28,13 +28,16 @@ let
   wannSlot.wann.wildcard = true;
 
   # Duckling reads "heute Nacht" as the coming night, so in the past tense
-  # the last one is meant. Without an answer (Duckling unreachable) the
-  # variable gets an invalid one, which the speech reports.
+  # the last one is meant. Its nights end at 9:00, so before that "letzte
+  # Nacht" is the one before the night still going on: "heute Nacht" then,
+  # which in the past tense is the latest night that has begun, and "vorletzte
+  # Nacht" is Duckling's "letzte". Without an answer (Duckling unreachable)
+  # the variable gets an invalid one, which the speech reports.
   readWann =
     past: variable:
     let
       text = "wann | default('heute', true)";
-      pastText = "${text} | regex_replace('heute Nacht', 'letzte Nacht', ignorecase=true)";
+      pastText = "${text} | regex_replace('(?<![a-z])(heute|letzte) Nacht', 'heute Nacht' if now().hour < 9 else 'letzte Nacht', ignorecase=true) | regex_replace('vorletzte Nacht', 'letzte Nacht' if now().hour < 9 else 'vorletzte Nacht', ignorecase=true)";
     in
     [
       {
