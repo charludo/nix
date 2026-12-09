@@ -87,9 +87,34 @@ in
 
         alias.ch = "checkout";
         alias.fm = "format-patch --zero-commit --full-index";
+
+        worktree.useRelativePaths = true;
+        worktree.guessRemote = true;
       };
       signing.format = "openpgp";
     };
+    home.packages = [
+      (pkgs.writeShellApplication {
+        name = "git-wt";
+        runtimeInputs = [ config.programs.git.package ];
+        text = ''
+          branch=''${1:?usage: git wt <branch> [<start>]}
+          start=''${2-}
+
+          common=$(git rev-parse --path-format=absolute --git-common-dir)
+          root=''${common%/.git}
+          path="$root/.worktree/$branch"
+          remote=$(git for-each-ref --format=x "refs/remotes/*/$branch")
+
+          if git show-ref --verify --quiet "refs/heads/$branch" || { [ -z "$start" ] && [ -n "$remote" ]; }; then
+            git worktree add "$path" "$branch"
+          else
+            git worktree add -b "$branch" "$path" "''${start:-HEAD}"
+          fi
+          git -C "$path" submodule update --init --recursive
+        '';
+      })
+    ];
     home.file.".ssh/allowed_signers".text = lib.mkIf (
       cfg.signingKey.pub != null
     ) "* ${builtins.readFile cfg.signingKey.pub}";
