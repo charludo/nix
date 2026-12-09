@@ -367,7 +367,7 @@ let
                       ${config.home.sessionVariables.TERMINAL} --working-directory "$dir" -e direnv exec . nvim &
                       if [ "$ROFI_RETV" = 10 ] && [ -n "''${extra_commands[$entry]}" ]
                       then
-                        ${config.home.sessionVariables.TERMINAL} --working-directory "$dir" -e direnv exec . bash -c "''${extra_commands[$entry]}" &
+                        ${config.home.sessionVariables.TERMINAL} -e ${lib.getExe config.programs.tmux.package} new-session -A -s "$entry" -c "$dir" direnv exec . bash -c "''${extra_commands[$entry]}" &
                       fi
                       wait
                     )

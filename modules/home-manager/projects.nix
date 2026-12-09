@@ -37,7 +37,7 @@ in
             type = types.nullOr types.str;
             default = null;
             example = "npm run dev";
-            description = "shell command run in a second terminal when the project is opened with Alt+Enter in the rofi projects menu";
+            description = "shell command run in a tmux session in a second terminal, when the project is opened with Alt+Enter in the rofi projects menu; reattaches if the session already exists";
           };
         };
       }
