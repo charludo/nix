@@ -22,19 +22,23 @@ in
           HostName = "192.168.30.16";
           User = "root";
         };
+
         home-assistant = {
-          HostName = "192.168.24.27";
-          User = "root";
+          hostname = "192.168.24.103";
+          User = "paki";
+        };
+        satellite-wohnzimmer = {
+          hostname = "192.168.24.208";
+          User = "paki";
         };
 
         "${lib.concatStringsSep " " (builtins.attrNames lib.helpers.allVMSSHConfigs)}" = {
           User = "paki";
         };
-        "proxmox home-assistant ${lib.concatStringsSep " " (builtins.attrNames lib.helpers.allVMSSHConfigs)}" =
-          {
-            StrictHostKeyChecking = "no";
-            LogLevel = "quiet";
-          };
+        "home-assistant ${lib.concatStringsSep " " (builtins.attrNames lib.helpers.allVMSSHConfigs)}" = {
+          StrictHostKeyChecking = "no";
+          LogLevel = "quiet";
+        };
         "*" = {
           AddKeysToAgent = "yes";
           IdentityFile = [ "~/.ssh/id_ed25519" ];
