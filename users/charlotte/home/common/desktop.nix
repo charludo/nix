@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   private-settings,
@@ -27,6 +28,9 @@
     sioyek.enable = true;
     thunderbird.enable = true;
     thunderbird.profileName = "charlotte";
+    thunderbird.hiddenCalendars = lib.attrNames (
+      lib.filterAttrs (_: calendar: calendar.hidden) config.accounts.calendar.accounts
+    );
     yubikey-notify.enable = true;
   };
 

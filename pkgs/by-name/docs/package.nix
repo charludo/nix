@@ -40,7 +40,13 @@ let
         options.users.users = lib.mkOption { description = "Refer to nixpkgs' users.users module."; };
       }
     );
-    "HomeManager" = mkOptionsDoc (mkOptions ../../../modules/home-manager { });
+    "HomeManager" = mkOptionsDoc (
+      mkOptions ../../../modules/home-manager {
+        options.accounts.calendar.accounts = lib.mkOption {
+          description = "Refer to home-manager's accounts.calendar module.";
+        };
+      }
+    );
     "NixVim" = mkOptionsDoc (mkOptions ../../../modules/nixvim { });
     "VMs" = mkOptionsDoc (mkOptions ../../../modules/vms { });
   };

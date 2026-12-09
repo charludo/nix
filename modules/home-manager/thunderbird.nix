@@ -27,6 +27,27 @@ in
     '';
   };
 
+  options.desktop.thunderbird.hiddenCalendars = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [ ];
+    example = [ "Home Assistant" ];
+    description = ''
+      Names of calendar accounts (keys of `accounts.calendar.accounts`) whose events are by default hidden in the calendar pane.
+    '';
+  };
+
+  options.accounts.calendar.accounts = lib.mkOption {
+    type = lib.types.attrsOf (
+      lib.types.submodule {
+        options.hidden = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "whether to add this calendar to `desktop.thunderbird.hiddenCalendars`";
+        };
+      }
+    );
+  };
+
   config = lib.mkIf cfg.enable {
     programs.thunderbird = {
       enable = true;
@@ -74,6 +95,10 @@ in
             true;
           "spellchecker.dictionary" = "en-US,de-DE";
         };
+        # Home Manager sets calendar-main-in-composite to true after `settings`.
+        extraConfig = lib.concatMapStrings (name: ''
+          user_pref("calendar.registry.calendar_${builtins.hashString "sha256" name}.calendar-main-in-composite", false);
+        '') cfg.hiddenCalendars;
         userChrome = # css
           ''
             /* ul li ul li ul li div.container span.folder-count-badge.unread-count { */

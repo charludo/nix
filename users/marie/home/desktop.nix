@@ -1,4 +1,9 @@
-{ config, private-settings, ... }:
+{
+  config,
+  lib,
+  private-settings,
+  ...
+}:
 {
   imports = [
     ./common
@@ -14,6 +19,9 @@
     jellyfin.enable = true;
     thunderbird.enable = true;
     thunderbird.profileName = "marie";
+    thunderbird.hiddenCalendars = lib.attrNames (
+      lib.filterAttrs (_: calendar: calendar.hidden) config.accounts.calendar.accounts
+    );
   };
   xdgProfile.enable = true;
   xdg.userDirs.desktop = "${config.home.homeDirectory}/Desktop";
