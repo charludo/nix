@@ -60,27 +60,19 @@ in
       ];
       inherit lists;
       script = {
-        action = [
-          {
-            action = "duckling.time";
-            data.text = "{{ text | default('heute') }}";
-            response_variable = "wann";
-            continue_on_error = true;
-          }
-          (r.stopIf "{{ wann is not defined }}" "duckling unavailable")
-          (r.stopIf "{{ wann.status != 'ok' }}" "{{ wann.reason }}")
-        ]
-        ++
-          callService "query"
-            {
-              kind = "reminder";
-              from = "{{ wann['from'] }}";
-              to = "{{ wann['to'] }}";
-            }
-            {
-              from = "{{ wann['from'] }}";
-              to = "{{ wann['to'] }}";
-            };
+        action =
+          r.readSpan "{{ text | default('heute') }}"
+          ++
+            callService "query"
+              {
+                kind = "reminder";
+                from = "{{ wann['from'] }}";
+                to = "{{ wann['to'] }}";
+              }
+              {
+                from = "{{ wann['from'] }}";
+                to = "{{ wann['to'] }}";
+              };
         speech.text = ''
           ${r.jinja}
           {%- set res = action_response -%}

@@ -31,14 +31,14 @@ basePackages
         brother_ptouch = callPackage ./by-name/home-assistant/custom-components/brother-ptouch.nix {
           src = inputs.haos-labelprinter;
         };
-        # nixpkgs has 0.2.1; remembrance's alarm sentences ("Wecker werktags um 7") need 0.3.0.
+        # nixpkgs has 0.2.1; remembrance's alarm sentences ("Wecker werktags um 7") need >= 0.3.0.
         closest_intent = pkgs.home-assistant-custom-components.closest_intent.overrideAttrs rec {
-          version = "0.3.0";
+          version = "0.4.0";
           src = pkgs.fetchFromGitHub {
             owner = "charludo";
             repo = "hass-closest-intent";
             tag = "v${version}";
-            hash = "sha256-Dgq/e+/a8dZNPV8OTOblNYwb3gqkrpUvZ2bC18/RzpI=";
+            hash = "sha256-gWLMOUSQfGde7Q/vaWPbs3pWbjIRmco/oJuCnJ5QtvA=";
           };
         };
       };

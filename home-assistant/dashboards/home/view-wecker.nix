@@ -1,4 +1,4 @@
-{ lib }:
+{ lib, calendars }:
 # Timers, alarms and reminders (remembrance). Edit alarms and reminders in
 # the calendar or by voice.
 let
@@ -27,7 +27,7 @@ in
       type = "grid";
       cards = [
         cards.alarmSwitches
-        cards.upcoming
+        (cards.upcoming calendars)
       ];
     }
   ];
