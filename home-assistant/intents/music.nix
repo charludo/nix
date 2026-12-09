@@ -17,6 +17,36 @@ let
   ack = lib.ha.voice.acknowledgeAction;
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
 
+  # Unlike MusikSpielen, says what it queued: queuing is otherwise silent.
+  enqueue = mode: queued: sentences: {
+    inherit sentences;
+    lists.musik.wildcard = true;
+    script = {
+      action = [
+        {
+          action = "mallard.play";
+          target.entity_id = player;
+          data = {
+            query = "{{ musik }}";
+            enqueue = mode;
+          };
+          response_variable = "r";
+        }
+        {
+          stop = "";
+          response_variable = "r";
+        }
+      ];
+      speech.text = ''
+        {%- set r = action_response -%}
+        {%- if not r.found -%}Dazu habe ich nichts gefunden.
+        {%- elif not r.played -%}{{ r.name }} kann ich nicht abspielen.
+        {%- else -%}{{ r.name }} ${queued}.
+        {%- endif -%}
+      '';
+    };
+  };
+
   # What the player plays, said by mallard: `rules` names one of its rule
   # sets ("what", "who"), `options` its options (each on, off or left to
   # the rule set's default; the rest come from integration-mallard.nix).
@@ -293,6 +323,20 @@ in
         '';
       };
     };
+
+    MusikAlsNaechstes = unmute (
+      enqueue "next" "kommt als Nächstes" [
+        "(Spiele|Spiel) (als Nächstes|danach) {musik}"
+        "(Danach|Als Nächstes) (spiele|spiel) {musik}"
+      ]
+    );
+
+    MusikAnhaengen = unmute (
+      enqueue "add" "ist in der Warteschlange" [
+        "Füge {musik} zur Warteschlange hinzu"
+        "(Hänge|Häng) {musik} an die Warteschlange an"
+      ]
+    );
 
     MusikWasIstDas = describe "what" { } [
       "Was ist das"
