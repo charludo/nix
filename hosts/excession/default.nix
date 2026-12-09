@@ -34,7 +34,8 @@
   };
 
   # boot.kernelPackages = pkgs.linuxPackages_6_1;
-  boot.loader.efi.canTouchEfiVariables = true;
+  boot.loader.efi.canTouchEfiVariables = false;
+  boot.loader.timeout = 1;
   boot.loader.grub = {
     enable = true;
     efiSupport = true;

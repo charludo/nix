@@ -88,9 +88,11 @@
     efiSupport = true;
     devices = [ "nodev" ];
     useOSProber = false;
+    default = "saved";
 
     extraEntries = ''
       menuentry "Excession" {
+          savedefault
           set root=(hd3,1)
           chainloader /EFI/NixOS-boot/grubx64.efi
       }
