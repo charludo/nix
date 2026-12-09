@@ -247,86 +247,157 @@ let
   rofi-screencapture = pkgs.writeShellApplication {
     name = "rofi-screencapture";
     runtimeInputs = [
-      pkgs.wf-recorder
+      config.wayland.windowManager.hyprland.package
+      pkgs.gpu-screen-recorder
+      pkgs.jq
       pkgs.slurp
     ];
+    excludeShellChecks = [ "SC2329" ];
     text = # bash
       ''
         set +o nounset
 
-        dt=$(eval 'date "+%Y-%m-%d %H:%M:%S"')
         directory="''${ROFI_SCREENCAPTURE_DIR:-''${XDG_VIDEOS_DIR:-$HOME/Videos}/Screencaptures}"
-        filename="''${directory}/''${dt}.mkv"
-        mkdir -p "''${directory}"
+        audio_file="''${XDG_STATE_HOME:-$HOME/.local/state}/rofi-screencapture/audio"
+        socket="$XDG_RUNTIME_DIR/rofi-screencapture.sock"
 
-        all=(monitor region save cancel)
+        audio_modes=(off desktop mic both)
+        declare -A audio_sources=(
+          [desktop]="default_output"
+          [mic]="default_input"
+          [both]="default_output|default_input"
+        )
+        audio=$(cat "$audio_file" 2> /dev/null || true)
+        case "$audio" in
+            desktop | mic | both) ;;
+            *) audio=off ;;
+        esac
 
+        record() {
+            mkdir -p "$directory"
+            local args=(-c mkv -o "$directory/$(date '+%Y-%m-%d %H:%M:%S').mkv" -ipc "$socket" "$@")
+            [ "$audio" = off ] || args+=(-a "''${audio_sources[$audio]}")
+            gpu-screen-recorder "''${args[@]}"
+        }
         record_monitor() {
-          wf-recorder -f "''${filename}" -a -g "$(slurp -o)"
+            local output
+            output=$(slurp -o -f '%o') || return 0
+            record -w "$output"
         }
         record_region() {
-          wf-recorder -f "''${filename}" -a -g "$(slurp)"
+            local region
+            region=$(slurp -f '%wx%h+%x+%y') || return 0
+            record -w region -region "$region"
+        }
+        record_window() {
+            local workspaces region
+            workspaces=$(hyprctl monitors -j | jq -c 'map(.activeWorkspace.id)')
+            region=$(
+                hyprctl clients -j \
+                    | jq -r --argjson ws "$workspaces" \
+                        '.[] | select(.workspace.id as $id | $ws | index($id)) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' \
+                    | slurp -r -f '%wx%h+%x+%y'
+            ) || return 0
+            record -w region -region "$region"
+        }
+        save() {
+            gsr-cli -ipc "$socket" stop
+        }
+        resume() {
+            gsr-cli -ipc "$socket" set-paused false
+        }
+        cancel() {
+            rm -f "$(gsr-cli -ipc "$socket" stop)"
+        }
+        cycle_audio() {
+            local i
+            for i in "''${!audio_modes[@]}"
+            do
+                if [ "''${audio_modes[$i]}" = "$audio" ]
+                then
+                    audio=''${audio_modes[$(( (i + 1) % ''${#audio_modes[@]} ))]}
+                    break
+                fi
+            done
+            mkdir -p "$(dirname "$audio_file")"
+            echo "$audio" > "$audio_file"
         }
 
+        if gsr-cli -ipc "$socket" status > /dev/null 2>&1
+        then
+            all=(save resume cancel)
+        else
+            all=(monitor window region audio)
+        fi
+
         declare -A texts
+        texts[audio]="󰕾  Audio: $audio"
         texts[monitor]="󰿎  Monitor"
+        texts[window]="󰿎  Window"
         texts[region]="󰿎  Region"
         texts[save]="  Save Recording"
+        texts[resume]="󰐊  Resume Recording"
         texts[cancel]="󰜺  Cancel Recording"
 
         declare -A actions
         actions[monitor]="record_monitor"
+        actions[window]="record_window"
         actions[region]="record_region"
-        actions[save]="pkill -INT -x wf-recorder"
-        actions[cancel]="killall wf-recorder"
+        actions[save]="save"
+        actions[resume]="resume"
+        actions[cancel]="cancel"
 
-        function check_valid {
-            shift 1
-            for entry in "''${@}"
+        print_menu() {
+            local entry
+            for entry in "''${all[@]}"
             do
-                if [ -z "''${actions[$entry]+x}" ]
-                then
-                    echo "Invalid choice in $1: $entry" >&2
-                    exit 1
-                fi
+                echo "''${texts[$entry]}"
             done
         }
 
-        function write_message {
-            echo -n "<span font_size=\"medium\">$1</span>"
-        }
-
-        function print_selection {
-            echo -e "$1" | read -r -d ''' entry; echo "echo $entry"
-        }
-
-        declare -A messages
-        for entry in "''${all[@]}"
-        do
-            messages[$entry]="''${texts[$entry]^}"
-        done
-
         echo -e "\0no-custom\x1ftrue"
-        echo -e "\0markup-rows\x1ftrue"
 
         if [ -z "$1" ]
         then
-            for entry in "''${all[@]}"
-            do
-                echo -e "''${messages[$entry]}"
-            done
-        else
-            for entry in "''${all[@]}"
-            do
-                if [ "$1" = "''${messages[$entry]}" ]
-                then
-                    ''${actions[$entry]}
-                    exit 0
-                fi
-            done
-            echo "Invalid selection: $1" >&2
-            exit 1
+            print_menu
+            exit 0
         fi
+
+        for entry in "''${all[@]}"
+        do
+            if [ "$1" = "''${texts[$entry]}" ]
+            then
+                if [ "$entry" = audio ]
+                then
+                    cycle_audio
+                    texts[audio]="󰕾  Audio: $audio"
+                    echo -e "\0keep-selection\x1ftrue"
+                    print_menu
+                else
+                    # shellcheck disable=SC1065
+                    coproc ( "''${actions[$entry]}" > /dev/null 2>&1 )
+                fi
+                exit 0
+            fi
+        done
+        echo "Invalid selection: $1" >&2
+        exit 1
+      '';
+  };
+  rofi-screen-menu = pkgs.writeShellApplication {
+    name = "rofi-screen-menu";
+    runtimeInputs = [
+      config.programs.rofi.finalPackage
+      pkgs.gpu-screen-recorder
+    ];
+    text = # bash
+      ''
+        show=screenshot
+        if gsr-cli -ipc "$XDG_RUNTIME_DIR/rofi-screencapture.sock" set-paused true > /dev/null 2>&1
+        then
+            show=screencapture
+        fi
+        exec rofi -modi "screenshot:rofi-screenshot,screencapture:rofi-screencapture" -show "$show"
       '';
   };
   rofi-projects = pkgs.writeShellApplication {
@@ -394,6 +465,7 @@ in
     rofi-cliphist
     rofi-screenshot
     rofi-screencapture
+    rofi-screen-menu
     rofi-projects
 
     pkgs.cliphist

@@ -288,7 +288,6 @@
             projects = "${rofi} -modi \"projects:rofi-projects\" -show projects -sort -sorting-method \"fzf\" -matching \"fuzzy\"";
             clipboard = "${rofi} -modi \"emoji,clipboard:rofi-cliphist\" -show emoji -show-icons";
             rbw = "${rofi-rbw} --target password --prompt \"   Vaultwarden   \"";
-            screenshots = "${rofi} -modi \"screenshot:rofi-screenshot,screencapture:rofi-screencapture\" -show screenshot";
             hyprlock = "${lib.getExe pkgs.hyprlock}";
 
             pactl = "${lib.getExe' pkgs.pulseaudio "pactl"}";
@@ -311,7 +310,7 @@
             (mkBind "${shiftMod} + d" (exec projects))
             (mkBind "${mainMod} + p" (exec clipboard))
             (mkBind "${shiftMod} + p" (exec rbw))
-            (mkBind "PRINT" (exec screenshots))
+            (mkBind "PRINT" (exec "rofi-screen-menu"))
 
             # Window behavior
             (mkBind "${mainMod} + v" (window "float" { action = "toggle"; }))

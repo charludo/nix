@@ -14,7 +14,6 @@
     pkgs.brightnessctl
     pkgs.hyprshot
     pkgs.slurp
-    pkgs.wf-recorder
     pkgs.wl-clipboard
     pkgs.wtype
   ];

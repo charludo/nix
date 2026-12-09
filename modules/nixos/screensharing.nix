@@ -15,6 +15,8 @@ in
   };
 
   config = mkIf cfg.enable {
+    programs.gpu-screen-recorder.enable = true;
+
     xdg.portal = {
       enable = true;
       wlr = {
