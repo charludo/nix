@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   inherit (config.lib.formats.rasi) mkLiteral;
   rofi-theme = {
@@ -333,8 +338,17 @@ let
 
         all=(${builtins.concatStringsSep " " (map (entry: entry.name) config.projects)})
 
+        declare -A extra_commands=(
+          ${builtins.concatStringsSep "\n  " (
+            map (entry: "[${lib.escapeShellArg entry.name}]=${lib.escapeShellArg entry.extraTerminalCommand}") (
+              builtins.filter (entry: entry.extraTerminalCommand != null) config.projects
+            )
+          )}
+        )
+
         echo -e "\0no-custom\x1ftrue"
         echo -e "\0markup-rows\x1ftrue"
+        echo -e "\0use-hot-keys\x1ftrue"
 
         if [ -z "$1" ]
         then
@@ -347,8 +361,16 @@ let
             do
                 if [ "$1" = "''${entry}" ]
                 then
+                    dir="${config.xdg.userDirs.extraConfig.PROJECTS}/''${entry}"
                     # shellcheck disable=SC1065
-                    coproc ( ${config.home.sessionVariables.TERMINAL} --working-directory "${config.xdg.userDirs.extraConfig.PROJECTS}/''${entry}" -e direnv exec . nvim)
+                    coproc (
+                      ${config.home.sessionVariables.TERMINAL} --working-directory "$dir" -e direnv exec . nvim &
+                      if [ "$ROFI_RETV" = 10 ] && [ -n "''${extra_commands[$entry]}" ]
+                      then
+                        ${config.home.sessionVariables.TERMINAL} --working-directory "$dir" -e direnv exec . bash -c "''${extra_commands[$entry]}" &
+                      fi
+                      wait
+                    )
                     exit 0
                 fi
             done

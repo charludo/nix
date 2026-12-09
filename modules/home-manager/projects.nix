@@ -33,6 +33,12 @@ in
             default = true;
             description = "do not write an .envrc file, only allow direnv for the project";
           };
+          extraTerminalCommand = mkOption {
+            type = types.nullOr types.str;
+            default = null;
+            example = "npm run dev";
+            description = "shell command run in a second terminal when the project is opened with Alt+Enter in the rofi projects menu";
+          };
         };
       }
     );
