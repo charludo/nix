@@ -19,6 +19,7 @@ basePackages
     src = inputs.hass-echo-wall-clock;
   };
   hass-remembrance = basePackages.hass-remembrance.overrideAttrs { src = inputs.hass-remembrance; };
+  hass-tts-relay = basePackages.hass-tts-relay.overrideAttrs { src = inputs.hass-tts-relay; };
 
   nvim = callPackage ./by-name/nvim/package.nix {
     inherit (inputs) nixvim;
@@ -32,14 +33,9 @@ basePackages
           src = inputs.haos-labelprinter;
         };
         # nixpkgs has 0.2.1; remembrance's alarm sentences ("Wecker werktags um 7") need >= 0.3.0.
-        closest_intent = pkgs.home-assistant-custom-components.closest_intent.overrideAttrs rec {
-          version = "0.4.0";
-          src = pkgs.fetchFromGitHub {
-            owner = "charludo";
-            repo = "hass-closest-intent";
-            tag = "v${version}";
-            hash = "sha256-gWLMOUSQfGde7Q/vaWPbs3pWbjIRmco/oJuCnJ5QtvA=";
-          };
+        closest_intent = pkgs.home-assistant-custom-components.closest_intent.overrideAttrs {
+          version = "0.4.0-unstable-2026-12-10";
+          src = inputs.hass-closest-intent;
         };
       };
     }

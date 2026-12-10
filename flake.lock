@@ -931,6 +931,23 @@
         "type": "path"
       }
     },
+    "hass-closest-intent": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796924809,
+        "narHash": "sha256-acxztxc+c+KnfqXwxApa03Xf6FC9ahS5/EDJnw6rDbY=",
+        "ref": "fix/self-check-once",
+        "rev": "8da6d9548ec5eb752464c1ee2edaf9a7a498e161",
+        "revCount": 105,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-closest-intent"
+      },
+      "original": {
+        "ref": "fix/self-check-once",
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-closest-intent"
+      }
+    },
     "hass-custom-integrations": {
       "inputs": {
         "flake-utils": "flake-utils_2",
@@ -1011,6 +1028,23 @@
       "original": {
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-remembrance"
+      }
+    },
+    "hass-tts-relay": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796895851,
+        "narHash": "sha256-rSDWBWy4Q/uQYhJibWDf9HBHw904un71uBQP3CY6rvc=",
+        "ref": "fix/sonos-websocket-lock",
+        "rev": "bd5639c0379bf68bdad55f0aaa830873a7144a25",
+        "revCount": 25,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-tts-relay"
+      },
+      "original": {
+        "ref": "fix/sonos-websocket-lock",
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-tts-relay"
       }
     },
     "home-manager": {
@@ -1613,11 +1647,13 @@
         "eso-reshade": "eso-reshade",
         "firefox-addons": "firefox-addons",
         "haos-labelprinter": "haos-labelprinter",
+        "hass-closest-intent": "hass-closest-intent",
         "hass-custom-integrations": "hass-custom-integrations",
         "hass-duckling": "hass-duckling",
         "hass-echo-wall-clock": "hass-echo-wall-clock",
         "hass-mallard": "hass-mallard",
         "hass-remembrance": "hass-remembrance",
+        "hass-tts-relay": "hass-tts-relay",
         "home-manager": "home-manager",
         "idagio": "idagio",
         "jovian": "jovian",
