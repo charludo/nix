@@ -36,6 +36,19 @@ in
     '';
   };
 
+  options.desktop.thunderbird.calendarCategories = lib.mkOption {
+    type = lib.types.attrsOf (lib.types.nullOr lib.types.str);
+    default = {
+      "Remembrance Reminder" = "#235ac5";
+      "Remembrance Alarm" = "#18bcf2";
+      "Wohnzimmer" = null;
+      "Büro" = null;
+    };
+    description = ''
+      Calendar categories offered by Thunderbird, replacing its defaults, mapped to their colour or null.
+    '';
+  };
+
   options.accounts.calendar.accounts = lib.mkOption {
     type = lib.types.attrsOf (
       lib.types.submodule {
@@ -94,7 +107,15 @@ in
           "extensions.webextensions.ExtensionStorageIDB.migrated.{a62ef8ec-5fdc-40c2-873c-223b8a6925cc}" =
             true;
           "spellchecker.dictionary" = "en-US,de-DE";
-        };
+          "calendar.paste.intoSelectedCalendar" = true;
+        }
+        // lib.optionalAttrs (cfg.calendarCategories != { }) {
+          "calendar.categories.names" = lib.concatStringsSep "," (lib.attrNames cfg.calendarCategories);
+        }
+        // lib.mapAttrs' (
+          name: color:
+          lib.nameValuePair "calendar.category.color.${lib.replaceStrings [ " " ] [ "_" ] (lib.toLower name)}" color
+        ) (lib.filterAttrs (_: color: color != null) cfg.calendarCategories);
         # Home Manager sets calendar-main-in-composite to true after `settings`.
         extraConfig = lib.concatMapStrings (name: ''
           user_pref("calendar.registry.calendar_${builtins.hashString "sha256" name}.calendar-main-in-composite", false);
