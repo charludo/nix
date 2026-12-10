@@ -42,6 +42,7 @@ in
           name = "Arbeit Charlotte";
           url = "!secret remembrance_work_charlotte_ics";
           type = "feed";
+          label = "Charlotte Meeting";
           alerts = [ 300 ];
           announce = workAnnounce;
         }
@@ -49,8 +50,7 @@ in
           name = "Arbeit Marie";
           url = "!secret remembrance_work_marie_ics";
           type = "feed";
-          # Shared as busy/free only: the titles are the status, not the meeting.
-          label = "Meeting Marie";
+          label = "Marie Meeting";
           alerts = [ 300 ];
           announce = workAnnounce;
         }

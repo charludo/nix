@@ -13,9 +13,10 @@ let
       sha256,
       domain ? pname,
       componentPath ? "custom_components/${domain}",
+      patches ? [ ],
     }:
     stdenv.mkDerivation {
-      inherit pname version;
+      inherit pname version patches;
       src = fetchFromGitHub {
         inherit
           owner
@@ -44,5 +45,7 @@ in
     repo = "Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor";
     rev = "v3.0.0-alpha-24";
     sha256 = "sha256-F+rD8Uz9GAEWUfYxo8XTvpG/ds4raWe+8k5b0PlDzSk=";
+    # Status checks block the event loop ~100 ms every 10 s, seconds when the vacuum is unreachable.
+    patches = [ ./xiaomi-cloud-map-extractor-nonblocking.patch ];
   };
 }
