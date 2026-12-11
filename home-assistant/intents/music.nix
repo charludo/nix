@@ -21,6 +21,7 @@ let
   enqueue = mode: queued: sentences: {
     inherit sentences;
     lists.musik.wildcard = true;
+    continuations = queueFollowUps;
     script = {
       action = [
         {
@@ -79,6 +80,7 @@ let
 
   describe = rules: options: sentences: {
     inherit sentences;
+    continuations = describeFollowUps;
     script = {
       action = [
         {
@@ -95,6 +97,49 @@ let
       speech.text = "{{ action_response[${builtins.toJSON player}].sentence }}";
     };
   };
+
+  # "Und danach …" always queues at the end: "next" would put each one before the last.
+  queueFollowUps = [
+    {
+      sentences = [
+        "(als Nächstes|danach|dann) [noch] {musik}"
+        "(als Nächstes|danach|dann) (spiele|spiel) {musik}"
+        "(spiele|spiel) (als Nächstes|danach|dann) {musik}"
+      ];
+      command = "Füge {musik} zur Warteschlange hinzu";
+    }
+  ];
+
+  describeFollowUps = [
+    {
+      sentences = [
+        "was [ist|läuft] das"
+        "was ist das für ein (Lied|Song|Titel|Stück)"
+      ];
+      command = "Was ist das";
+    }
+    {
+      sentences = [
+        "von wem [ist das]"
+        "wer (spielt|singt|ist) [das|da]"
+      ];
+      command = "Von wem ist das";
+    }
+    {
+      sentences = [
+        "[was] genau"
+        "was (ist|läuft) das genau"
+      ];
+      command = "Was ist das genau";
+    }
+    {
+      sentences = [
+        "wer genau"
+        "wer (spielt|singt) [da|das] genau"
+      ];
+      command = "Wer spielt da genau";
+    }
+  ];
 in
 {
   hass.voice.intents = {
@@ -293,6 +338,7 @@ in
         "Musik von {musik}"
       ];
       lists.musik.wildcard = true;
+      continuations = queueFollowUps;
       script = {
         action = [
           {

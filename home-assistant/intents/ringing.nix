@@ -7,9 +7,15 @@ let
   # Snooze what rings (or rang) of `kind` for the duration said ("10
   # Minuten"), or until the time said ("um 7"); `verb`: "Okay, ich <verb>
   # dich …", `none`: the answer when nothing of that kind rang.
-  snooze = kind: verb: none: sentences: {
+  snooze = kind: verb: none: set: command: sentences: {
     inherit sentences;
     lists.remembrance_text.wildcard = true;
+    answers.${set} = [
+      {
+        sentences = [ "{remembrance_text:dauer}" ];
+        inherit command;
+      }
+    ];
     script = {
       action =
         r.read "duckling" [ "time" "duration" ] "{{ text }}"
@@ -35,10 +41,15 @@ let
           Okay, ich ${verb} dich {{ 'in ' ~ dauer(delay) if delay < 3600 else zeitpunkt(res.at) }} noch mal.
         {%- elif res.reason == 'in_the_past' -%}Dieser Zeitpunkt ist schon vorbei.
         {%- elif res.status == 'no_match' -%}${none}
+        {%- elif res.reason == 'no time' -%}Wie lange?
         ${r.notUnderstood}
         {%- else -%}Das hat nicht geklappt.
         {%- endif -%}
       '';
+      reprompt = {
+        type = set;
+        text = "{% if action_response.reason == 'no time' %}Wie lange?{% endif %}";
+      };
     };
   };
 in
@@ -115,12 +126,18 @@ in
     # Ring again, by kind (timers don't snooze): what is ringing, else what
     # rang last. When as said, read with Duckling ("10 Minuten", "in 10
     # Minuten", "morgen um 17 Uhr"); the answer says when it rings again.
-    WeckerSchlummern = snooze "alarm" "wecke" "Gerade hat kein Wecker geklingelt." [
-      "[noch] {remembrance_text:text} schlummern"
-      "Weck mich in {remembrance_text:text} noch mal"
-    ];
-    ErinnerungNochMal = snooze "reminder" "erinnere" "Gerade gab es keine Erinnerung." [
-      "Erinnere mich {remembrance_text:text} noch mal"
-    ];
+    WeckerSchlummern =
+      snooze "alarm" "wecke" "Gerade hat kein Wecker geklingelt." "wecker_schlummern"
+        "Weck mich in {dauer} noch mal"
+        [
+          "[noch] {remembrance_text:text} schlummern"
+          "Weck mich in {remembrance_text:text} noch mal"
+        ];
+    ErinnerungNochMal =
+      snooze "reminder" "erinnere" "Gerade gab es keine Erinnerung." "erinnerung_schlummern"
+        "Erinnere mich in {dauer} noch mal"
+        [
+          "Erinnere mich {remembrance_text:text} noch mal"
+        ];
   };
 }

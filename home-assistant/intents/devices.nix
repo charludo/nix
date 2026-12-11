@@ -61,6 +61,16 @@ in
         "[den | die | das ]{geraet} ein[schalten|machen]"
       ];
       lists.geraet.values = geraetSlotValues;
+      continuations = [
+        {
+          sentences = [ "[den |die |das ]{geraet}" ];
+          command = "Schalte {geraet} an";
+        }
+        {
+          sentences = [ "[das ]Licht" ];
+          command = "Licht an";
+        }
+      ];
       script = {
         action = [
           {
@@ -80,6 +90,16 @@ in
         "[den | die | das ]{geraet} aus[schalten]"
       ];
       lists.geraet.values = geraetSlotValues;
+      continuations = [
+        {
+          sentences = [ "[den |die |das ]{geraet}" ];
+          command = "Schalte {geraet} aus";
+        }
+        {
+          sentences = [ "[das ]Licht" ];
+          command = "Licht aus";
+        }
+      ];
       script = {
         action = [
           {

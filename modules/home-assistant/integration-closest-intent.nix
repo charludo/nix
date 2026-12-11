@@ -37,7 +37,10 @@ let
     language = voice.defaultLanguage;
     inherit answers;
   }) cfg.answerSets;
-  answerSets = intentSets // standaloneSets;
+  answerSets = lib.mapAttrs (
+    name: set:
+    set // lib.optionalAttrs (cfg.answerTimeouts ? ${name}) { timeout = cfg.answerTimeouts.${name}; }
+  ) (intentSets // standaloneSets);
   continuations = lib.filterAttrs (_: c: c != [ ]) (
     lib.mapAttrs (_: i: i.continuations) voice.intents
   );
@@ -63,10 +66,16 @@ in
       description = "Answer sets not owned by an intent, for questions automations ask (`closest_intent.expect`)";
     };
 
+    answerTimeouts = lib.mkOption {
+      type = lib.types.attrsOf lib.types.numbers.positive;
+      default = { };
+      description = "Seconds an expectation of the answer set waits for the answer, instead of `follow_up_timeout`";
+    };
+
     followUps = lib.mkOption {
       inherit (yamlFormat) type;
       default = { };
-      description = "Follow-up settings merged into closest_intent's config (`words`, `confirm_below`, `confirm`, `continuation`, `escape_score`, `follow_up_timeout`)";
+      description = "Follow-up settings merged into closest_intent's config (`words`, `confirm_below`, `confirm`, `continuation`, `escape_score`, `follow_up_timeout`, `answers`)";
     };
   };
 
@@ -94,6 +103,10 @@ in
       {
         assertion = lib.allUnique setNames;
         message = "closest_intent answer set names must be unique across intents and hass.closestIntent.answerSets";
+      }
+      {
+        assertion = lib.all (name: lib.elem name setNames) (lib.attrNames cfg.answerTimeouts);
+        message = "hass.closestIntent.answerTimeouts names an answer set that does not exist";
       }
     ]
     ++ lib.mapAttrsToList (name: i: {

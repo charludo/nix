@@ -39,6 +39,7 @@ in
               "chime_on_success"
               "quiet_on_no_match"
               "chime_on_error"
+              "chime_on_no_answer"
             ];
             description = "tts_relay reply rules (by ID) deciding what plays instead of the speech";
           };
@@ -59,7 +60,7 @@ in
       // lib.optionalAttrs (r.volume != null) { inherit (r) volume; }
     ) cfg;
 
-    # Named sounds for the reply rules (`intent_sounds`, `chime_on_success`, `chime_on_error`).
+    # Named sounds for the reply rules (`intent_sounds`, `chime_on_success`, `chime_on_error`, `chime_on_no_answer`).
     services.home-assistant.config.tts_relay.sounds = lib.mapAttrs (
       _: path: "/local/sounds/${baseNameOf path}"
     ) (lib.filterAttrs (_: v: v != null) config.hass.voice.sounds);

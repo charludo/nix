@@ -110,14 +110,15 @@ let
     ];
   };
 
-  # "Stelle einen Timer": asks how long (answer set `set`), then runs `command`.
-  askDuration = sentences: set: command: {
+  # "Stelle einen Timer": asks `question` (answer set `set`), then runs `command`
+  # with the duration said.
+  askDuration = question: sentences: set: command: {
     inherit sentences lists;
     script = {
-      speech.text = "Für wie lange?";
+      speech.text = question;
       reprompt = {
         type = set;
-        text = "Für wie lange?";
+        text = question;
       };
     };
     answers.${set} = [
@@ -134,7 +135,7 @@ let
 in
 {
   hass.voice.intents = {
-    TimerOhneDauer = askDuration [
+    TimerOhneDauer = askDuration "Für wie lange?" [
       "(Stelle|Setze|Mach) [einen] Timer"
       "Timer starten"
     ] "timer_dauer" "Timer auf {text}";
@@ -158,6 +159,16 @@ in
         "{remembrance_text:text} Timer"
         "{remembrance_text:text} ab jetzt"
       ];
+      continuations = [
+        {
+          sentences = [
+            "{remembrance_text:dauer}"
+            "noch einen {remembrance_text:dauer}"
+            "noch einen Timer {remembrance_text:dauer}"
+          ];
+          command = "Timer auf {dauer}";
+        }
+      ];
       inherit lists;
       script = {
         action =
@@ -173,12 +184,22 @@ in
           {%- set t = res['items'][0] if res['items'] else none -%}
           {%- if res.status == 'ok' -%}
             {{ timer_name(t) }}{{ ' auf ' ~ dauer(t.duration) if t.label else "" }} - ab jetzt.
-          {%- elif res.reason == 'no duration' -%}Ich habe nicht verstanden, wie lange der Timer laufen soll.
+          {%- elif res.reason == 'no duration' -%}Für wie lange?
           ${r.notUnderstood}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
+        reprompt = {
+          type = "timer_stellen_dauer";
+          text = "{% if action_response.reason == 'no duration' %}Für wie lange?{% endif %}";
+        };
       };
+      answers.timer_stellen_dauer = [
+        {
+          sentences = [ "{remembrance_text:dauer}" ];
+          command = "Timer auf {dauer}";
+        }
+      ];
     };
 
     TimerVerlaengern =
@@ -187,6 +208,19 @@ in
     TimerVerkuerzen =
       adjust "verkürzen|reduzieren" "Verkürze|Reduziere" "{{ -seconds }}" "verkürzt"
         "timer_verkuerzen";
+
+    TimerVerlaengernOhneMenge = askDuration "Um wie viel?" [
+      "(Verlängere|Verlänger) den Timer"
+      "(Verlängere|Verlänger) den {timer_label:label} Timer"
+      "Timer verlängern"
+      "{timer_label:label} Timer verlängern"
+    ] "timer_verlaengern_menge" "Verlängere den {label?} Timer um {text}";
+    TimerVerkuerzenOhneMenge = askDuration "Um wie viel?" [
+      "(Verkürze|Verkürz) den Timer"
+      "(Verkürze|Verkürz) den {timer_label:label} Timer"
+      "Timer verkürzen"
+      "{timer_label:label} Timer verkürzen"
+    ] "timer_verkuerzen_menge" "Verkürze den {label?} Timer um {text}";
 
     TimerLoeschen = onTimer [
       "{timer_label:label} Timer (löschen|abbrechen|beenden)"
