@@ -410,6 +410,117 @@ let
       }
     '';
 
+  # "Und morgen?", "Und wie windig?", "Und wird es dann regnen?": a time
+  # continues the aspect asked about, an aspect keeps the time asked about
+  # (and the tense). After the current-weather intents (`current`) there is
+  # no time to keep. Only whole phrases switch the aspect: a bare "Regen"
+  # was a better fuzzy match for "morgen" than the time itself.
+  aspectCommand =
+    past: aspect: art: when:
+    lib.trim
+      rec {
+        now = when == "";
+        verb =
+          if past then
+            "war"
+          else if now then
+            "ist"
+          else
+            "wird";
+        wetter = "Wie ${verb} das Wetter ${when}";
+        temperatur = if past || now then "Wie ${art} ${verb} es ${when}" else "Wie warm wird es ${when}";
+        regen =
+          if past then
+            "Hat es ${when} geregnet"
+          else if now then
+            "Regnet es"
+          else
+            "Wird es ${when} regnen";
+        wind = "Wie windig ${verb} es ${when}";
+      }
+      .${aspect};
+
+  switchTo =
+    past: aspect:
+    {
+      wetter = [
+        {
+          sentences = [
+            "[das] Wetter [da|dann]"
+            "wie (wird|ist|war) das Wetter [da|dann]"
+          ];
+        }
+      ];
+      temperatur = [
+        {
+          sentences = [
+            "wie {temperatur_art} [wird|ist|war] [es]"
+            "wie {temperatur_art} (wird|ist|war) es (da|dann)"
+          ];
+          art = "{temperatur_art}";
+        }
+        { sentences = [ "die Temperatur" ]; }
+      ];
+      regen = [
+        {
+          sentences =
+            (
+              if past then
+                [ "hat es [da|dann|auch] geregnet" ]
+              else
+                [
+                  "(wird|gibt) es [da|dann|auch] (regnen|Regen)"
+                  "(wird|gibt) es [dann|auch] noch (regnen|Regen)"
+                ]
+            )
+            ++ [
+              "regnet es [da|dann|auch|noch]"
+              "der Regen"
+            ];
+        }
+      ];
+      wind = [
+        {
+          sentences = [
+            "wie windig [wird|ist|war] [es]"
+            "wie windig (wird|ist|war) es (da|dann)"
+            "der Wind"
+          ];
+        }
+      ];
+    }
+    .${aspect};
+
+  weatherFollowUps =
+    {
+      aspect,
+      past,
+      current ? false,
+    }:
+    [
+      {
+        sentences = [ "{wann:zeit}" ];
+        command = aspectCommand past aspect "{temperatur_art?}" "{zeit}";
+      }
+    ]
+    ++
+      lib.concatMap
+        (
+          other:
+          map (s: {
+            inherit (s) sentences;
+            command = aspectCommand past other (s.art or "warm") (if current then "" else "{wann?}");
+          }) (switchTo past other)
+        )
+        (
+          lib.remove aspect [
+            "wetter"
+            "temperatur"
+            "regen"
+            "wind"
+          ]
+        );
+
   weatherIntent =
     {
       aspect,
@@ -420,6 +531,7 @@ let
     {
       inherit sentences;
       lists = wannSlot // lists;
+      continuations = weatherFollowUps { inherit aspect past; };
       script = {
         action = weatherAction past;
         speech.text = ''
@@ -530,6 +642,11 @@ in
       sentences = [
         "Wie (ist das Wetter|warm ist es|kalt ist es) [heute|draußen|gerade|jetzt|aktuell]"
       ];
+      continuations = weatherFollowUps {
+        aspect = "wetter";
+        past = false;
+        current = true;
+      };
       script.speech.text = currentSpeech "wetter";
     };
 
@@ -544,6 +661,11 @@ in
         "(Sieben|7) Tage[s] Prognose"
         "[Wetter]prognose [für die nächsten [sieben|7] Tage]"
       ];
+      continuations = weatherFollowUps {
+        aspect = "wetter";
+        past = false;
+        current = true;
+      };
       script.speech.text = ''
         {% for d in state_attr('${daily}', 'forecast')[1:8] -%}
           ${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.
@@ -555,6 +677,11 @@ in
       sentences = [
         "Wie windig ist es [heute|draußen|gerade|jetzt|aktuell]"
       ];
+      continuations = weatherFollowUps {
+        aspect = "wind";
+        past = false;
+        current = true;
+      };
       script.speech.text = currentSpeech "wind";
     };
 
@@ -562,6 +689,11 @@ in
       sentences = [
         "Regnet es [gerade|jetzt|draußen|noch]"
       ];
+      continuations = weatherFollowUps {
+        aspect = "regen";
+        past = false;
+        current = true;
+      };
       script.speech.text = currentSpeech "regen";
     };
 

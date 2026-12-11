@@ -43,12 +43,25 @@ in
             {%- set i = res['items'][0] -%}
             Okay, Erinnerung {{ zeitpunkt(i.start) }}: {{ i.label }}.
           {%- elif res.reason == 'no summary' -%}Woran soll ich dich erinnern?
+          {%- elif res.reason == 'no time' -%}Wann?
           ${r.notUnderstood}
           ${r.failed}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
+        reprompt = {
+          type = "erinnerung_was_wann";
+          text = "{{ {'no summary': 'Woran soll ich dich erinnern?', 'no time': 'Wann?'}[action_response.reason] | default('') }}";
+        };
       };
+      # What is missing, said after what is there: "Erinnere mich morgen um 10
+      # Uhr" + "Zahnarzt", or "Erinnere mich an Zahnarzt" + "morgen um 10 Uhr".
+      answers.erinnerung_was_wann = [
+        {
+          sentences = [ "{remembrance_text:antwort}" ];
+          command = "Erinnere mich {text} {antwort}";
+        }
+      ];
     };
 
     # "Was steht an" (today), "Was steht <wann> an": "morgen", "Dienstag",
@@ -59,6 +72,12 @@ in
         "Was steht {remembrance_text:text} an"
       ];
       inherit lists;
+      continuations = [
+        {
+          sentences = [ "{remembrance_text:zeit}" ];
+          command = "Was steht {zeit} an";
+        }
+      ];
       script = {
         action =
           r.readSpan "{{ text | default('heute') }}"
@@ -130,14 +149,21 @@ in
           {%- if res.status == 'ok' -%}
             {%- set i = res['items'][0] -%}
             Erinnerung {{ zeitpunkt(i.start) }} an {{ i.label }} gelöscht.
-          {%- elif res.status == 'ambiguous' -%}{{ erinnerung_choices(res.candidates) }}
+          {%- elif res.status == 'ambiguous' -%}{{ erinnerung_choices(res.candidates) }} Welche meinst du?
           {%- elif res.status == 'no_match' -%}Diese Erinnerung gibt es nicht.
           ${r.notUnderstood}
           ${r.failed}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
+        reprompt = r.askWhich "erinnerung_loeschen" "Welche Erinnerung meinst du?";
       };
+      answers.erinnerung_loeschen = [
+        {
+          sentences = [ "{remembrance_text:was}" ];
+          command = "Lösche die Erinnerung an {was}";
+        }
+      ];
     };
   };
 }

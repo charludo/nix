@@ -71,6 +71,17 @@ let
   # them were cut off.
   perAlias = c: patterns: lib.concatMap (alias: map (p: p alias) patterns) c.aliases;
 
+  continuations = [
+    {
+      sentences = [ "{muell_wann:zeit}" ];
+      command = "Ist {zeit} Müll";
+    }
+  ]
+  ++ map (c: {
+    sentences = perAlias c [ (a: "[der |die |das ]${a}") ];
+    command = "Wann ist ${lib.head c.aliases}";
+  }) collections;
+
   # "Ist [am 3. Januar|morgen|heute] Müll": what was said is read by Duckling,
   # the collections' calendars say what is collected then.
   lists.muell_wann.wildcard = true;
@@ -179,6 +190,7 @@ let
           (a: "Wann wird [der |die |das ]${a} abgeholt")
           (a: "Wann ist [der |die |das ]${a}")
         ];
+        inherit continuations;
         script.speech.text = prelude + ''
           {% set x = ${mine} %}
           {% if x is defined %}{{ cap(status(x)) }}.{% else %}${outdated}{% endif %}
@@ -192,6 +204,7 @@ let
           (a: "Muss [der |die |das ]${a} {muell_wann:text} raus")
           (a: "Wird {muell_wann:text} [der |die |das ]${a} abgeholt")
         ];
+        inherit continuations;
         inherit lists;
         script = {
           action = readDays;
@@ -235,6 +248,7 @@ in
             "Wann (kommt|ist) [die ]Müllabfuhr"
             "Wann ist [der nächste ]Müll[tag]"
           ];
+          inherit continuations;
           script.speech.text = prelude + ''
             {% if e %}{{ cap(statuses(e)) }}.{% else %}${outdated}{% endif %}
           '';
@@ -247,6 +261,7 @@ in
             "Muss {muell_wann:text} [der ]Müll raus"
             "Wird {muell_wann:text} [der ]Müll abgeholt"
           ];
+          inherit continuations;
           inherit lists;
           script = {
             action = readDays;
