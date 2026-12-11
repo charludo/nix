@@ -32,6 +32,35 @@ in
     "HassTimerStatus"
   ];
 
+  # The mic only reopens after a question; "und …" continues after the wake
+  # word ("Computer, und morgen?"). See voice-pipeline/TALKBACK-SETUP.md.
+  hass.closestIntent.followUps = {
+    words.de = {
+      "yes" = [
+        "ja"
+        "ja bitte"
+        "genau"
+        "richtig"
+        "gerne"
+      ];
+      "no" = [
+        "nein"
+        "nee"
+        "falsch"
+      ];
+      cancel = [
+        "abbrechen"
+        "vergiss es"
+        "egal"
+        "stopp"
+      ];
+    };
+    # First guess; tune from the closest_intent_follow_up events.
+    confirm_below = 80;
+    confirm.phrase.de = "Meintest du: {sentence}?";
+    continuation.lead_words.de = [ "und" ];
+  };
+
   hass.voice.sounds = {
     acknowledge = ./assets/sounds/acknowledge-synth.mp3;
     timer = ./assets/sounds/timer-chimes.mp3;

@@ -934,16 +934,16 @@
     "hass-closest-intent": {
       "flake": false,
       "locked": {
-        "lastModified": 1796924809,
-        "narHash": "sha256-acxztxc+c+KnfqXwxApa03Xf6FC9ahS5/EDJnw6rDbY=",
-        "ref": "fix/self-check-once",
-        "rev": "8da6d9548ec5eb752464c1ee2edaf9a7a498e161",
-        "revCount": 105,
+        "lastModified": 1797007272,
+        "narHash": "sha256-9wgZ0dClYJWZgd9dud37Ahy3yLd2wZIBPKZK1YGRnwo=",
+        "ref": "feat/follow-up-turns",
+        "rev": "f84d76d52c70dc281266e417069c71cefe82e49f",
+        "revCount": 133,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-closest-intent"
       },
       "original": {
-        "ref": "fix/self-check-once",
+        "ref": "feat/follow-up-turns",
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-closest-intent"
       }
@@ -1033,16 +1033,16 @@
     "hass-tts-relay": {
       "flake": false,
       "locked": {
-        "lastModified": 1796895851,
-        "narHash": "sha256-rSDWBWy4Q/uQYhJibWDf9HBHw904un71uBQP3CY6rvc=",
-        "ref": "fix/sonos-websocket-lock",
-        "rev": "bd5639c0379bf68bdad55f0aaa830873a7144a25",
-        "revCount": 25,
+        "lastModified": 1796939520,
+        "narHash": "sha256-SFnc1TtaqYgEO8qi1H7FDTRN+xLMHalCYgMD9flbgZY=",
+        "ref": "feat/hold-duck-for-answers",
+        "rev": "2894ae62dd652d80da587fe930e40e7ee32bd944",
+        "revCount": 26,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-tts-relay"
       },
       "original": {
-        "ref": "fix/sonos-websocket-lock",
+        "ref": "feat/hold-duck-for-answers",
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-tts-relay"
       }
