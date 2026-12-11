@@ -96,14 +96,19 @@ in
               e.media_player.office
             ];
           }
+          {
+            stop = "";
+            response_variable = "res";
+          }
         ];
-        # tts_relay's intent_sounds rule: "silent" drops the reply.
+        # tts_relay's intent_sounds rule: "silent" drops the reply; a dismissed
+        # timer gets the acknowledge chime.
         card = {
           type = "tts_relay";
-          title = "silent";
+          title = "{{ 'acknowledge' if action_response['items'] | default([]) | selectattr('kind', 'eq', 'timer') | list else 'silent' }}";
           content = "";
         };
-        speech.text = "";
+        speech.text = "OK.";
       };
     };
 

@@ -23,8 +23,7 @@ rec {
   #   tage(days)      "werktags", "jeden Tag", "am Wochenende",
   #                   "montags und mittwochs" (weekdays as `mon`…`sun`)
   #   timer_choices(items)  "Du hast 2 Timer: einen 5 Minuten Timer und
-  #                   einen Nudel-Timer." (a satellite can't take a follow-up
-  #                   answer, so ambiguity lists instead of asking)
+  #                   einen Nudel-Timer."
   #   uhrzeit(dt)     "7 Uhr", "13:30 Uhr"
   #   zeitpunkt(iso)  "heute um 13 Uhr", "morgen um 7:30 Uhr",
   #                   "am Samstag um 9 Uhr", "am 3.11. um 9 Uhr"
@@ -201,6 +200,13 @@ rec {
     wecker_tag3.values = dayValues;
   };
   repeatDays = "{{ ((wecker_tag1 | default([])) + (wecker_tag2 | default([])) + (wecker_tag3 | default([]))) | unique | list }}";
+
+  # An intent_script `reprompt` asking for the answer set `set` (closest_intent)
+  # when the action found several matching items.
+  askWhich = set: text: {
+    type = set;
+    text = "{% if action_response.status == 'ambiguous' %}${text}{% endif %}";
+  };
 
   # Answers to a failed calendar write, as Jinja `elif` branches on `res`.
   failed = ''

@@ -193,8 +193,8 @@ let
         {
           wetter = ''
             {{ W }} waren es ${num "means.t[0]"} Grad
-            {%- if means.h %} bei ${pct "means.h[0]"} Prozent Luftfeuchtigkeit{% endif -%}
-            {%- if means.c %}, ${pct "means.c[0]"} Prozent Bewölkung{% endif -%}
+            {%- if means.h %} bei ${pct "means.h[0]"}% Luftfeuchtigkeit{% endif -%}
+            {%- if means.c %}, ${pct "means.c[0]"}% Bewölkung{% endif -%}
             {%- if means.v %} und Wind mit ${pct "means.v[0]"} Kilometern pro Stunde{% endif %}.
             {%- if regen > 0 %} In der Stunde fielen ${num "regen"} Millimeter Regen.{% endif -%}
           '';
@@ -215,7 +215,7 @@ let
         {
           wetter = ''
             {{ W }} lag die Temperatur zwischen ${num "ex.lo"} und ${num "ex.hi"} Grad
-            {%- if means.c %}, bei durchschnittlich ${pct "means.c | sum / means.c | count"} Prozent Bewölkung{% endif %}.
+            {%- if means.c %}, bei durchschnittlich ${pct "means.c | sum / means.c | count"}% Bewölkung{% endif %}.
             {%- if R %} {% if regen > 0 %}Es fielen ${num "regen"} Millimeter Regen{% else %}Es hat nicht geregnet{% endif %}
             {%- if boeen %}, Böen erreichten ${pct "boeen | max"} Kilometer pro Stunde{% endif %}.{% endif -%}
           '';
@@ -274,12 +274,12 @@ let
       {%- set m = fc.m -%}
       ${
         let
-          stunde = "{{ zeit }} wird es ${cond "m.condition"} bei ${num "m.temperature"} Grad, Niederschlag ${num "m.precipitation | default(0)"} Millimeter mit ${pct "m.precipitation_probability | default(0)"} Prozent Wahrscheinlichkeit.";
+          stunde = "{{ zeit }} wird es ${cond "m.condition"} bei ${num "m.temperature"} Grad, Niederschlag ${num "m.precipitation | default(0)"} Millimeter mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
         in
         {
           wetter = stunde;
           temperatur = stunde;
-          regen = "{{ zeit }}: ${num "m.precipitation | default(0)"} Millimeter Regen mit ${pct "m.precipitation_probability | default(0)"} Prozent Wahrscheinlichkeit.";
+          regen = "{{ zeit }}: ${num "m.precipitation | default(0)"} Millimeter Regen mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
           wind = "{{ zeit }} weht der Wind mit etwa ${num "m.wind_speed | default(0)"} Kilometern pro Stunde.";
         }
         .${aspect}
@@ -300,7 +300,7 @@ let
           wetter = "{{ W }} wird es ${cond "meist.c"} mit ${num "temps | max"} Grad und einer Tiefsttemperatur von ${num "temps | min"} Grad. Niederschlag: ${num "p"} Millimeter.";
           temperatur = "{{ W }} werden es bis zu ${num "temps | max"} Grad bei einer Tiefsttemperatur von ${num "temps | min"} Grad.";
           regen = ''
-            {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"} Prozent erwartet.
+            {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
             {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
           '';
           wind = "{{ W }} weht der Wind mit etwa ${num "(winde | sum / winde | count) if winde else 0"} Kilometern pro Stunde.";
@@ -326,7 +326,7 @@ let
           regen = ''
             {%- set p = f.precipitation | default(0) | float(0) -%}
             {%- set prob = f.precipitation_probability | default(0) | float(0) -%}
-            {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"} Prozent erwartet.
+            {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
             {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
           '';
           wind = "{{ W }} weht der Wind mit etwa ${num "f.wind_speed | default(0)"} Kilometern pro Stunde.";
@@ -350,7 +350,7 @@ let
             {%- set nass = fc.ds | selectattr('precipitation', 'gt', 0) | list -%}
             {%- if nass -%}
               {% for d in nass -%}
-                ${weekday "d.datetime"}: ${num "d.precipitation"} Millimeter, ${pct "d.precipitation_probability | default(0)"} Prozent.
+                ${weekday "d.datetime"}: ${num "d.precipitation"} Millimeter, ${pct "d.precipitation_probability | default(0)"}%.
               {% endfor %}
             {%- else -%}{{ W }} ist kein Regen gemeldet.{%- endif -%}
           '';

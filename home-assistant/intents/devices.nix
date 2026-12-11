@@ -144,7 +144,7 @@ in
             data.brightness_pct = "{{ helligkeit | int }}";
           }
         ];
-        speech.text = "{{ state_attr(licht, 'friendly_name') or 'Licht' }} auf {{ helligkeit }} Prozent.";
+        speech.text = "{{ state_attr(licht, 'friendly_name') or 'Licht' }} auf {{ helligkeit }}%.";
       };
     };
 

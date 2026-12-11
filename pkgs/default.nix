@@ -33,10 +33,12 @@ basePackages
           src = inputs.haos-labelprinter;
         };
         # nixpkgs has 0.2.1; remembrance's alarm sentences ("Wecker werktags um 7") need >= 0.3.0.
-        closest_intent = pkgs.home-assistant-custom-components.closest_intent.overrideAttrs {
+        closest_intent = pkgs.home-assistant-custom-components.closest_intent.overridePythonAttrs (old: {
           version = "0.4.0-unstable-2026-12-10";
           src = inputs.hass-closest-intent;
-        };
+          # The follow-up config (0.5.0) is validated with voluptuous in its tests too.
+          nativeCheckInputs = old.nativeCheckInputs ++ [ pkgs.python3Packages.voluptuous ];
+        });
       };
     }
     // inputs.hass-custom-integrations.packages.${pkgs.stdenv.hostPlatform.system};

@@ -16,7 +16,7 @@ let
         "Welche [Temperatur|Luftfeuchtigkeit] (haben wir|ist) im ${areaName}"
       ];
       script.speech.text = ''
-        Im ${areaName} sind es {{ (states('${area.temperatureEntity}') | float | round(1) | string).replace('.', ',') }} Grad bei {{ states('${area.humidityEntity}') | float | round(0) | int }} Prozent Luftfeuchtigkeit.
+        Im ${areaName} sind es {{ (states('${area.temperatureEntity}') | float | round(1) | string).replace('.', ',') }} Grad bei {{ states('${area.humidityEntity}') | float | round(0) | int }}% Luftfeuchtigkeit.
       '';
     };
   };

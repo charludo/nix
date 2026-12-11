@@ -33,6 +33,9 @@ let
       ];
     }
   ];
+  # The answer to "Welchen Timer meinst du?": "den Nudel-Timer", "den 5 Minuten".
+  whichTimer = [ "[den|die|das] {timer_label:label} [Timer]" ];
+
   timer = {
     label = "{{ timer_label }}";
     duration = "{{ timer_duration }}";
@@ -52,7 +55,7 @@ let
     {%- set res = action_response -%}
     {%- set t = res['items'][0] if res['items'] else none -%}
     {%- if res.status == 'ok' -%}${ok}
-    {%- elif res.status == 'ambiguous' -%}{{ timer_choices(res.candidates) }}
+    {%- elif res.status == 'ambiguous' -%}{{ timer_choices(res.candidates) }} Welchen meinst du?
     {%- elif res.status == 'no_match' -%}Diesen Timer gibt es nicht.
     {%- elif res.reason == 'no duration' -%}Ich habe nicht verstanden, um wie viel.
     ${r.notUnderstood}
@@ -62,8 +65,9 @@ let
 
   # "[<name>] Timer um <duration> <verb>", "<Imperative> den [<name>] Timer
   # um <duration>"; any duration Duckling reads, `delta` the signed change.
-  # The timer keeps its name: "the 20 minute timer" stays that.
-  adjust = verbs: imperatives: delta: participle: {
+  # The timer keeps its name: "the 20 minute timer" stays that. Several timers:
+  # asks which one (answer set `set`).
+  adjust = verbs: imperatives: delta: participle: set: {
     sentences = [
       "{timer_label:label} Timer um {remembrance_text:text} (${verbs})"
       "Timer um {remembrance_text:text} (${verbs})"
@@ -79,20 +83,58 @@ let
           change = "{{ seconds }}";
         };
       speech.text = speak "{{ timer_name(t) }} um {{ dauer(res.change) }} ${participle}, noch {{ dauer(t.remaining) }}.";
+      reprompt = r.askWhich set "Welchen Timer meinst du?";
     };
+    answers.${set} = [
+      {
+        sentences = whichTimer;
+        command = "${lib.head (lib.splitString "|" imperatives)} den {label} Timer um {text}";
+      }
+    ];
   };
 
-  # Without a name, the only timer (several: lists them).
-  onTimer = sentences: service: ok: {
+  # Without a name, the only timer (several: asks which one, answer set `set`,
+  # running `command` with the `{label}` said).
+  onTimer = sentences: service: ok: set: command: {
     inherit sentences lists;
     script = {
       action = readTimerName ++ callService service timer { };
       speech.text = speak ok;
+      reprompt = r.askWhich set "Welchen Timer meinst du?";
     };
+    answers.${set} = [
+      {
+        sentences = whichTimer;
+        inherit command;
+      }
+    ];
+  };
+
+  # "Stelle einen Timer": asks how long (answer set `set`), then runs `command`.
+  askDuration = sentences: set: command: {
+    inherit sentences lists;
+    script = {
+      speech.text = "Für wie lange?";
+      reprompt = {
+        type = set;
+        text = "Für wie lange?";
+      };
+    };
+    answers.${set} = [
+      {
+        sentences = [ "[für|auf] {remembrance_text:text}" ];
+        inherit command;
+      }
+    ];
   };
 in
 {
   hass.voice.intents = {
+    TimerOhneDauer = askDuration [
+      "(Stelle|Setze|Mach) [einen] Timer"
+      "Timer starten"
+    ] "timer_dauer" "Timer auf {text}";
+
     # "10 Minuten Timer[, ab jetzt]", "10 Minuten, ab jetzt", "Stelle einen
     # Timer auf 10 Minuten", "[Nudel] Timer (auf|für) 10 Minuten [starten]":
     # any duration Duckling reads ("anderthalb Stunden", "3,5 Minuten").
@@ -135,13 +177,17 @@ in
       };
     };
 
-    TimerVerlaengern = adjust "verlängern" "Verlängere" "{{ seconds }}" "verlängert";
-    TimerVerkuerzen = adjust "verkürzen|reduzieren" "Verkürze|Reduziere" "{{ -seconds }}" "verkürzt";
+    TimerVerlaengern =
+      adjust "verlängern" "Verlängere" "{{ seconds }}" "verlängert"
+        "timer_verlaengern";
+    TimerVerkuerzen =
+      adjust "verkürzen|reduzieren" "Verkürze|Reduziere" "{{ -seconds }}" "verkürzt"
+        "timer_verkuerzen";
 
     TimerLoeschen = onTimer [
       "{timer_label:label} Timer (löschen|abbrechen|beenden)"
       "Timer (löschen|abbrechen|beenden)"
-    ] "timer_cancel" "{{ timer_name(t) }} gelöscht.";
+    ] "timer_cancel" "{{ timer_name(t) }} gelöscht." "timer_loeschen" "{label} Timer löschen";
 
     TimerAlleLoeschen = {
       sentences = [ "Alle Timer (löschen|abbrechen|beenden)" ];
