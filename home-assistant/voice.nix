@@ -13,7 +13,7 @@ in
   services.home-assistant.config.logger.logs."homeassistant.components.conversation" = "debug";
 
   hass.voice.defaultLanguage = "de";
-  hass.voice.ttsEntity = "tts.pocket_tts";
+  hass.voice.ttsVolume = 0.35;
   hass.voice.extraConfig.de.skip_words = [ ];
   hass.voice.disableBuiltinIntents = [
     "HassGetWeather"
@@ -36,14 +36,14 @@ in
   # word ("Computer, und morgen?"). See voice-pipeline/TALKBACK-SETUP.md.
   hass.closestIntent.followUps = {
     words.de = {
-      "yes" = [
+      yes = [
         "ja"
         "ja bitte"
         "genau"
         "richtig"
         "gerne"
       ];
-      "no" = [
+      no = [
         "nein"
         "nee"
         "falsch"
@@ -53,6 +53,7 @@ in
         "vergiss es"
         "egal"
         "stopp"
+        "aus"
       ];
     };
     # First guess; tune from the closest_intent_follow_up events.
@@ -74,7 +75,6 @@ in
       name = "Wohnzimmer";
       satellites = [ "satellite-wohnzimmer" ];
       target = e.media_player.living_room;
-      volume = 0.35;
     }
   ];
 }

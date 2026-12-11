@@ -1,0 +1,68 @@
+diff --git a/linux_voice_assistant/__main__.py b/linux_voice_assistant/__main__.py
+index 82d65a1..d3c99f8 100644
+--- a/linux_voice_assistant/__main__.py
++++ b/linux_voice_assistant/__main__.py
+@@ -71,6 +71,12 @@ async def main() -> None:
+         "--music-output-device",
+         help="mpv name for the music/media output device (defaults to --audio-output-device)",
+     )
++    parser.add_argument(
++        "--audio-buffer",
++        type=float,
++        default=0.8,
++        help="Seconds of audio mpv keeps ahead of the output (default: 0.8); every sound plays this much later",
++    )
+     parser.add_argument(
+         "--list-output-devices",
+         action="store_true",
+@@ -443,8 +449,10 @@ async def main() -> None:
+         wake_words=wake_models,
+         active_wake_words=active_wake_words,
+         stop_word=stop_model,
+-        music_player=MpvMediaPlayer(device=args.music_output_device or args.audio_output_device),
+-        tts_player=MpvMediaPlayer(device=args.audio_output_device),
++        music_player=MpvMediaPlayer(
++            device=args.music_output_device or args.audio_output_device, audio_buffer=args.audio_buffer
++        ),
++        tts_player=MpvMediaPlayer(device=args.audio_output_device, audio_buffer=args.audio_buffer),
+         wakeup_sound=args.wakeup_sound,
+         start_listening_sound=args.start_listening_sound,
+         timer_finished_sound=args.timer_finished_sound,
+diff --git a/linux_voice_assistant/mpv_player.py b/linux_voice_assistant/mpv_player.py
+index 6e65766..73ef8da 100644
+--- a/linux_voice_assistant/mpv_player.py
++++ b/linux_voice_assistant/mpv_player.py
+@@ -14,9 +14,9 @@ class MpvMediaPlayer:
+     delegates all playback logic to LibMpvPlayer.
+     """
+ 
+-    def __init__(self, device: str | None = None) -> None:
++    def __init__(self, device: str | None = None, audio_buffer: float = 0.8) -> None:
+         self._log = logging.getLogger(self.__class__.__name__)
+-        self._player = LibMpvPlayer(device=device)
++        self._player = LibMpvPlayer(device=device, audio_buffer=audio_buffer)
+         self._done_callback: Optional[Callable[[], None]] = None
+         self._playlist: List[str] = []
+ 
+diff --git a/linux_voice_assistant/player/libmpv.py b/linux_voice_assistant/player/libmpv.py
+index 343f85e..53ba54d 100644
+--- a/linux_voice_assistant/player/libmpv.py
++++ b/linux_voice_assistant/player/libmpv.py
+@@ -19,7 +19,7 @@ class LibMpvPlayer(AudioPlayer):
+     - volume handling with ducking support
+     """
+ 
+-    def __init__(self, device: Optional[str] = None) -> None:
++    def __init__(self, device: Optional[str] = None, audio_buffer: float = 0.8) -> None:
+         self._log = logging.getLogger(self.__class__.__name__)
+         self._state: PlayerState = PlayerState.IDLE
+         self._state_lock = threading.Lock()
+@@ -48,7 +48,7 @@ class LibMpvPlayer(AudioPlayer):
+         # short files (<1 s) appear to start mid-way through.
+         # 0.8 s gives the output pipeline enough headroom without adding any
+         # noticeable latency for a user-facing notification sound.
+-        self._mpv["audio-buffer"] = 0.8
++        self._mpv["audio-buffer"] = audio_buffer
+ 
+         # Keep the PulseAudio/PipeWire stream open between files by outputting
+         # silence when idle.  This eliminates the per-play sink re-initialisation

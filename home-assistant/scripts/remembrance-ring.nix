@@ -6,7 +6,7 @@
 }:
 let
   e = config.hass.entities;
-  inherit (config.hass.voice) sounds ttsEntity;
+  inherit (config.hass.voice) sounds ttsVolume;
 
   known = builtins.toJSON (lib.mapAttrsToList (_: action: action.name) config.hass.scheduledActions);
 
@@ -36,7 +36,7 @@ let
   announceVolumes = lib.listToAttrs (
     map (r: lib.nameValuePair r.target r.volume) (lib.filter (r: r.volume != null) config.hass.ttsRelay)
   );
-  announceVolume = "{{ ((${builtins.toJSON announceVolumes}.get(target) or 0.3) * 100) | round | int }}";
+  announceVolume = "{{ ((${builtins.toJSON announceVolumes}.get(target) or ${toString ttsVolume}) * 100) | round | int }}";
   # "Sanft": louder with time (seconds since the first round), whatever the
   # rounds' rhythm: chime +5 and music +0.03 every 10 s.
   elapsed = "((round | int(1)) - 1) * ${toString config.hass.remembrance.settings.ring.alarm.interval}";
@@ -166,9 +166,8 @@ let
     // lib.optionalAttrs (extra != { }) { inherit extra; };
   };
 
-  # Reminders: chime, the text; 5 s after the text has been said
-  # (estimated: Pocket TTS says ~18 characters a second) the same again,
-  # then when it comes next. Stops early once all of them were dismissed
+  # Reminders: chime, the text; 5 s after the text has been said the same
+  # again, then when it comes next. Stops early once all of them were dismissed
   # in between (a reminder that timed out does not count).
   reminderTwice =
     let
@@ -183,13 +182,11 @@ let
           # A breather between the chime and the text.
           { delay.milliseconds = lib.ha.soundDurationMs pkgs sound.reminder + 1000; }
           {
-            action = "media_player.play_media";
-            target.entity_id = "{{ target }}";
+            action = "tts_relay.speak";
             data = {
-              announce = true;
-              media_content_id = "media-source://tts/${ttsEntity}?message={{ (text ~ (' ' ~ again if repeat.last and again else '')) | urlencode }}";
-              media_content_type = "music";
-              extra = volume;
+              entity_id = "{{ target }}";
+              message = "{{ text ~ (' ' ~ again if repeat.last and again else '') }}";
+              volume = ttsVolume;
             };
           }
           {
@@ -203,7 +200,7 @@ let
               {
                 variables = {
                   ids = "{{ spoken | map(attribute='id') | list }}";
-                  reading_ends = "{{ now().timestamp() + 1.5 + (text | length) / 18 + 5 }}";
+                  window_ends = "{{ now().timestamp() + 5 }}";
                 };
               }
               {
@@ -226,7 +223,7 @@ let
                         event_data.reason = "dismissed";
                       }
                     ];
-                    timeout = "{{ [reading_ends - now().timestamp(), 0.1] | max }}";
+                    timeout = "{{ [window_ends - now().timestamp(), 0.1] | max }}";
                     continue_on_timeout = true;
                   }
                   {

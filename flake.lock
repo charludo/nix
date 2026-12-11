@@ -1033,16 +1033,16 @@
     "hass-tts-relay": {
       "flake": false,
       "locked": {
-        "lastModified": 1796939520,
-        "narHash": "sha256-SFnc1TtaqYgEO8qi1H7FDTRN+xLMHalCYgMD9flbgZY=",
-        "ref": "feat/hold-duck-for-answers",
-        "rev": "2894ae62dd652d80da587fe930e40e7ee32bd944",
-        "revCount": 26,
+        "lastModified": 1796991515,
+        "narHash": "sha256-Sxt0IkWGqQ5y496XaBbphoFq0qqxI9BeOZcG8CM4zXg=",
+        "ref": "feat/speak",
+        "rev": "f1e8fcbdd7e2a78d61660c6410a77a779de2b08b",
+        "revCount": 27,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-tts-relay"
       },
       "original": {
-        "ref": "feat/hold-duck-for-answers",
+        "ref": "feat/speak",
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-tts-relay"
       }

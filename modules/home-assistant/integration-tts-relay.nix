@@ -28,8 +28,9 @@ in
           };
           volume = lib.mkOption {
             type = lib.types.nullOr (lib.types.numbers.between 0.0 1.0);
-            default = null;
-            description = "Optional TTS playback volume (0.0–1.0) only for the announcement";
+            default = config.hass.voice.ttsVolume;
+            defaultText = lib.literalExpression "config.hass.voice.ttsVolume";
+            description = "TTS playback volume (0.0–1.0) only for the announcement, null for the speaker's own";
           };
           rules = lib.mkOption {
             type = lib.types.listOf lib.types.str;

@@ -47,6 +47,12 @@ in
       description = "mpv audio device for responses and sounds. `null` uses the default sink.";
     };
 
+    audioBuffer = lib.mkOption {
+      type = lib.types.numbers.nonnegative;
+      default = 0.8;
+      description = "Seconds of audio mpv keeps ahead of the output; every sound plays this much later. LVA's 0.8 is meant for PulseAudio/PipeWire.";
+    };
+
     wakeModel = lib.mkOption {
       type = lib.types.str;
       default = "okay_nabu";
@@ -203,6 +209,10 @@ in
           ++ lib.optionals (cfg.audioOutputDevice != null) [
             "--audio-output-device"
             cfg.audioOutputDevice
+          ]
+          ++ [
+            "--audio-buffer"
+            (toString cfg.audioBuffer)
           ]
           ++ (
             if cfg.peripheralApi then

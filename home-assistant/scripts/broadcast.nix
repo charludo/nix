@@ -11,12 +11,18 @@ let
   reminderUrl = if reminderPath == null then null else "/local/sounds/${baseNameOf reminderPath}";
   reminderDurationMs = lib.ha.soundDurationMs pkgs reminderPath;
 
+  speakers = [
+    e.media_player.living_room
+    e.media_player.office
+  ];
+  # As loud as the speech after it (tts_relay.speak): the route's volume, else ttsVolume.
+  routeVolumes = lib.listToAttrs (
+    map (r: lib.nameValuePair r.target r.volume) (lib.filter (r: r.volume != null) config.hass.ttsRelay)
+  );
+
   playOnAll = mediaUrl: {
     repeat = {
-      for_each = [
-        e.media_player.living_room
-        e.media_player.office
-      ];
+      for_each = speakers;
       sequence = [
         {
           action = "media_player.play_media";
@@ -25,7 +31,7 @@ let
             announce = true;
             media_content_id = mediaUrl;
             media_content_type = "music";
-            extra.volume = "{{ [(state_attr(repeat.item, 'volume_level') | float(0.3) * 100 + 15) | int, 100] | min }}";
+            extra.volume = "{{ ((${builtins.toJSON routeVolumes}.get(repeat.item) or ${toString config.hass.voice.ttsVolume}) * 100) | round | int }}";
           };
         }
       ];
@@ -66,7 +72,14 @@ in
         { delay.milliseconds = reminderDurationMs; }
       ]
       ++ [
-        (playOnAll "media-source://tts/${config.hass.voice.ttsEntity}?message={{ ((sender | default('Jemand', true)) ~ ' sagt: ' ~ message) | urlencode }}")
+        {
+          action = "tts_relay.speak";
+          data = {
+            entity_id = speakers;
+            message = "{{ (sender | default('Jemand', true)) ~ ' sagt: ' ~ message }}";
+            volume = config.hass.voice.ttsVolume;
+          };
+        }
         {
           action = "input_text.set_value";
           target.entity_id = "input_text.broadcast_message";

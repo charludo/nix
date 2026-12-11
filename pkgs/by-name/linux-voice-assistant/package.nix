@@ -54,6 +54,14 @@ python3Packages.buildPythonApplication rec {
     # with an inaudible marker, so the server can tell these streams from
     # other clients' (the phone app sends none).
     ./stt-pre-roll.patch
+    # Report a reply as finished when it has been heard, not when its last
+    # audio entered mpv's output buffer: with audio-stream-silence, end-file
+    # fires up to `audio-buffer` early (0.75 s measured), so a follow-up
+    # question's mic opened, and Home Assistant heard "finished", too soon.
+    ./tts-finished-when-heard.patch
+    # `--audio-buffer`: mpv's output buffer, hard-coded to 0.8 s upstream
+    # (for PulseAudio/PipeWire). Every sound plays that much later.
+    ./audio-buffer-option.patch
   ];
 
   # The version is meant to come from git (setuptools-scm) for the package

@@ -64,7 +64,7 @@
     hass-remembrance.flake = false;
     hass-closest-intent.url = "git+file:///home/charlotte/Projekte/hass-closest-intent?ref=feat/follow-up-turns";
     hass-closest-intent.flake = false;
-    hass-tts-relay.url = "git+file:///home/charlotte/Projekte/hass-tts-relay?ref=feat/hold-duck-for-answers";
+    hass-tts-relay.url = "git+file:///home/charlotte/Projekte/hass-tts-relay?ref=feat/speak";
     hass-tts-relay.flake = false;
     # Fork with PT-P300BT support, until it is upstream.
     haos-labelprinter.url = "path:/home/charlotte/Projekte/haos-labelprinter";
