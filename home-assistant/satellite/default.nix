@@ -102,6 +102,8 @@
     name = "satellite-wohnzimmer";
     audioInputDevice = "ReSpeaker";
     audioOutputDevice = "alsa/plughw:CARD=Dummy";
+    # Never heard (tts_relay plays the replies); a buffer only delays it.
+    audioBuffer = 0;
     wakeModel = "okay_computer";
     # Community "computer" models, to compare with okay_nabu (voice ToDo, 4).
     # Own models trained on this room (Nov 12), to replace the stock ones.
@@ -129,6 +131,10 @@
       # cut off the start of commands said straight after the wake word
       # ("Voice pipeline — trace Nov 20.md").
       "--listen-during-wake-sound"
+      # Mic after a question (default 0.5 s): "finished" now means heard
+      # (tts-finished-when-heard.patch), so less margin is needed.
+      "--continue-conversation-delay"
+      "0.25"
     ];
     # Every activation with its audio, to judge false and missed wakes.
     activationLog = {

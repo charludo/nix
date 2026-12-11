@@ -97,10 +97,10 @@ in
       description = "Fallback language for intents that don't set language";
     };
 
-    ttsEntity = lib.mkOption {
-      type = lib.types.str;
-      example = "tts.pocket_tts";
-      description = "TTS entity used for announcements outside the assist pipeline (timers, broadcasts)";
+    ttsVolume = lib.mkOption {
+      type = lib.types.numbers.between 0.0 1.0;
+      example = 0.35;
+      description = "Volume (0.0–1.0) of spoken announcements; the default for `hass.ttsRelay` routes";
     };
 
     extraConfig = lib.mkOption {

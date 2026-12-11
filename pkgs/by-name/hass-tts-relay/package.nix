@@ -1,6 +1,7 @@
 {
   lib,
   buildHomeAssistantComponent,
+  ffmpeg-headless,
   fetchFromGitHub,
   home-assistant,
   runCommand,
@@ -16,14 +17,21 @@ let
 
   runTests =
     src: name: command:
-    runCommand "hass-tts-relay-${name}" { nativeBuildInputs = [ testPython ]; } ''
-      cp -r ${src} work
-      chmod -R u+w work
-      cd work
-      export HOME=$TMPDIR
-      ${command}
-      touch $out
-    '';
+    runCommand "hass-tts-relay-${name}"
+      {
+        nativeBuildInputs = [
+          testPython
+          ffmpeg-headless
+        ];
+      }
+      ''
+        cp -r ${src} work
+        chmod -R u+w work
+        cd work
+        export HOME=$TMPDIR
+        ${command}
+        touch $out
+      '';
 in
 buildHomeAssistantComponent (finalAttrs: {
   owner = "charludo";

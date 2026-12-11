@@ -75,7 +75,7 @@ HA's built-in voice timers are bound to the satellite that set them, relative on
 
 ## Our setup (Nix)
 
-**Ring script:** speaker per area via tts_relay's routes, the kind's sound, then TTS via `hass.voice.ttsEntity`. Alarms optionally with slowly rising volume. Generic HA announcement (`play_media` with `announce`), so tts_relay's ducking keeps working.
+**Ring script:** speaker per area via tts_relay's routes, the kind's sound, then the text via `tts_relay.speak`, at the route's volume or `hass.voice.ttsVolume`. Alarms optionally with slowly rising volume. Generic HA announcement (`play_media` with `announce`), so tts_relay's ducking keeps working.
 
 **Announcement texts** (built from the event data):
 

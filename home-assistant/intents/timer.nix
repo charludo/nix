@@ -122,7 +122,11 @@ let
     };
     answers.${set} = [
       {
-        sentences = [ "[für|auf] {remembrance_text:text}" ];
+        sentences = [
+          # Without "für|auf": an optional or second pattern read "Fünf" as
+          # "für" and kept only "Minuten". Duckling skips a leading "für".
+          "{remembrance_text:text}"
+        ];
         inherit command;
       }
     ];
