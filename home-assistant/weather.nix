@@ -13,6 +13,34 @@ in
 
   hass.openweathermap.enable = true;
 
+  hass.localizedForecast = [
+    {
+      name = "Zuhause";
+      sensors = {
+        temperature = e.sensor.wetterstation.temperature;
+        humidity = e.sensor.wetterstation.humidity;
+        pressure = e.sensor.wetterstation.pressure;
+        precipitation = e.sensor.wetterstation.precipitation;
+        wind_speed = e.sensor.wetterstation.wind_speed;
+        wind_gust_speed = e.sensor.wetterstation.gust_speed;
+        wind_bearing = e.sensor.wetterstation.wind_direction;
+        uv_index = e.sensor.wetterstation.uv_index;
+      };
+      weatherEntities = [ e.weather.openweathermap ];
+      openMeteoModels = [
+        "icon_d2"
+        "icon_eu"
+        "icon_global"
+        "ecmwf_ifs025"
+        "ecmwf_aifs025_single"
+        "gfs_global"
+        "ukmo_global_deterministic_10km"
+        "meteofrance_arome_france_hd"
+        "knmi_harmonie_arome_europe"
+      ];
+    }
+  ];
+
   hass.weatherRadar = {
     enable = true;
     wmsBaseUrl = "https://map-cache.${private-settings.domains.home}";
