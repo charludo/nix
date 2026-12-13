@@ -18,7 +18,10 @@ in
     fans.xiaomi_smart_fan.area = a.wohnzimmer;
     images.botty_live_map.area = a.wohnzimmer;
     suns.sun = { };
-    weathers.openweathermap = { };
+    weathers = {
+      openweathermap = { };
+      zuhause_forecast = { };
+    };
 
     sensors = {
       rain_rate.area = a.terrasse;
@@ -34,14 +37,9 @@ in
       botty_filter_restkapazitat.area = a.wohnzimmer;
       botty_bis_sensorreinigung_verbleibend.area = a.wohnzimmer;
       tursensor_last_changed.area = a.wohnzimmer;
-      openweathermap_gefuhlte_temperatur = { };
-      openweathermap_temperatur = { };
-      openweathermap_windgeschwindigkeit = { };
-      openweathermap_bewolkung = { };
-      openweathermap_regenintensitat = { };
-      openweathermap_windboengeschwindigkeit = { };
-      openweathermap_forecast_daily = { };
-      openweathermap_forecast_hourly = { };
+      gefuhlte_temperatur = { };
+      bewolkung = { };
+      forecast_peak_wind_12h = { };
       sun_next_dawn = { };
       sun_next_dusk = { };
     };

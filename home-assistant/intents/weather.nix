@@ -3,9 +3,7 @@ let
   inherit (lib.ha) remembrance;
   e = config.hass.entities;
   s = e.sensor;
-  w = e.weather.openweathermap;
-  daily = s.openweathermap_forecast_daily;
-  hourly = s.openweathermap_forecast_hourly;
+  w = e.weather.zuhause_forecast;
   local = s.wetterstation;
 
   num = expr: "{{ ((${expr}) | float(0) | round(1) | string).replace('.', ',') }}";
@@ -71,24 +69,43 @@ let
   # As the answer starts: what was said ("Heute Nacht war es …").
   wannText = "{%- set W = wann | default('heute', true) | trim -%}{%- set W = W[:1] | upper ~ W[1:] -%}";
 
-  # What the weather station measures (clouds: OpenWeatherMap; the station
-  # has no sensor for them), now and in the recorder's statistics.
+  # What the weather station measures, as the recorder's statistics have it
+  # (clouds: the forecast entity's; the station has no sensor for them).
   measured = {
     temperature = [ local.temperature ];
     humidity = [ local.humidity ];
     wind = [ local.wind_speed ];
     gust = [ local.gust_speed ];
     rain = [ local.precipitation ];
-    clouds = [ s.openweathermap_bewolkung ];
+    clouds = [ s.bewolkung ];
   };
-  messung = ids: "(states('${builtins.head ids}') | float(none))";
+  # The current values the weather entity reports; unknown while the station is silent.
+  messung = name: "(state_attr('${w}', '${name}') | float(none))";
+
+  # Each of `types` (hourly, daily) of the weather entity as a variable of that
+  # name: its list of forecasts, empty if the entity did not answer.
+  getForecasts =
+    types:
+    lib.concatMap (type: [
+      {
+        action = "weather.get_forecasts";
+        target.entity_id = w;
+        data = { inherit type; };
+        response_variable = type;
+        continue_on_error = true;
+      }
+      {
+        variables.${type} = "{{ (${type} | default({})).get('${w}', {}).get('forecast', []) }}";
+      }
+    ]) types;
 
   # The past (what was asked about has begun, and is over unless asked in
   # the past tense: "Wie ist das Wetter heute früh" in the afternoon) from
   # the recorder's statistics: hourly, 5-minute ones for a point in time
   # while they are kept (more overflow the template copying them into the
   # response). A point in time ("um 4") is read as the hour from it (the
-  # rain in it). Responds {w, s}; without `s`, the speech forecasts.
+  # rain in it). Responds {w, s}; without `s`, {w, hourly, daily} for the
+  # speech to forecast from.
   weatherAction =
     past:
     parseWann past
@@ -104,10 +121,24 @@ let
         ];
         "then" = [
           {
+            "if" = [
+              {
+                condition = "template";
+                value_template = "{{ w.status == 'ok' and not jetzt }}";
+              }
+            ];
+            "then" = getForecasts [
+              "hourly"
+              "daily"
+            ];
+          }
+          {
             variables.r = {
               w = "{{ w }}";
               geraten = "{{ geraten }}";
               jetzt = "{{ jetzt }}";
+              hourly = "{{ hourly | default([]) }}";
+              daily = "{{ daily | default([]) }}";
             };
           }
           {
@@ -242,13 +273,13 @@ let
     {%- endif -%}
   '';
 
-  # How it will be, from OpenWeatherMap: a point in time from the hourly
-  # forecast nearest to it, a stretch within a day from its hours, a day
-  # from the daily forecast, several days day by day.
+  # How it will be, from the weather entity's forecasts: a point in time from
+  # the hourly forecast nearest to it, a stretch within a day from its hours, a
+  # day from the daily forecast, several days day by day.
   futureSpeech = aspect: ''
     {%- set start = [von, now()] | max -%}
     {%- set fc = namespace(m=none, d=999999, f=none, hs=[], ds=[]) -%}
-    {%- for x in state_attr('${hourly}', 'forecast') or [] -%}
+    {%- for x in r.hourly -%}
       {%- set t = as_datetime(x.datetime) -%}
       {%- set d = (t - von).total_seconds() | abs -%}
       {%- if d < fc.d -%}{%- set fc.m = x -%}{%- set fc.d = d -%}{%- endif -%}
@@ -256,7 +287,7 @@ let
     {%- endfor -%}
     {%- set tag = as_local(von).date() -%}
     {%- set letzter = as_local(bis - timedelta(seconds=1)).date() -%}
-    {%- for x in state_attr('${daily}', 'forecast') or [] -%}
+    {%- for x in r.daily -%}
       {%- set dd = as_local(as_datetime(x.datetime)).date() -%}
       {%- if dd == tag -%}{%- set fc.f = x -%}{%- endif -%}
       {%- if tag <= dd <= letzter and dd >= now().date() -%}{%- set fc.ds = fc.ds + [x] -%}{%- endif -%}
@@ -329,7 +360,7 @@ let
             {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
             {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
           '';
-          wind = "{{ W }} weht der Wind mit etwa ${num "f.wind_speed | default(0)"} Kilometern pro Stunde.";
+          wind = "{{ W }} weht der Wind mit bis zu ${num "f.wind_speed | default(0)"} Kilometern pro Stunde.";
         }
         .${aspect}
       }
@@ -356,7 +387,7 @@ let
           '';
           wind = ''
             {% for d in fc.ds -%}
-              ${weekday "d.datetime"}: ${pct "d.wind_speed | default(0)"} Kilometer pro Stunde.
+              ${weekday "d.datetime"}: bis zu ${pct "d.wind_speed | default(0)"} Kilometer pro Stunde.
             {% endfor %}
           '';
         }
@@ -371,22 +402,24 @@ let
     {%- endif -%}
   '';
 
-  # How it is now, from the sensors (the condition and how it feels:
-  # OpenWeatherMap), in WetterHeute's and WetterWindAktuell's words.
+  # How it is now, from the weather entity (rain: the station's sensors), in WetterHeute's and
+  # WetterWindAktuell's words.
   currentSpeech =
     aspect:
     let
-      t = messung measured.temperature;
-      v = messung measured.wind;
-      g = messung measured.gust;
+      t = messung "temperature";
+      v = messung "wind_speed";
+      g = messung "wind_gust_speed";
+      f = messung "apparent_temperature";
       aktuell = ''
         {%- if t is none -%}Dafür habe ich keine Messwerte.
-        {%- else -%}Aktuell ist es ${cond "states('${w}')"} bei ${num "t"} Grad, gefühlt ${num "states('${s.openweathermap_gefuhlte_temperatur}')"} Grad.
+        {%- else -%}Aktuell ist es ${cond "states('${w}')"} bei ${num "t"} Grad
+        {%- if gefuehlt is not none %}, gefühlt ${num "gefuehlt"} Grad{% endif %}.
         {%- endif -%}
       '';
     in
     ''
-      {%- set t = ${t} -%}{%- set v = ${v} -%}{%- set g = ${g} -%}
+      {%- set t = ${t} -%}{%- set v = ${v} -%}{%- set g = ${g} -%}{%- set gefuehlt = ${f} -%}
       {%- set rate = states('${s.rain_rate}') | float(0) -%}
       {%- set regen = is_state('${e.binary_sensor.wetterstation.moisture}', 'on') or rate > 0 -%}
       ${
@@ -666,11 +699,24 @@ in
         past = false;
         current = true;
       };
-      script.speech.text = ''
-        {% for d in state_attr('${daily}', 'forecast')[1:8] -%}
-          ${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.
-        {% endfor %}
-      '';
+      script = {
+        action = getForecasts [ "daily" ] ++ [
+          {
+            variables.r.daily = "{{ daily | default([]) }}";
+          }
+          {
+            stop = "";
+            response_variable = "r";
+          }
+        ];
+        speech.text = ''
+          {% for d in action_response.daily if as_local(as_datetime(d.datetime)).date() > now().date() -%}
+            ${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.
+          {% else -%}
+            Dafür habe ich keine Vorhersage.
+          {% endfor %}
+        '';
+      };
     };
 
     WetterWindAktuell = {

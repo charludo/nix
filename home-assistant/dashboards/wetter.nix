@@ -22,7 +22,7 @@ let
             (ha.mkMushTitle "Vorhersage")
             {
               type = "weather-forecast";
-              entity = e.weather.openweathermap;
+              entity = e.weather.zuhause_forecast;
               show_current = true;
               show_forecast = true;
               forecast_type = "hourly";
@@ -31,7 +31,7 @@ let
             (ha.mkGlanceCard {
               entities = [
                 {
-                  entity = e.sensor.openweathermap_gefuhlte_temperatur;
+                  entity = e.sensor.gefuhlte_temperatur;
                   name = "Gefühlt";
                 }
                 {
@@ -87,8 +87,8 @@ let
             })
             (ha.mkHStack [
               (ha.mkSensorCard {
-                entity = e.sensor.openweathermap_bewolkung;
-                name = "Wolkendecke (OWM)";
+                entity = e.sensor.bewolkung;
+                name = "Wolkendecke";
                 icon = "mdi:clouds";
               })
               (ha.mkSensorCard {

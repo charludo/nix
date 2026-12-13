@@ -39,6 +39,10 @@ buildHomeAssistantComponent (finalAttrs: {
     hash = lib.fakeHash;
   };
 
+  # Upstream requires Home Assistant 2026.11, which added the weather service's
+  # argument constants. Drop once this config runs 2026.11.
+  patches = [ ./home-assistant-2026.10.patch ];
+
   passthru.tests = {
     ha = runTests finalAttrs.src "ha" ''
       python -m pytest -q -p no:cacheprovider -o filterwarnings= tests/core tests

@@ -1,0 +1,19 @@
+--- a/custom_components/localized_forecast/sources.py
++++ b/custom_components/localized_forecast/sources.py
+@@ -13,7 +13,6 @@
+     ATTR_WEATHER_TEMPERATURE_UNIT,
+     ATTR_WEATHER_WIND_SPEED_UNIT,
+     SERVICE_GET_FORECASTS,
+-    WeatherServiceArgument,
+ )
+ from homeassistant.components.weather import (
+     DOMAIN as WEATHER_DOMAIN,
+@@ -109,7 +108,7 @@
+             response = await hass.services.async_call(
+                 WEATHER_DOMAIN,
+                 SERVICE_GET_FORECASTS,
+-                {ATTR_ENTITY_ID: entity_id, WeatherServiceArgument.TYPE: "hourly"},
++                {ATTR_ENTITY_ID: entity_id, "type": "hourly"},
+                 blocking=True,
+                 return_response=True,
+             )
