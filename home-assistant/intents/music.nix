@@ -94,7 +94,8 @@ let
           response_variable = "r";
         }
       ];
-      speech.text = "{{ action_response[${builtins.toJSON player}].sentence }}";
+      # An empty sentence: nothing asked is known about this track.
+      speech.text = "{{ action_response[${builtins.toJSON player}].sentence or 'Das weiß ich nicht.' }}";
     };
   };
 
@@ -119,11 +120,12 @@ let
       command = "Was ist das";
     }
     {
-      sentences = [
-        "von wem [ist das]"
-        "wer (spielt|singt|ist) [das|da]"
-      ];
+      sentences = [ "von wem [ist das]" ];
       command = "Von wem ist das";
+    }
+    {
+      sentences = [ "wer (spielt|singt|ist) [das|da]" ];
+      command = "Wer spielt das";
     }
     {
       sentences = [
@@ -402,9 +404,11 @@ in
 
     MusikWerSpieltDas = describe "who" { } [
       "Wer (spielt|singt) [das|da|hier|gerade|jetzt]"
-      "Von wem ist das"
       "Wer ist das"
     ];
+
+    # "Von wem": the people with the composer, „Edward Elgar, gespielt von …".
+    MusikVonWemIstDas = describe "who" { composers = true; } [ "Von wem ist das" ];
 
     MusikWasGenau = describe "what" everythingWhat [
       "Was (ist|läuft|spielt) [da|das] genau"

@@ -84,12 +84,14 @@ in
           set = false; # the set a piece is from: „aus 6 Lieder“ (false)
           key = null; # „in d-Moll“ (classical music)
           catalog = false; # „BWV 1059“, „Opus 35“ (classical music)
+          source = true; # where it is from: „aus dem Film „Dune““ (true)
           composed = false; # „komponiert 1937“ (false)
           versions = null; # live, remaster, arrangement (live only)
           original = true; # whom a cover covers (true)
           album = null; # the album (classical music by no known composer)
 
           # Who
+          artist = true; # a song's artist: „von Pink Floyd“ (true)
           composers = null; # (classical music and scores, not songs)
           lyricists = false; # (false)
           librettists = false; # (false)
