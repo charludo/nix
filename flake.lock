@@ -998,6 +998,22 @@
         "url": "file:///home/charlotte/Projekte/hass-echo-wall-clock"
       }
     },
+    "hass-localized-forecast": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797164818,
+        "narHash": "sha256-6wWC7tzf8zoyNilqZ5c34P9/ObfF7Y9AWAUtCbWGAXU=",
+        "ref": "refs/heads/main",
+        "rev": "835ebd8d0b33ca766bcd8720c5148a6ba4c59350",
+        "revCount": 35,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-localized-forecast"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-localized-forecast"
+      }
+    },
     "hass-mallard": {
       "flake": false,
       "locked": {
@@ -1651,6 +1667,7 @@
         "hass-custom-integrations": "hass-custom-integrations",
         "hass-duckling": "hass-duckling",
         "hass-echo-wall-clock": "hass-echo-wall-clock",
+        "hass-localized-forecast": "hass-localized-forecast",
         "hass-mallard": "hass-mallard",
         "hass-remembrance": "hass-remembrance",
         "hass-tts-relay": "hass-tts-relay",

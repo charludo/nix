@@ -62,6 +62,8 @@
     hass-echo-wall-clock.flake = false;
     hass-remembrance.url = "git+file:///home/charlotte/Projekte/hass-remembrance";
     hass-remembrance.flake = false;
+    hass-localized-forecast.url = "git+file:///home/charlotte/Projekte/hass-localized-forecast";
+    hass-localized-forecast.flake = false;
     hass-closest-intent.url = "git+file:///home/charlotte/Projekte/hass-closest-intent?ref=feat/follow-up-turns";
     hass-closest-intent.flake = false;
     hass-tts-relay.url = "git+file:///home/charlotte/Projekte/hass-tts-relay?ref=feat/speak";

@@ -117,9 +117,18 @@ in
       {
         sensor = [
           {
-            name = "Weather Wind Gust";
-            state = "{{ states('${e.sensor.openweathermap_windboengeschwindigkeit}') | float(0) }}";
-            unit_of_measurement = "km/h";
+            name = "Gefühlte Temperatur";
+            unique_id = "gefuhlte_temperatur";
+            state = "{{ state_attr('${e.weather.zuhause_forecast}', 'apparent_temperature') | float(none) }}";
+            unit_of_measurement = "°C";
+            device_class = "temperature";
+            state_class = "measurement";
+          }
+          {
+            name = "Bewölkung";
+            unique_id = "bewolkung";
+            state = "{{ state_attr('${e.weather.zuhause_forecast}', 'cloud_coverage') | float(none) }}";
+            unit_of_measurement = "%";
             state_class = "measurement";
           }
         ];
@@ -138,29 +147,22 @@ in
         action = [
           {
             action = "weather.get_forecasts";
-            target.entity_id = e.weather.openweathermap;
-            data.type = "daily";
-            response_variable = "daily";
-          }
-          {
-            action = "weather.get_forecasts";
-            target.entity_id = e.weather.openweathermap;
+            target.entity_id = e.weather.zuhause_forecast;
             data.type = "hourly";
             response_variable = "hourly";
           }
         ];
         sensor = [
           {
-            name = "OpenWeatherMap Forecast Daily";
-            unique_id = "openweathermap_forecast_daily";
-            state = "{{ now().isoformat() }}";
-            attributes.forecast = "{{ daily['${e.weather.openweathermap}'].forecast }}";
-          }
-          {
-            name = "OpenWeatherMap Forecast Hourly";
-            unique_id = "openweathermap_forecast_hourly";
-            state = "{{ now().isoformat() }}";
-            attributes.forecast = "{{ hourly['${e.weather.openweathermap}'].forecast }}";
+            name = "Forecast Peak Wind 12h";
+            unique_id = "forecast_peak_wind_12h";
+            state = ''
+              {% set speeds = hourly['${e.weather.zuhause_forecast}'].forecast[:12]
+                 | map(attribute='wind_speed', default=0) | map('float', 0) | list %}
+              {{ speeds | max if speeds else 0 }}
+            '';
+            unit_of_measurement = "km/h";
+            device_class = "wind_speed";
           }
         ];
       }

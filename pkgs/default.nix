@@ -18,6 +18,9 @@ basePackages
   hass-echo-wall-clock = basePackages.hass-echo-wall-clock.overrideAttrs {
     src = inputs.hass-echo-wall-clock;
   };
+  hass-localized-forecast = basePackages.hass-localized-forecast.overrideAttrs {
+    src = inputs.hass-localized-forecast;
+  };
   hass-remembrance = basePackages.hass-remembrance.overrideAttrs { src = inputs.hass-remembrance; };
   hass-tts-relay = basePackages.hass-tts-relay.overrideAttrs { src = inputs.hass-tts-relay; };
 

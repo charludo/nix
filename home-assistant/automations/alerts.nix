@@ -23,15 +23,6 @@ let
   windSpeedThreshold = 32; # sustained wind, live measurement
   gustThreshold = 40; # gusts, live measurement
   forecastWindThreshold = 50; # peak predicted wind over the next 12h
-  forecastHorizon = 2; # number of hourly forecast entries to scan
-
-  # Peak hourly forecast wind speed over the next `forecastHorizon` hours,
-  # or 0 if no forecast is available. Shared by the trigger and the message.
-  forecastPeakWind = ''
-    {% set hours = (state_attr('${e.sensor.openweathermap_forecast_hourly}', 'forecast') or [])[:${toString forecastHorizon}] %}
-    {% set speeds = hours | map(attribute='wind_speed', default=0) | map('float', 0) | list %}
-    {% set peak = (speeds | max) if speeds else 0 %}
-  '';
 in
 {
   hass.automations = {
@@ -167,23 +158,20 @@ in
     };
 
     wind_vorhersage = {
-      alias = "Windwarnung Vorhersage (OpenWeatherMap)";
+      alias = "Windwarnung Vorhersage";
       mode = "single";
       trigger = [
         {
-          platform = "template";
-          value_template = ''
-            ${forecastPeakWind}
-            {{ peak > ${toString forecastWindThreshold} }}
-          '';
+          platform = "numeric_state";
+          entity_id = e.sensor.forecast_peak_wind_12h;
+          above = forecastWindThreshold;
           for.minutes = 5;
         }
       ];
       action = notifyBoth {
         title = "Starker Wind vorhergesagt";
         message = ''
-          ${forecastPeakWind}
-          In den nächsten ${toString forecastHorizon} Stunden bis zu {{ '%.0f' | format(peak) }} km/h Wind vorhergesagt.
+          In den nächsten 12 Stunden bis zu {{ states('${e.sensor.forecast_peak_wind_12h}') | float(0) | round(0) | int }} km/h Wind vorhergesagt.
           Gewächshaus zu machen!
         '';
       };
