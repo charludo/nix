@@ -156,7 +156,7 @@ in
         "Musik [an|abspielen|starten]"
       ];
       script = {
-        action = playPlaylist "500 random tracks (from library)";
+        action = playPlaylist lib.ha.remembrance.defaultWakePlaylist;
         speech.text = "Spiele 500 zufällige Titel.";
       };
     });
