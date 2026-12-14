@@ -283,10 +283,10 @@ in
     WeckerSerieLoeschen = deleteAlarms "series" [
       "Lösche die ganze Weckerserie {remembrance_text:text}"
     ];
-    # "Alle Wecker für morgen löschen", "Alle Wecker werktags löschen".
     WeckerJedenLoeschen = deleteAlarms "every" [
       "Lösche alle Wecker samt Serie {remembrance_text:text}"
     ];
+    # "Alle Wecker für morgen löschen", "Alle Wecker werktags löschen".
     WeckerAlleLoeschen = deleteAlarms "all" [
       "Alle Wecker {remembrance_text:text} löschen"
       "Alle Wecker ${tage} löschen"
