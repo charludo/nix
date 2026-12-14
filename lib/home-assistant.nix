@@ -59,4 +59,36 @@ rec {
     lib.concatMapStrings (
       p: if p == "" then "" else (lib.toUpper (builtins.substring 0 1 p)) + (builtins.substring 1 (-1) p)
     ) (lib.splitString "_" (mkSlug name));
+
+  # Option name of a zigbee/bluetooth device sub-entity list -> its HA domain.
+  subEntityDomains = {
+    binary_sensor = "binary_sensor";
+    diagnostic = "sensor";
+    light = "light";
+    number = "number";
+    select = "select";
+    sensor = "sensor";
+    switch = "switch";
+  };
+
+  # HA domain -> the `hass.devices` registry that holds its entities.
+  deviceDomains = devices: {
+    input_boolean = devices.input_booleans;
+    input_number = devices.input_numbers;
+    media_player = devices.media_players;
+    vacuum = devices.vacuums;
+    fan = devices.fans;
+    image = devices.images;
+    sun = devices.suns;
+    weather = devices.weathers;
+    sensor = devices.sensors;
+  };
+
+  mkEntityListOption =
+    description:
+    lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      inherit description;
+    };
 }

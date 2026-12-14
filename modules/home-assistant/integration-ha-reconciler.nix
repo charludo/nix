@@ -36,25 +36,13 @@ in
         mkDevice = deviceName: dev: {
           name = deviceName;
           area_slug = lib.ha.mkSlug dev.area;
-          entities =
-            lib.foldlAttrs
-              (
-                acc: nixKey: haDomain:
-                if (dev.${nixKey} or [ ]) == [ ] then
-                  acc
-                else
-                  acc // { ${haDomain} = (acc.${haDomain} or [ ]) ++ dev.${nixKey}; }
-              )
-              { }
-              {
-                binary_sensor = "binary_sensor";
-                diagnostic = "sensor";
-                light = "light";
-                number = "number";
-                select = "select";
-                sensor = "sensor";
-                switch = "switch";
-              };
+          entities = lib.foldlAttrs (
+            acc: nixKey: haDomain:
+            if (dev.${nixKey} or [ ]) == [ ] then
+              acc
+            else
+              acc // { ${haDomain} = (acc.${haDomain} or [ ]) ++ dev.${nixKey}; }
+          ) { } lib.ha.subEntityDomains;
         };
 
         zhaManifestFile = pkgs.writeText "ha-reconciler-zha.json" (
@@ -76,25 +64,13 @@ in
         entityManifestFile = pkgs.writeText "ha-reconciler-entities.json" (
           builtins.toJSON (
             lib.concatLists (
-              lib.mapAttrsToList
-                (
-                  domain: source:
-                  lib.mapAttrsToList (slug: v: {
-                    entity_id = "${domain}.${slug}";
-                    area_slug = lib.ha.mkSlug v.area;
-                  }) (lib.filterAttrs (_: v: v.area != null) source)
-                )
-                {
-                  input_boolean = config.hass.devices.input_booleans;
-                  input_number = config.hass.devices.input_numbers;
-                  media_player = config.hass.devices.media_players;
-                  vacuum = config.hass.devices.vacuums;
-                  fan = config.hass.devices.fans;
-                  image = config.hass.devices.images;
-                  sun = config.hass.devices.suns;
-                  weather = config.hass.devices.weathers;
-                  sensor = config.hass.devices.sensors;
-                }
+              lib.mapAttrsToList (
+                domain: source:
+                lib.mapAttrsToList (slug: v: {
+                  entity_id = "${domain}.${slug}";
+                  area_slug = lib.ha.mkSlug v.area;
+                }) (lib.filterAttrs (_: v: v.area != null) source)
+              ) (lib.ha.deviceDomains config.hass.devices)
             )
           )
         );

@@ -1,13 +1,4 @@
 { lib, ... }:
-let
-  entityList =
-    description:
-    lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      inherit description;
-    };
-in
 {
   options.hass.devices.bluetooth = lib.mkOption {
     type = lib.types.attrsOf (
@@ -25,9 +16,9 @@ in
             type = lib.types.str;
             description = "HA area this device belongs to";
           };
-          binary_sensor = entityList "Binary-sensor sub-entity names";
-          diagnostic = entityList "Diagnostic sub-entity names (battery, etc), emitted under the sensor domain";
-          sensor = entityList "Sensor sub-entity names (translation_key or device_class)";
+          binary_sensor = lib.ha.mkEntityListOption "Binary-sensor sub-entity names";
+          diagnostic = lib.ha.mkEntityListOption "Diagnostic sub-entity names (battery, etc), emitted under the sensor domain";
+          sensor = lib.ha.mkEntityListOption "Sensor sub-entity names (translation_key or device_class)";
         };
       }
     );

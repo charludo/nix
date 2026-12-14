@@ -22,31 +22,21 @@ in
     let
       deviceEntities =
         deviceName: device:
-        lib.mapAttrsToList
-          (
-            nixKey: haDomain:
-            lib.optionalAttrs ((device.${nixKey} or [ ]) != [ ]) {
-              ${haDomain}.${mkSlug deviceName} = {
-                device = mkSlug deviceName;
-              }
-              // lib.genAttrs device.${nixKey} (
-                e:
-                if e == haDomain then
-                  "${haDomain}.${mkSlug deviceName}"
-                else
-                  "${haDomain}.${mkSlug deviceName}_${e}"
-              );
+        lib.mapAttrsToList (
+          nixKey: haDomain:
+          lib.optionalAttrs ((device.${nixKey} or [ ]) != [ ]) {
+            ${haDomain}.${mkSlug deviceName} = {
+              device = mkSlug deviceName;
             }
-          )
-          {
-            binary_sensor = "binary_sensor";
-            diagnostic = "sensor";
-            light = "light";
-            number = "number";
-            select = "select";
-            sensor = "sensor";
-            switch = "switch";
-          };
+            // lib.genAttrs device.${nixKey} (
+              e:
+              if e == haDomain then
+                "${haDomain}.${mkSlug deviceName}"
+              else
+                "${haDomain}.${mkSlug deviceName}_${e}"
+            );
+          }
+        ) lib.ha.subEntityDomains;
     in
     lib.concatLists (
       lib.mapAttrsToList (
@@ -61,19 +51,13 @@ in
         (domain: source: {
           ${domain} = lib.mapAttrs (slug: _: "${domain}.${slug}") source;
         })
-        {
-          input_boolean = cfg.devices.input_booleans;
-          input_number = cfg.devices.input_numbers;
-          media_player = cfg.devices.media_players;
-          vacuum = cfg.devices.vacuums;
-          fan = cfg.devices.fans;
-          image = cfg.devices.images;
-          sun = cfg.devices.suns;
-          weather = cfg.devices.weathers;
-          sensor = cfg.devices.sensors;
-          script = cfg.scripts;
-          automation = cfg.automations;
-        }
+        (
+          lib.ha.deviceDomains cfg.devices
+          // {
+            script = cfg.scripts;
+            automation = cfg.automations;
+          }
+        )
     ++ [
       {
         area = lib.mapAttrs' (
