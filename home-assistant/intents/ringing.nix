@@ -2,7 +2,8 @@
 let
   r = lib.ha.remembrance;
   inherit (lib.ha) voice;
-  inherit (r) area callService;
+  inherit (voice) area;
+  inherit (r) callService;
   e = config.hass.entities;
   inherit (voice) replyEffect respondWith;
 

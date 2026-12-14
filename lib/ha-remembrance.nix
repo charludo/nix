@@ -190,7 +190,6 @@ let
 in
 rec {
   inherit defaultWakePlaylist actionKey;
-  inherit (voice) area;
 
   # Jinja macros, prepended to a template that uses them: the general ones
   # of `lib.ha.voice.jinja`, then these. `t` is an item as remembrance's

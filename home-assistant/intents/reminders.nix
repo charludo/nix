@@ -2,7 +2,8 @@
 let
   r = lib.ha.remembrance;
   inherit (lib.ha) voice;
-  inherit (r) area callService;
+  inherit (voice) area;
+  inherit (r) callService;
 
   # `text`: what about and when, as said.
   lists.remembrance_text.wildcard = true;
