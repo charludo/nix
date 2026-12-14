@@ -2,20 +2,22 @@
   autoPatchelfHook,
   buildPythonPackage,
   fetchFromGitHub,
-  setuptools,
+  lib,
   numpy,
   pymicro-features,
+  pytestCheckHook,
+  setuptools,
 }:
-buildPythonPackage rec {
+buildPythonPackage (finalAttrs: {
   pname = "pymicro-wakeword";
-  version = "2.4.1";
+  version = "2.5.0";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "OHF-Voice";
     repo = "pymicro-wakeword";
-    tag = "v${version}";
-    hash = "sha256-R8uAKJygh5mo8U9k0uT358RMxJnezRxAATjjaK4D9PI=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-hyCH0yMUyQbAER+kvIgdlMDSbH4RVq7tFaxSprqCdRw=";
   };
 
   # Picks the vendored prebuilt libtensorflowlite_c for the build platform
@@ -33,5 +35,17 @@ buildPythonPackage rec {
     pymicro-features
   ];
 
+  nativeCheckInputs = [ pytestCheckHook ];
+
   pythonImportsCheck = [ "pymicro_wakeword" ];
-}
+
+  meta = {
+    description = "Wake word detection with microWakeWord models";
+    homepage = "https://github.com/OHF-Voice/pymicro-wakeword";
+    changelog = "https://github.com/OHF-Voice/pymicro-wakeword/blob/${finalAttrs.src.tag}/CHANGELOG.md";
+    license = lib.licenses.asl20;
+    maintainers = [ ];
+    platforms = lib.platforms.linux;
+    sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
+  };
+})
