@@ -6,52 +6,61 @@ let
 
   # Snooze what rings (or rang) of `kind` for the duration said ("10
   # Minuten"), or until the time said ("um 7"); `verb`: "Okay, ich <verb>
-  # dich …", `none`: the answer when nothing of that kind rang.
-  snooze = kind: verb: none: set: command: sentences: {
-    inherit sentences;
-    lists.remembrance_text.wildcard = true;
-    answers.${set} = [
-      {
-        sentences = [ "{remembrance_text:dauer}" ];
-        inherit command;
-      }
-    ];
-    script = {
-      action =
-        r.read "duckling" [ "time" "duration" ] "{{ text }}"
-        ++ [
-          {
-            variables = {
-              delay = r.seconds "duckling";
-              zeit = r.moment "duckling";
-            };
-          }
-          (r.stopIf "{{ delay is none and zeit is none }}" "no time")
-        ]
-        ++ callService "snooze" {
-          inherit kind area;
-          delay = "{{ delay }}";
-          at = "{{ zeit.value.value if delay is none else '' }}";
-        } { };
-      speech.text = ''
-        ${r.jinja}
-        {%- set res = action_response -%}
-        {%- if res.status == 'ok' -%}
-          {%- set delay = res.delay | float(0) -%}
-          Okay, ich ${verb} dich {{ 'in ' ~ dauer(delay) if delay < 3600 else zeitpunkt(res.at) }} noch mal.
-        {%- elif res.reason == 'in_the_past' -%}Dieser Zeitpunkt ist schon vorbei.
-        {%- elif res.status == 'no_match' -%}${none}
-        {%- elif res.reason == 'no time' -%}Wie lange?
-        ${r.notUnderstood}
-        {%- else -%}Das hat nicht geklappt.
-        {%- endif -%}
-      '';
-      reprompt = {
-        type = set;
-        text = "{% if action_response.reason == 'no time' %}Wie lange?{% endif %}";
+  # dich …", `noneText`: the answer when nothing of that kind rang.
+  snooze =
+    {
+      kind,
+      verb,
+      noneText,
+      set,
+      command,
+      sentences,
+    }:
+    {
+      inherit sentences;
+      lists.remembrance_text.wildcard = true;
+      answers.${set} = [
+        {
+          sentences = [ "{remembrance_text:dauer}" ];
+          inherit command;
+        }
+      ];
+      script = {
+        action =
+          r.read "duckling" [ "time" "duration" ] "{{ text }}"
+          ++ [
+            {
+              variables = {
+                delay = r.seconds "duckling";
+                zeit = r.moment "duckling";
+              };
+            }
+            (r.stopIf "{{ delay is none and zeit is none }}" "no time")
+          ]
+          ++ callService "snooze" {
+            inherit kind area;
+            delay = "{{ delay }}";
+            at = "{{ zeit.value.value if delay is none else '' }}";
+          } { };
+        speech.text = ''
+          ${r.jinja}
+          {%- set res = action_response -%}
+          {%- if res.status == 'ok' -%}
+            {%- set delay = res.delay | float(0) -%}
+            Okay, ich ${verb} dich {{ 'in ' ~ dauer(delay) if delay < 3600 else zeitpunkt(res.at) }} noch mal.
+          {%- elif res.reason == 'in_the_past' -%}Dieser Zeitpunkt ist schon vorbei.
+          {%- elif res.status == 'no_match' -%}${noneText}
+          {%- elif res.reason == 'no time' -%}Wie lange?
+          ${r.notUnderstood}
+          {%- else -%}Das hat nicht geklappt.
+          {%- endif -%}
+        '';
+        reprompt = {
+          type = set;
+          text = "{% if action_response.reason == 'no time' %}Wie lange?{% endif %}";
+        };
       };
     };
-  };
 in
 {
   hass.voice.intents = {
@@ -113,18 +122,26 @@ in
     # Ring again, by kind (timers don't snooze): what is ringing, else what
     # rang last. When as said, read with Duckling ("10 Minuten", "in 10
     # Minuten", "morgen um 17 Uhr"); the answer says when it rings again.
-    WeckerSchlummern =
-      snooze "alarm" "wecke" "Gerade hat kein Wecker geklingelt." "wecker_schlummern"
-        "Weck mich in {dauer} noch mal"
-        [
-          "[noch] {remembrance_text:text} schlummern"
-          "Weck mich in {remembrance_text:text} noch mal"
-        ];
-    ErinnerungNochMal =
-      snooze "reminder" "erinnere" "Gerade gab es keine Erinnerung." "erinnerung_schlummern"
-        "Erinnere mich in {dauer} noch mal"
-        [
-          "Erinnere mich {remembrance_text:text} noch mal"
-        ];
+    WeckerSchlummern = snooze {
+      kind = "alarm";
+      verb = "wecke";
+      noneText = "Gerade hat kein Wecker geklingelt.";
+      set = "wecker_schlummern";
+      command = "Weck mich in {dauer} noch mal";
+      sentences = [
+        "[noch] {remembrance_text:text} schlummern"
+        "Weck mich in {remembrance_text:text} noch mal"
+      ];
+    };
+    ErinnerungNochMal = snooze {
+      kind = "reminder";
+      verb = "erinnere";
+      noneText = "Gerade gab es keine Erinnerung.";
+      set = "erinnerung_schlummern";
+      command = "Erinnere mich in {dauer} noch mal";
+      sentences = [
+        "Erinnere mich {remembrance_text:text} noch mal"
+      ];
+    };
   };
 }
