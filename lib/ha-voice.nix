@@ -168,36 +168,37 @@ rec {
 
   muteAction = entity: muted: [ (muteStep entity muted) ];
 
-  # Prepends steps that set `area_to_target` (see `satelliteAreaToTarget`) and
-  # unmute the satellite's speaker, to a voice intent's `script.action` or an
-  # HA script's `sequence`. With a `fallback` entity it always unmutes.
-  unmuteSatellite =
+  # Steps that set `area_to_target` (see `satelliteAreaToTarget`) and unmute
+  # the satellite's speaker. With a `fallback` entity they always unmute.
+  unmuteSteps =
     {
       config,
       fallback ? null,
     }:
-    body:
-    let
-      unmute =
+    [
+      { variables.area_to_target = satelliteAreaToTarget config; }
+      (
         if fallback == null then
           {
             "if" = hasSatelliteTarget;
             "then" = [ (muteStep satelliteTarget false) ];
           }
         else
-          muteStep (satelliteTargetOr fallback) false;
-      steps = [
-        { variables.area_to_target = satelliteAreaToTarget config; }
-        unmute
-      ];
-    in
+          muteStep (satelliteTargetOr fallback) false
+      )
+    ];
+
+  # Prepends `unmuteSteps` to a voice intent's `script.action` or an HA
+  # script's `sequence`.
+  unmuteSatellite =
+    args: body:
     if body ? sequence then
-      body // { sequence = steps ++ body.sequence; }
+      body // { sequence = unmuteSteps args ++ body.sequence; }
     else
       body
       // {
         script = (body.script or { }) // {
-          action = steps ++ ((body.script or { }).action or [ ]);
+          action = unmuteSteps args ++ ((body.script or { }).action or [ ]);
         };
       };
 

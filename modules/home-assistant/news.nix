@@ -76,10 +76,11 @@ in
         ];
         unmuteAndPlay =
           file:
-          (lib.ha.voice.unmuteSatellite {
+          lib.ha.voice.unmuteSteps {
             inherit config;
             fallback = cfg.fallbackTarget;
-          } { sequence = mkPlay file; }).sequence;
+          }
+          ++ mkPlay file;
       in
       lib.mapAttrs (name: _: unmuteAndPlay (filename name)) cfg.feeds
       // {
