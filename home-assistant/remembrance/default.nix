@@ -68,7 +68,6 @@ in
           interval = 60;
           limit = 30;
         };
-        # Up to ten minutes.
         alarm = {
           interval = every sounds.alarmclock;
           limit = 600;
