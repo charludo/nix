@@ -36,11 +36,9 @@ let
       t
   ) cfg.times;
   heatSlots = lib.filter (s: s.degrees != null) slots;
-  heatThresholds =
-    "{"
-    + lib.concatStringsSep ", " (map (s: "'${timeSlug s.time}': ${toString s.degrees}") heatSlots)
-    + "}";
-  heatSlugList = "[" + lib.concatStringsSep ", " (map (s: "'${timeSlug s.time}'") heatSlots) + "]";
+  heatThresholds = builtins.toJSON (
+    lib.listToAttrs (map (s: lib.nameValuePair (timeSlug s.time) s.degrees) heatSlots)
+  );
 
   skipForRain = [
     {
@@ -215,7 +213,7 @@ in
                 # Only auto-disable a heat slot that was auto-enabled by the heat
                 # override; a slot the user enabled manually stays on.
                 condition = "template";
-                value_template = "{{ trigger.id in ${heatSlugList} and is_state(${autoEntity}, 'on') }}";
+                value_template = "{{ is_state(${autoEntity}, 'on') }}";
               }
             ];
             "then" = [
@@ -245,7 +243,7 @@ in
                 # already manually enabled it, do nothing so it is not marked auto.
                 condition = "template";
                 value_template = ''
-                  {% set thr = ${heatThresholds}.get(trigger.id, -999) %}
+                  {% set thr = ${heatThresholds}[trigger.id] %}
                   {{ (states('${e.sensor.max_temp_90min}') | float(-999)) > thr
                      and is_state(${slotEntity}, 'off') }}
                 '';
