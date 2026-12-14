@@ -91,4 +91,25 @@ rec {
       default = [ ];
       inherit description;
     };
+
+  storageFileRule =
+    pkgs: configDir:
+    {
+      key,
+      version,
+      minor_version,
+      data,
+    }:
+    "L+ ${configDir}/.storage/${key} - - - - ${
+      pkgs.writeText key (
+        builtins.toJSON {
+          inherit
+            key
+            version
+            minor_version
+            data
+            ;
+        }
+      )
+    }";
 }

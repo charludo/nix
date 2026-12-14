@@ -26,25 +26,19 @@ in
   };
 
   config = lib.mkIf (cfg.persons != { }) {
-    systemd.tmpfiles.rules =
-      let
-        registryFile = pkgs.writeText "person" (
-          builtins.toJSON {
-            version = 2;
-            minor_version = 1;
-            key = "person";
-            data.items = lib.mapAttrsToList (name: _: {
-              id = lib.ha.mkSlug name;
-              inherit name;
-              user_id = null;
-              device_trackers = [ ];
-              picture = null;
-            }) cfg.persons;
-          }
-        );
-      in
-      [
-        "L+ ${config.services.home-assistant.configDir}/.storage/person - - - - ${registryFile}"
-      ];
+    systemd.tmpfiles.rules = [
+      (lib.ha.storageFileRule pkgs config.services.home-assistant.configDir {
+        key = "person";
+        version = 2;
+        minor_version = 1;
+        data.items = lib.mapAttrsToList (name: _: {
+          id = lib.ha.mkSlug name;
+          inherit name;
+          user_id = null;
+          device_trackers = [ ];
+          picture = null;
+        }) cfg.persons;
+      })
+    ];
   };
 }
