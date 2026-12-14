@@ -31,9 +31,5 @@ in
     services.home-assistant.extraPackages = python3Packages: [
       python3Packages.paho-mqtt
     ];
-
-    systemd.tmpfiles.rules = [
-      "L+ ${config.services.home-assistant.configDir}/custom_icons - - - - ${../../home-assistant/assets/bambu_icons}"
-    ];
   };
 }
