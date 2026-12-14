@@ -4,6 +4,8 @@ let
   inherit (r) area callService;
   inherit (lib.ha.voice) respond;
 
+  fuerWann = "Für wann?";
+
   tage = r.repeatSlots;
   days = r.repeatDays;
 
@@ -234,16 +236,13 @@ in
             {%- set sanft = 'Sanfter ' if wecker_sanft is defined else "" -%}
             {{ sanft }}Wecker {{ wann_geplant(res) }} gestellt
             {{- ', mit der Playlist ' ~ wecker_wunsch if wecker_wunsch is defined else (', mit Musik' if wecker_musik is defined else "") -}}.
-          {%- elif res.reason == 'no time' -%}Für wann?
+          {%- elif res.reason == 'no time' -%}${fuerWann}
           ${r.notUnderstood}
           ${r.failed}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
-        reprompt = {
-          type = "wecker_wann";
-          text = "{% if action_response.reason == 'no time' %}Für wann?{% endif %}";
-        };
+        reprompt = r.askIf "wecker_wann" "no time" fuerWann;
       };
       answers.wecker_wann = [
         {

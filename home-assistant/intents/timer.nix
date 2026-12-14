@@ -3,6 +3,8 @@ let
   r = lib.ha.remembrance;
   inherit (r) area callService;
 
+  fuerWieLange = "Für wie lange?";
+
   # `label`: a timer's name as said ("Nudel", "60 Minuten", "Eine Stunde");
   # `text`: a duration as said.
   lists = {
@@ -129,7 +131,7 @@ in
 {
   hass.voice.intents = {
     TimerOhneDauer = askDuration {
-      question = "Für wie lange?";
+      question = fuerWieLange;
       sentences = [
         "(Stelle|Setze|Mach) [einen] Timer"
         "Timer starten"
@@ -182,15 +184,12 @@ in
           {%- set t = res['items'][0] if res['items'] else none -%}
           {%- if res.status == 'ok' -%}
             {{ timer_name(t) }}{{ ' auf ' ~ dauer(t.duration) if t.label else "" }} - ab jetzt.
-          {%- elif res.reason == 'no duration' -%}Für wie lange?
+          {%- elif res.reason == 'no duration' -%}${fuerWieLange}
           ${r.notUnderstood}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
-        reprompt = {
-          type = "timer_stellen_dauer";
-          text = "{% if action_response.reason == 'no duration' %}Für wie lange?{% endif %}";
-        };
+        reprompt = r.askIf "timer_stellen_dauer" "no duration" fuerWieLange;
       };
       answers.timer_stellen_dauer = [
         {

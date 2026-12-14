@@ -247,6 +247,12 @@ rec {
     text = "{% if action_response.status == 'ambiguous' %}${text}{% endif %}";
   };
 
+  # Like `askWhich`, for an action that failed with `reason`.
+  askIf = set: reason: text: {
+    type = set;
+    text = "{% if action_response.reason == '${reason}' %}${text}{% endif %}";
+  };
+
   # Answers to a failed calendar write, as Jinja `elif` branches on `res`.
   failed = ''
     {%- elif res.reason == 'in_the_past' -%}Dieser Zeitpunkt ist schon vorbei.

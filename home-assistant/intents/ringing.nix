@@ -5,6 +5,8 @@ let
   e = config.hass.entities;
   inherit (lib.ha.voice) replyEffect respondWith;
 
+  wieLange = "Wie lange?";
+
   # Snooze what rings (or rang) of `kind` for the duration said ("10
   # Minuten"), or until the time said ("um 7"); `verb`: "Okay, ich <verb>
   # dich …", `noneText`: the answer when nothing of that kind rang.
@@ -51,15 +53,12 @@ let
             Okay, ich ${verb} dich {{ 'in ' ~ dauer(delay) if delay < 3600 else zeitpunkt(res.at) }} noch mal.
           {%- elif res.reason == 'in_the_past' -%}Dieser Zeitpunkt ist schon vorbei.
           {%- elif res.status == 'no_match' -%}${noneText}
-          {%- elif res.reason == 'no time' -%}Wie lange?
+          {%- elif res.reason == 'no time' -%}${wieLange}
           ${r.notUnderstood}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
-        reprompt = {
-          type = set;
-          text = "{% if action_response.reason == 'no time' %}Wie lange?{% endif %}";
-        };
+        reprompt = r.askIf set "no time" wieLange;
       };
     };
 in
