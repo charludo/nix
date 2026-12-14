@@ -42,6 +42,7 @@ in
               id = lib.mkOption {
                 type = lib.types.str;
                 readOnly = true;
+                default = lib.replaceStrings [ "ä" "ö" "ü" ] [ "ae" "oe" "ue" ] (lib.toLower config.name);
                 description = "Name without umlauts, for intent names and scheduled action ids";
               };
               said = lib.mkOption {
@@ -65,7 +66,6 @@ in
                 description = "Opposite-corner Y coordinate";
               };
             };
-            config.id = lib.replaceStrings [ "ä" "ö" "ü" ] [ "ae" "oe" "ue" ] (lib.toLower config.name);
           }
         )
       );
