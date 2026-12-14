@@ -140,15 +140,15 @@ let
     {%- endif -%}
   '';
 
-  playSound = kind: extra: {
+  playSound = kind: volume: {
     action = "media_player.play_media";
     target.entity_id = "{{ target }}";
     data = {
       announce = true;
       media_content_id = soundUrls.${kind};
       media_content_type = "music";
-    }
-    // lib.optionalAttrs (extra != { }) { inherit extra; };
+      extra.volume = volume;
+    };
   };
 
   # Reminders: chime, the text; 5 s after the text has been said the same
@@ -156,14 +156,13 @@ let
   # in between (a reminder that timed out does not count).
   reminderTwice =
     let
-      volume.volume = announceVolume;
       noneRinging = "ids | select('in', state_attr('binary_sensor.remembrance_ringing', 'items') | default([], true) | map(attribute='id') | list) | list | length == 0";
     in
     [
       {
         repeat.count = 2;
         repeat.sequence = [
-          (playSound "reminder" volume)
+          (playSound "reminder" announceVolume)
           # A breather between the chime and the text.
           {
             delay.milliseconds =
@@ -361,7 +360,7 @@ in
             value_template = "{{ timers | length > 0 }}";
           }
         ];
-        "then" = [ (playSound "timer" { volume = announceVolume; }) ];
+        "then" = [ (playSound "timer" announceVolume) ];
       }
       {
         "if" = [
@@ -383,7 +382,7 @@ in
                 sequence = musicRound;
               }
             ];
-            default = [ (playSound "alarmclock" { volume = chimeVolume; }) ];
+            default = [ (playSound "alarmclock" chimeVolume) ];
           }
         ];
       }
