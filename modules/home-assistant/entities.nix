@@ -10,14 +10,6 @@ in
     description = "Type-safe entity ID tree indexed by HA domain then device/entity slug";
   };
 
-  options.hass.areaNames = lib.mkOption {
-    type = lib.types.attrsOf lib.types.str;
-    readOnly = true;
-    description = "Area display name by area slug, for the `area` of devices";
-  };
-
-  config.hass.areaNames = lib.mapAttrs (_: a: a.name) cfg.entities.area;
-
   config.hass.entities = lib.mkMerge (
     let
       deviceEntities =

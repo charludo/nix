@@ -39,6 +39,13 @@ in
     );
   };
 
+  options.hass.areaNames = lib.mkOption {
+    type = lib.types.attrsOf lib.types.str;
+    readOnly = true;
+    default = lib.mapAttrs' (name: _: lib.nameValuePair (lib.ha.mkSlug name) name) cfg.areas;
+    defaultText = lib.literalExpression "mapAttrs' (name: _: nameValuePair (mkSlug name) name) config.hass.areas";
+    description = "Area display name by area slug, for the `area` of devices";
+  };
   config = lib.mkIf (cfg.areas != { }) {
     systemd.tmpfiles.rules = [
       (lib.ha.storageFileRule pkgs config.services.home-assistant.configDir {
