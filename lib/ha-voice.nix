@@ -149,7 +149,7 @@ rec {
 
   area = "{{ ${areaExpr} }}";
   hasSatelliteTarget = "{{ area_to_target.get(${areaExpr}) is not none }}";
-  satelliteTarget = "{{ area_to_target[preferred_area_id] }}";
+  satelliteTarget = "{{ area_to_target[${areaExpr}] }}";
   satelliteTargetOr = fallback: ''{{ area_to_target.get(${areaExpr}) or "${fallback}" }}'';
 
   # `expr` (a Jinja expression) is a speaker; the volume tts_relay speaks at
