@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   e = config.hass.entities;
+  a = config.hass.areaNames;
   cfg = config.hass.bewasserung;
 
   timeSlug = lib.replaceStrings [ ":" ] [ "_" ];
