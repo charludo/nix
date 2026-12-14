@@ -60,7 +60,6 @@ rec {
       p: if p == "" then "" else (lib.toUpper (builtins.substring 0 1 p)) + (builtins.substring 1 (-1) p)
     ) (lib.splitString "_" (mkSlug name));
 
-  # Option name of a zigbee/bluetooth device sub-entity list -> its HA domain.
   subEntityDomains = {
     binary_sensor = "binary_sensor";
     diagnostic = "sensor";
@@ -71,8 +70,7 @@ rec {
     switch = "switch";
   };
 
-  # HA domain -> the `hass.devices` registry that holds its entities.
-  deviceDomains = devices: {
+  registriesByDomain = devices: {
     input_boolean = devices.input_booleans;
     input_number = devices.input_numbers;
     media_player = devices.media_players;

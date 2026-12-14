@@ -52,7 +52,7 @@ in
           ${domain} = lib.mapAttrs (slug: _: "${domain}.${slug}") source;
         })
         (
-          lib.ha.deviceDomains cfg.devices
+          lib.ha.registriesByDomain cfg.devices
           // {
             script = cfg.scripts;
             automation = cfg.automations;

@@ -65,7 +65,7 @@ in
                   entity_id = "${domain}.${slug}";
                   area_slug = lib.ha.mkSlug v.area;
                 }) (lib.filterAttrs (_: v: v.area != null) source)
-              ) (lib.ha.deviceDomains config.hass.devices)
+              ) (lib.ha.registriesByDomain config.hass.devices)
             )
           )
         );
