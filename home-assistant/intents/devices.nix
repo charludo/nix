@@ -39,7 +39,7 @@ let
     }) d.aliases
   ) devices;
 
-  spokenName = "state_attr(geraet, 'friendly_name') or Gerät";
+  spokenName = "state_attr(geraet, 'friendly_name') or 'Gerät'";
 
   # The room lights: the lights declared in this config. HA's light domain
   # also holds the printer's chamber light and the satellite's LED ring, and
