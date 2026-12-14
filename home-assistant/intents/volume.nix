@@ -67,32 +67,7 @@ in
     // {
       MusikLautstaerke = silent (unmute {
         sentences = [ "Lautstärke {level}" ];
-        # STT writes the numbers out, and closest_intent only knows a range's digits.
-        lists.level.values = lib.concatLists (
-          lib.imap1
-            (n: word: [
-              {
-                "in" = word;
-                out = n;
-              }
-              {
-                "in" = toString n;
-                out = n;
-              }
-            ])
-            [
-              "eins"
-              "zwei"
-              "drei"
-              "vier"
-              "fünf"
-              "sechs"
-              "sieben"
-              "acht"
-              "neun"
-              "zehn"
-            ]
-        );
+        lists.level.values = lib.ha.voice.numberSlotValues 1 10;
         script.action = setVolume "{{ (level | int) / 10 }}";
       });
 
