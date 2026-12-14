@@ -92,6 +92,7 @@
   # timer, reminder and alarm intents, `duckling.time` for the weather and
   # sun intents.
   hass.duckling.enable = true;
-  # PT-P300BT label printer, over the Bluetooth dongle passed through to the VM (shared with the wall clock).
+  # PT-P300BT label printer, over the Bluetooth dongle passed through to the
+  # VM (shared with the wall clock).
   hass.labelprinter.enable = true;
 }
