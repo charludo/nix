@@ -20,7 +20,6 @@ in
 
     hardware.bluetooth.enable = true;
 
-    # The module only allows Bluetooth sockets for integrations it knows of.
     systemd.services.home-assistant.serviceConfig.RestrictAddressFamilies = [ "AF_BLUETOOTH" ];
   };
 }
