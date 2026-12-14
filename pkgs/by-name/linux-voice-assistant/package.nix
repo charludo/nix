@@ -12,7 +12,8 @@ let
   # nixpkgs marks this broken on aarch64 (its vendored libtensorflowlite_c
   # segfaults there), but LVA imports it unconditionally. Unbroken so LVA
   # can at least start; only openWakeWord models call into it, so stick to
-  # microWakeWord models on the Pi until that's verified.
+  # microWakeWord models on the Pi until that's verified. The checks are
+  # skipped because they hit the same segfault.
   pyopen-wakeword = python3Packages.pyopen-wakeword.overridePythonAttrs (old: {
     doCheck = false;
     meta = old.meta // {
@@ -20,16 +21,16 @@ let
     };
   });
 in
-python3Packages.buildPythonApplication rec {
+python3Packages.buildPythonApplication (finalAttrs: {
   pname = "linux-voice-assistant";
-  version = "1.1.15";
+  version = "2.2.1";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "OHF-Voice";
     repo = "linux-voice-assistant";
-    tag = "v${version}";
-    hash = "sha256-n/d5+hwivoInpjrx5Wnv7WGPnyH9xmXFLD4Nvdc3M5A=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-bj3Wzh9IM/XZHsvk80YXMjmf0FGFK0j99KJ/oniWrVw=";
   };
 
   build-system = with python3Packages; [
@@ -37,47 +38,8 @@ python3Packages.buildPythonApplication rec {
     setuptools-scm
   ];
 
-  patches = [
-    # Name the wake word in the peripheral API's `wake_word_detected` event
-    # and the reason in `pipeline_error`, as its docs promise; upstream sends
-    # both without data. Used by the activation log.
-    ./wake-word-event-data.patch
-    # `--wake-word-score-floor`: report every peak of a wake word's score
-    # (`wake_word_score` event), detected or not. Used by the activation log
-    # to collect near misses.
-    ./wake-word-scores.patch
-    # `--stt-pre-roll`: start every STT stream with this much audio from
-    # before the wake word detection (silence for streams without one), so
-    # commands said straight after the wake word keep their start and the
-    # STT hears them in context. The STT server strips the wake word again
-    # (wyoming-parakeet-npu's wake-word-pre-roll.patch). The pre-roll starts
-    # with an inaudible marker, so the server can tell these streams from
-    # other clients' (the phone app sends none).
-    ./stt-pre-roll.patch
-    # Report a reply as finished when it has been heard, not when its last
-    # audio entered mpv's output buffer: with audio-stream-silence, end-file
-    # fires up to `audio-buffer` early (0.75 s measured), so a follow-up
-    # question's mic opened, and Home Assistant heard "finished", too soon.
-    ./tts-finished-when-heard.patch
-    # `--audio-buffer`: mpv's output buffer, hard-coded to 0.8 s upstream
-    # (for PulseAudio/PipeWire). Every sound plays that much later.
-    ./audio-buffer-option.patch
-  ];
-
-  # The version is meant to come from git (setuptools-scm) for the package
-  # metadata and from version.txt (written by upstream's Docker build) at
-  # runtime; neither exists in a source tarball.
-  postPatch = ''
-    substituteInPlace pyproject.toml \
-      --replace-fail 'dynamic = ["version"]' 'version = "${version}"'
-    echo ${version} > version.txt
-  '';
-
-  # Upstream pins exact versions; nixpkgs is ahead on both.
-  pythonRelaxDeps = [
-    "aioesphomeapi"
-    "websockets"
-  ];
+  # Upstream pins an exact websockets version; nixpkgs is behind.
+  pythonRelaxDeps = [ "websockets" ];
   # Provided by nixpkgs' `mpv`, whose dist name differs.
   pythonRemoveDeps = [ "python-mpv" ];
 
@@ -89,6 +51,7 @@ python3Packages.buildPythonApplication rec {
       mpv # PyPI name: python-mpv
       netifaces2
       numpy
+      pulsectl-asyncio
       soundcard
       types-protobuf
       webrtc-noise-gain
@@ -114,12 +77,27 @@ python3Packages.buildPythonApplication rec {
   # Default wake word and sound directories resolve to the module's parent
   # (site-packages here), but the wheel doesn't ship them.
   postInstall = ''
-    cp -r wakewords sounds version.txt $out/${python3Packages.python.sitePackages}/
+    cp -r wakewords sounds $out/${python3Packages.python.sitePackages}/
   '';
+
+  nativeCheckInputs = with python3Packages; [
+    pytest-asyncio
+    pytestCheckHook
+  ];
+
+  enabledTestPaths = [ "tests/unit" ];
 
   pythonImportsCheck = [ "linux_voice_assistant" ];
 
   passthru = { inherit pymicro-features pymicro-wakeword; };
 
-  meta.mainProgram = "linux-voice-assistant";
-}
+  meta = {
+    description = "Linux voice assistant for Home Assistant using the ESPHome protocol";
+    homepage = "https://github.com/OHF-Voice/linux-voice-assistant";
+    changelog = "https://github.com/OHF-Voice/linux-voice-assistant/releases/tag/${finalAttrs.src.tag}";
+    license = lib.licenses.asl20;
+    maintainers = [ ];
+    mainProgram = "linux-voice-assistant";
+    platforms = lib.platforms.linux;
+  };
+})
