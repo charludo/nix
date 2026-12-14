@@ -19,6 +19,7 @@ let
           (import ./home-assistant.nix { inherit lib; })
           // (import ./ha-dashboard.nix { inherit lib; })
           // {
+            voice = import ./ha-voice.nix { inherit lib; };
             remembrance = import ./ha-remembrance.nix { inherit lib; };
           };
         helpers = import ./helpers.nix { inherit lib; };
