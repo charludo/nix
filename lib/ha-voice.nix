@@ -181,12 +181,7 @@ rec {
       unmute =
         if fallback == null then
           {
-            "if" = [
-              {
-                condition = "template";
-                value_template = hasSatelliteTarget;
-              }
-            ];
+            "if" = hasSatelliteTarget;
             "then" = [ (muteStep satelliteTarget false) ];
           }
         else

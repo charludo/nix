@@ -60,12 +60,7 @@ let
   # Step: stop here when `condition` (a template) holds, with
   # `{status: invalid, reason}` as the response the speech reads.
   stopIf = condition: reason: {
-    "if" = [
-      {
-        condition = "template";
-        value_template = condition;
-      }
-    ];
+    "if" = condition;
     "then" = voice.respond {
       status = "invalid";
       inherit reason;
