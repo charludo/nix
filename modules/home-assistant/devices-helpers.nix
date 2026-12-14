@@ -83,27 +83,8 @@ in
     };
   };
 
-  config.services.home-assistant.config = lib.mkMerge [
-    (lib.mkIf (cfg.input_booleans != { }) {
-      input_boolean = lib.mapAttrs (
-        _: v: lib.filterAttrs (_: x: x != null) { inherit (v) name icon initial; }
-      ) cfg.input_booleans;
-    })
-    (lib.mkIf (cfg.input_numbers != { }) {
-      input_number = lib.mapAttrs (
-        _: v:
-        lib.filterAttrs (_: x: x != null) {
-          inherit (v)
-            name
-            min
-            max
-            step
-            initial
-            icon
-            unit_of_measurement
-            ;
-        }
-      ) cfg.input_numbers;
-    })
-  ];
+  config.services.home-assistant.config = {
+    input_boolean = lib.mapAttrs (_: v: removeAttrs v [ "area" ]) cfg.input_booleans;
+    input_number = lib.mapAttrs (_: v: removeAttrs v [ "area" ]) cfg.input_numbers;
+  };
 }
