@@ -324,6 +324,7 @@ in
     icon = "mdi:bell-ring";
     mode = "parallel";
     sequence = [
+      # Three variables steps: the templates of each read the variables of the ones before.
       {
         variables = {
           player = "{{ ${builtins.toJSON musicPlayer}.get(target, target) }}";
