@@ -15,6 +15,8 @@ let
     "{{ {'sunny':'sonnig','clear-night':'klar','cloudy':'bewölkt','partlycloudy':'teilweise bewölkt','rainy':'regnerisch','pouring':'stark regnerisch','lightning':'gewittrig','lightning-rainy':'gewittrig mit Regen','snowy':'schneit','snowy-rainy':'Schneeregen','fog':'neblig','hail':'Hagel','windy':'windig','windy-variant':'windig','exceptional':'außergewöhnlich'}.get(${expr}, ${expr}) }}";
 
   weekday = expr: "{{ wochentag(as_local(as_datetime(${expr}))) }}";
+  # A day of a daily forecast `d`: "Montag: sonnig, 3 bis 12 Grad."
+  tagesVorhersage = "${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.";
 
   # When a question is about ("morgen", "heute Morgen um 4", "am
   # Wochenende", "heute Nacht"), read by Duckling (`duckling.time`), about
@@ -206,7 +208,7 @@ let
         stunden = "{{ W }} wird es ${cond "meist.c"} mit ${num "temps | max"} Grad und einer Tiefsttemperatur von ${num "temps | min"} Grad. Niederschlag: ${num "p"} Millimeter.";
         tage = ''
           {% for d in fc.ds -%}
-            ${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.
+            ${tagesVorhersage}
           {% endfor %}
         '';
       };
@@ -670,7 +672,7 @@ in
         speech.text = ''
           ${jinja}
           {% for d in action_response.daily if as_local(as_datetime(d.datetime)).date() > now().date() -%}
-            ${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.
+            ${tagesVorhersage}
           {% else -%}
             Dafür habe ich keine Vorhersage.
           {% endfor %}
