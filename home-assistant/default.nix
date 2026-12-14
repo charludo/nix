@@ -17,7 +17,6 @@
     ./botty.nix
     ./buttons.nix
     ./database.nix
-    ./duckling.nix
     ./lgtv.nix
     ./misc.nix
     ./music-assistant.nix
@@ -89,8 +88,10 @@
   hass.bambu.enable = true;
   hass.mallard.enable = true;
   hass.closestIntent.enable = true;
-  # Over the Bluetooth dongle passed through to the VM; the clock is added in the UI.
-  hass.echoWallClock.enable = true;
+  # Times, durations and numbers in what was said: `duckling.parse` for the
+  # timer, reminder and alarm intents, `duckling.time` for the weather and
+  # sun intents.
+  hass.duckling.enable = true;
   # PT-P300BT label printer, over the same dongle.
   hass.labelprinter.enable = true;
 }

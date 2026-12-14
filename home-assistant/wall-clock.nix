@@ -73,6 +73,9 @@ let
   };
 in
 {
+  # Over the Bluetooth dongle passed through to the VM; the clock is added in the UI.
+  hass.echoWallClock.enable = true;
+
   hass.scripts.wall_clock_mirror = {
     alias = "Wanduhr: Remembrance spiegeln";
     description = "Bringt die Wanduhr auf den Stand von Remembrance (Timer, Wecker, Erinnerungen).";
