@@ -25,6 +25,7 @@ let
     "sun"
   ];
   dayNames = lib.listToAttrs (lib.zipListsWith lib.nameValuePair everyDay voice.weekdays);
+  dayAdverbs = lib.mapAttrs (_: name: lib.toLower name + "s") dayNames;
 
   # A repeat as said ("werktags", "jeden Montag", "samstags"), as weekdays.
   repeat =
@@ -38,7 +39,13 @@ let
     ++ repeat [ "täglich" "jeden Tag" ] everyDay
     ++ repeat [ "am Wochenende" ] (lib.drop 5 everyDay)
     ++ lib.concatMap (
-      day: repeat [ "${lib.toLower dayNames.${day}}s" "jeden ${dayNames.${day}}" ] [ day ]
+      day:
+      repeat
+        [
+          dayAdverbs.${day}
+          "jeden ${dayNames.${day}}"
+        ]
+        [ day ]
     ) everyDay;
   repeatTags = map (i: "wecker_tag${toString i}") [
     1
@@ -103,7 +110,7 @@ let
   # (weekdays as `mon`…`sun`)
   tage = ''
     {%- macro tage(days) -%}
-      {%- set namen = ${builtins.toJSON (lib.mapAttrs (_: name: lib.toLower name + "s") dayNames)} -%}
+      {%- set namen = ${builtins.toJSON dayAdverbs} -%}
       {%- if days | length == 7 -%}jeden Tag
       {%- elif days | length == 5 and 'sat' not in days and 'sun' not in days -%}werktags
       {%- elif days | length == 2 and 'sat' in days and 'sun' in days -%}am Wochenende
