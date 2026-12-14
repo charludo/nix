@@ -7,16 +7,11 @@
 }:
 let
   cfg = config.hass.reconciler;
+  url = "http://127.0.0.1:8123";
 in
 {
   options.hass.reconciler = {
     enable = lib.mkEnableOption "pushing Nix-declared device names and entity area assignments into HA via the websocket API";
-
-    url = lib.mkOption {
-      type = lib.types.str;
-      default = "http://127.0.0.1:8123";
-      description = "Base URL of the local Home Assistant instance";
-    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -95,7 +90,7 @@ in
         # The reconciler retries itself; after giving up, the unit must not fail.
         script = ''
           ${lib.getExe pkgs.ours.home-assistant.ha-reconciler} \
-            --url ${lib.escapeShellArg cfg.url} \
+            --url ${lib.escapeShellArg url} \
             --token-file "$CREDENTIALS_DIRECTORY/token" \
             --manifest ${zhaManifestFile} \
             --bluetooth-manifest ${bluetoothManifestFile} \

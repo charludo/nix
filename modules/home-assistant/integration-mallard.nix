@@ -7,6 +7,8 @@
 }:
 let
   cfg = config.hass.mallard;
+  port = 8000;
+  url = "http://127.0.0.1:${toString port}";
 
   hass-mallard = pkgs.buildHomeAssistantComponent {
     owner = "charludo";
@@ -18,26 +20,13 @@ in
 {
   options.hass.mallard = {
     enable = lib.mkEnableOption "mallard, resolving spoken music requests to library tracks";
-
-    port = lib.mkOption {
-      type = lib.types.port;
-      default = 8000;
-      description = "Port mallard listens on (localhost only)";
-    };
-
-    url = lib.mkOption {
-      type = lib.types.str;
-      readOnly = true;
-      default = "http://127.0.0.1:${toString cfg.port}";
-      description = "mallard's local base URL";
-    };
   };
 
   config = lib.mkIf cfg.enable {
     services.mallard = {
       enable = true;
       host = "127.0.0.1";
-      inherit (cfg) port;
+      inherit port;
       enrichment.enable = true;
       sync = {
         enable = true;
@@ -68,7 +57,7 @@ in
     services.home-assistant.customComponents = [ hass-mallard ];
     services.home-assistant.config.mallard = [
       {
-        inherit (cfg) url;
+        inherit url;
         language = "de";
         # true = say it, false = don't, null = mallard's default.
         options = {
