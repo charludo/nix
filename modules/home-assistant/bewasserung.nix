@@ -41,6 +41,50 @@ let
     + lib.concatStringsSep ", " (map (s: "'${timeSlug s.time}': ${toString s.degrees}") heatSlots)
     + "}";
   heatSlugList = "[" + lib.concatStringsSep ", " (map (s: "'${timeSlug s.time}'") heatSlots) + "]";
+
+  skipForRain = [
+    {
+      action = e.person.charlotte.notify;
+      data.message = ''
+        {% set r8 = states('${e.sensor.cumulative_rain_8h}') | float(0) %}
+        {% if r8 > 4 %}
+          Pumpe nicht aktiviert: {{ '%.1f' | format(r8) }}mm Regen in den letzten 8h.
+        {% else %}
+          Pumpe nicht aktiviert: {{ '%.1f' | format(states('${e.sensor.cumulative_rain_24h}') | float(0)) }}mm Regen in den letzten 24h.
+        {% endif %}
+      '';
+    }
+    {
+      action = "input_boolean.turn_on";
+      target.entity_id = e.input_boolean.pumpe_uebersprungen;
+    }
+  ];
+
+  startPump = [
+    {
+      action = "switch.turn_on";
+      target.entity_id = e.switch.steckdose_wasserpumpe.switch;
+    }
+    {
+      "if" = [
+        {
+          condition = "state";
+          entity_id = e.input_boolean.pumpe_uebersprungen;
+          state = "on";
+        }
+      ];
+      "then" = [
+        {
+          action = e.person.charlotte.notify;
+          data.message = "Pumpe reaktiviert.";
+        }
+        {
+          action = "input_boolean.turn_off";
+          target.entity_id = e.input_boolean.pumpe_uebersprungen;
+        }
+      ];
+    }
+  ];
 in
 {
   options.hass.bewasserung = {
@@ -148,48 +192,8 @@ in
                     ];
                   }
                 ];
-                "then" = [
-                  {
-                    action = e.person.charlotte.notify;
-                    data.message = ''
-                      {% set r8 = states('${e.sensor.cumulative_rain_8h}') | float(0) %}
-                      {% if r8 > 4 %}
-                        Pumpe nicht aktiviert: {{ '%.1f' | format(r8) }}mm Regen in den letzten 8h.
-                      {% else %}
-                        Pumpe nicht aktiviert: {{ '%.1f' | format(states('${e.sensor.cumulative_rain_24h}') | float(0)) }}mm Regen in den letzten 24h.
-                      {% endif %}
-                    '';
-                  }
-                  {
-                    action = "input_boolean.turn_on";
-                    target.entity_id = e.input_boolean.pumpe_uebersprungen;
-                  }
-                ];
-                "else" = [
-                  {
-                    action = "switch.turn_on";
-                    target.entity_id = e.switch.steckdose_wasserpumpe.switch;
-                  }
-                  {
-                    "if" = [
-                      {
-                        condition = "state";
-                        entity_id = e.input_boolean.pumpe_uebersprungen;
-                        state = "on";
-                      }
-                    ];
-                    "then" = [
-                      {
-                        action = e.person.charlotte.notify;
-                        data.message = "Pumpe reaktiviert.";
-                      }
-                      {
-                        action = "input_boolean.turn_off";
-                        target.entity_id = e.input_boolean.pumpe_uebersprungen;
-                      }
-                    ];
-                  }
-                ];
+                "then" = skipForRain;
+                "else" = startPump;
               }
             ];
           }
