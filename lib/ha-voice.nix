@@ -142,7 +142,7 @@ rec {
             area = config.hass.devices.media_players.${slug}.area or null;
           in
           if area == null then null else lib.nameValuePair (lib.ha.mkSlug area) r.target
-        ) (config.hass.ttsRelay or [ ])
+        ) config.hass.ttsRelay
       )
     );
 
