@@ -46,6 +46,7 @@ in
     defaultText = lib.literalExpression "mapAttrs' (name: _: nameValuePair (mkSlug name) name) config.hass.areas";
     description = "Area display name by area slug, for the `area` of devices";
   };
+
   config = lib.mkIf (cfg.areas != { }) {
     systemd.tmpfiles.rules = [
       (lib.ha.storageFileRule pkgs config.services.home-assistant.configDir {
