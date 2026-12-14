@@ -31,30 +31,43 @@ in
   options.hass.botty = {
     zones = lib.mkOption {
       type = lib.types.attrsOf (
-        lib.types.submodule {
-          options = {
-            name = lib.mkOption {
-              type = lib.types.str;
-              description = "Room name as spoken and shown";
+        lib.types.submodule (
+          { config, ... }:
+          {
+            options = {
+              name = lib.mkOption {
+                type = lib.types.str;
+                description = "Room name as spoken and shown";
+              };
+              id = lib.mkOption {
+                type = lib.types.str;
+                readOnly = true;
+                description = "Name without umlauts, for intent names and scheduled action ids";
+              };
+              said = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                description = "How the room is said in \"Lass Botty … <said> reinigen\"";
+              };
+              x1 = lib.mkOption {
+                type = lib.types.int;
+                description = "First-corner X coordinate (vacuum map space)";
+              };
+              y1 = lib.mkOption {
+                type = lib.types.int;
+                description = "First-corner Y coordinate (vacuum map space)";
+              };
+              x2 = lib.mkOption {
+                type = lib.types.int;
+                description = "Opposite-corner X coordinate";
+              };
+              y2 = lib.mkOption {
+                type = lib.types.int;
+                description = "Opposite-corner Y coordinate";
+              };
             };
-            x1 = lib.mkOption {
-              type = lib.types.int;
-              description = "First-corner X coordinate (vacuum map space)";
-            };
-            y1 = lib.mkOption {
-              type = lib.types.int;
-              description = "First-corner Y coordinate (vacuum map space)";
-            };
-            x2 = lib.mkOption {
-              type = lib.types.int;
-              description = "Opposite-corner X coordinate";
-            };
-            y2 = lib.mkOption {
-              type = lib.types.int;
-              description = "Opposite-corner Y coordinate";
-            };
-          };
-        }
+            config.id = lib.replaceStrings [ "ä" "ö" "ü" ] [ "ae" "oe" "ue" ] (lib.toLower config.name);
+          }
+        )
       );
       default = { };
       description = "Vacuum zone rectangles";
@@ -97,6 +110,15 @@ in
       area = config.hass.areaNames.wohnzimmer;
     };
   };
+
+  config.hass.scheduledActions = lib.mapAttrs' (
+    slug: z:
+    lib.nameValuePair z.id {
+      name = "${z.name} reinigen";
+      inherit (z) said;
+      steps = cfg.cleanRoom.${slug};
+    }
+  ) cfg.zones;
 
   config.hass.botty.vacuumCmd = vacuumCmd;
 

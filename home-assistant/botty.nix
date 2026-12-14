@@ -12,6 +12,11 @@
     zones = {
       sofa = {
         name = "Sofa";
+        said = [
+          "vor dem Sofa"
+          "vor dem Fernseher"
+          "das Sofa"
+        ];
         x1 = 24601;
         y1 = 23474;
         x2 = 27927;
@@ -19,6 +24,10 @@
       };
       kueche = {
         name = "Küche";
+        said = [
+          "die Küche"
+          "Küche"
+        ];
         x1 = 29859;
         y1 = 21837;
         x2 = 31409;
@@ -26,6 +35,10 @@
       };
       wohnzimmer = {
         name = "Wohnzimmer";
+        said = [
+          "das Wohnzimmer"
+          "Wohnzimmer"
+        ];
         x1 = 24800;
         y1 = 18350;
         x2 = 32950;
@@ -33,6 +46,11 @@
       };
       buro = {
         name = "Büro";
+        said = [
+          "das Büro"
+          "das Arbeitszimmer"
+          "Büro"
+        ];
         x1 = 24750;
         y1 = 16100;
         x2 = 28050;
