@@ -61,11 +61,13 @@ in
                   "SA"
                   "SU"
                 ];
+                description = "Weekday of the regular collection.";
               };
 
               everyWeeks = lib.mkOption {
                 type = lib.types.ints.positive;
                 default = 1;
+                description = "Collect every this many weeks.";
               };
 
               start = lib.mkOption {
@@ -93,11 +95,13 @@ in
               cancelled = lib.mkOption {
                 type = lib.types.listOf date;
                 default = [ ];
+                description = "Regular dates on which nothing is collected.";
               };
 
               extraDates = lib.mkOption {
                 type = lib.types.listOf date;
                 default = [ ];
+                description = "Additional collection dates outside the regular interval.";
               };
 
               sensor = lib.mkOption {
