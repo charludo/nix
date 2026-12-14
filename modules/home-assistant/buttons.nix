@@ -41,9 +41,11 @@ in
         {
           trigger = "event";
           event_type = "zha_event";
-          event_data.device_ieee = lib.toLower (config.hass.devices.zigbee.${name}
+          event_data.device_ieee = lib.toLower (
+            (config.hass.devices.zigbee.${name}
               or (throw "hass.buttons: no hass.devices.zigbee entry named \"${name}\"")
-            ).id;
+            ).id
+          );
         }
       ];
       action = [
