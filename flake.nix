@@ -69,7 +69,7 @@
     hass-tts-relay.url = "git+file:///home/charlotte/Projekte/hass-tts-relay?ref=feat/speak";
     hass-tts-relay.flake = false;
     # Fork with PT-P300BT support, until it is upstream.
-    haos-labelprinter.url = "path:/home/charlotte/Projekte/haos-labelprinter";
+    haos-labelprinter.url = "github:thatgoodpickle/haos-labelprinter";
     haos-labelprinter.flake = false;
     dwd-proxy.url = "path:./dwd-proxy";
     dwd-proxy.inputs.nixpkgs.follows = "nixpkgs";

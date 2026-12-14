@@ -45,10 +45,6 @@ buildHomeAssistantComponent (finalAttrs: {
 
   inherit dependencies;
 
-  # Upstream requires Home Assistant 2026.11, which moved the timer helper's
-  # state constant. Drop once this config runs 2026.11.
-  patches = [ ./home-assistant-2026.10.patch ];
-
   passthru.tests = {
     ha = runTests finalAttrs.src "ha" ''
       python -m pytest -q -p no:cacheprovider -o filterwarnings= tests

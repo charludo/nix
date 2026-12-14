@@ -16,8 +16,6 @@ let
   };
 in
 {
-  imports = [ inputs.mallard.nixosModules.default ];
-
   options.hass.mallard = {
     enable = lib.mkEnableOption "mallard, resolving spoken music requests to library tracks";
 

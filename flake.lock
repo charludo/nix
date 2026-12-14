@@ -921,14 +921,17 @@
     "haos-labelprinter": {
       "flake": false,
       "locked": {
-        "lastModified": 1793969246,
-        "narHash": "sha256-M/bKTVvtzD0mFxcmldjyR6vWOtEBgXz90MeodpbMYns=",
-        "path": "/home/charlotte/Projekte/haos-labelprinter",
-        "type": "path"
+        "lastModified": 1795491363,
+        "narHash": "sha256-nMseep6ijxaM00kE/sFD26YK7wbV816kZIpY8E25mps=",
+        "owner": "thatgoodpickle",
+        "repo": "haos-labelprinter",
+        "rev": "94c53f842f36edd697000093cdcffd12c19f7feb",
+        "type": "github"
       },
       "original": {
-        "path": "/home/charlotte/Projekte/haos-labelprinter",
-        "type": "path"
+        "owner": "thatgoodpickle",
+        "repo": "haos-labelprinter",
+        "type": "github"
       }
     },
     "hass-closest-intent": {

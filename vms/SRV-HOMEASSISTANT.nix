@@ -2,12 +2,14 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 {
   imports = [
     ../modules/home-assistant
     ../home-assistant
+    inputs.mallard.nixosModules.default
   ];
 
   vm = {

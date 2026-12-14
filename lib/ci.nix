@@ -2,7 +2,7 @@
 rec {
   fromPackageOutputs =
     flake: system:
-    lib.concatMap (kind: lib.attrValues (lib.attrByPath [ kind system ] { } flake)) [
+    lib.concatMap (kind: lib.collect lib.isDerivation (lib.attrByPath [ kind system ] { } flake)) [
       "packages"
       "checks"
       "devShells"
