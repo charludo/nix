@@ -56,7 +56,7 @@ in
             sentences = lib.mkOption {
               type = lib.types.listOf lib.types.str;
               default = [ ];
-              description = "Sentence patterns for this intent";
+              description = "Sentence patterns for this intent; closest_intent expands a pattern into at most 16 forms, so split long ones into several";
             };
             script = lib.mkOption {
               type = lib.types.nullOr lib.types.anything;

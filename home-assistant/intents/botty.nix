@@ -41,7 +41,6 @@ in
 
     BottyBuero = {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "Reinige [im|das|ins] (Büro|Arbeitszimmer)"
         "Sauge [im|das|ins] (Büro|Arbeitszimmer)"
         "Botty [im|das|ins] (Büro|Arbeitszimmer)"
@@ -66,11 +65,9 @@ in
 
     BottySofa = {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "Reinige [vor|unter|am] [dem] (Fernseher|Sofa)"
         "Sauge [vor|unter|am] [dem] (Fernseher|Sofa)"
         "Botty [vor|unter|am] [dem] (Fernseher|Sofa)"
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "Botty [vorm|vor dem] (Sofa|Fernseher) (reinigen|saugen)"
         "[vorm|vor dem] (Sofa|Fernseher) (reinigen|saugen)"
       ];

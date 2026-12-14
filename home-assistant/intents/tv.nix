@@ -8,7 +8,6 @@ in
   hass.voice.intents = {
     TVHell = ack {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "[Mach] [den|das] (Fernseher|Bild) hell"
         "[Mach] [den|das] (Fernseher|Bild) heller"
       ];
@@ -20,7 +19,6 @@ in
 
     TVDunkel = ack {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "[Mach] [den|das] (Fernseher|Bild) dunkel"
         "[Mach] [den|das] (Fernseher|Bild) dunkler"
       ];

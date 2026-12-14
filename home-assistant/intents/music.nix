@@ -300,7 +300,6 @@ in
 
     MusikNeueMusik = silent (unmute {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "Spiele die neue[sten|n] (Musik|Tracks|Titel|Lieder)"
         "Spiele neue[sten|n] (Musik|Tracks|Titel|Lieder)"
         "Spiel die neue[sten|n] (Musik|Tracks|Titel|Lieder)"
@@ -315,7 +314,6 @@ in
 
     MusikKuerzlichGespielt = silent (unmute {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "Spiele [die ]zuletzt (gehörten|gespielten) (Titel|Lieder|Tracks)"
         "Spiel [die ]zuletzt (gehörten|gespielten) (Titel|Lieder|Tracks)"
         "Spiel (die|den) selben Song[s] nochmal"
@@ -378,15 +376,12 @@ in
     MusikWasIstDas = describe "what" { } [
       "Was ist das"
       "Was (läuft|spielt) [da|hier|gerade|jetzt]"
-      # Split: closest_intent expands each pattern into at most 16 forms,
-      # and as one pattern "Was für ein Titel ist das" was cut off.
+      # Split: as one pattern "Was für ein Titel ist das" was cut off.
       "Was [für ein|ein] (Lied|Song|Titel|Stück) ist das"
-      # Split: closest_intent expands a pattern into at most 16 forms.
       "Was [für ein|ein] (Lied|Song|Titel|Stück) läuft"
       "Was für ein (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
       "Was ein (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
       "Was (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
-      # Split: closest_intent expands a pattern into at most 16 forms.
       "Welche[s] (Lied|Song|Titel|Stück|Album) ist das"
       "Welche(r|n) (Lied|Song|Titel|Stück|Album) ist das"
     ];

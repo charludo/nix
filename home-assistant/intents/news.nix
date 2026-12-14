@@ -11,7 +11,6 @@ in
   hass.voice.intents = {
     NewsTagesschau = silent (unmute {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "[Spiele|Spiel|Starte] [die] Tagesschau"
         "[Spiele|Spiel|Starte] [die] Tagesschau in (hundert|100) Sekunden"
       ];
@@ -33,7 +32,6 @@ in
 
     NewsTaeglicheZusammenfassung = silent (unmute {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "[Spiele|Spiel|Starte] [die|meine] Nachrichten"
         "[Spiele|Spiel|Starte] [die|meine] tägliche Zusammenfassung"
       ];

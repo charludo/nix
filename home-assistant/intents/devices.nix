@@ -52,7 +52,6 @@ in
   hass.voice.intents = {
     DeviceTurnOn = ack {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "Schalte [den | die | das ]{geraet} an[schalten|machen]"
         "Schalte [den | die | das ]{geraet} ein[schalten|machen]"
         "Mach [den | die | das ]{geraet} an[schalten|machen]"
@@ -84,7 +83,6 @@ in
 
     DeviceTurnOff = ack {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "Schalte [den | die | das ]{geraet} aus[schalten]"
         "Mach [den | die | das ]{geraet} aus[schalten]"
         "[den | die | das ]{geraet} aus[schalten]"
@@ -147,7 +145,6 @@ in
     # "Strahler auf 50 %" switched it off (DeviceTurnOff, Nov 15).
     LichtHelligkeit = ack {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "[den |die |das ]{licht} auf {helligkeit} [Prozent]"
         "(Stelle|Dimme) [den |die |das ]{licht} auf {helligkeit} [Prozent]"
         "(Schalte|Mach) [den |die |das ]{licht} auf {helligkeit} [Prozent]"

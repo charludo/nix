@@ -315,7 +315,6 @@ in
 
     WeckerWann = {
       sentences = [
-        # Split: closest_intent expands a pattern into at most 16 forms.
         "Wann klingelt (der|mein) [nächste|nächster] Wecker"
         "Wann geht (der|mein) [nächste|nächster] Wecker"
         "Wann ist (der|mein) [nächste|nächster] Wecker"

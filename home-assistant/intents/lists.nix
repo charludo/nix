@@ -152,8 +152,7 @@ in
 
     ToDoAdd = {
       sentences = [
-        # One per verb: closest_intent expands a pattern into at most 16
-        # forms, and as one pattern "tu …" and "schreib …" were cut off.
+        # One per verb: as one pattern "tu …" and "schreib …" were cut off.
         "setze {item} auf (die|meine) (ToDo|To-Do|To Do)-Liste"
         "setz {item} auf (die|meine) (ToDo|To-Do|To Do)-Liste"
         "pack {item} auf (die|meine) (ToDo|To-Do|To Do)-Liste"

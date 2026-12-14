@@ -66,9 +66,8 @@ let
   outdated = "Ich kenne keine Abholtermine mehr, der Müllkalender muss aktualisiert werden.";
   missing = "Ich finde den Müllkalender nicht, die Einrichtung muss geprüft werden.";
 
-  # One sentence per name of the collection: closest_intent expands each
-  # pattern into at most 16 forms, and with all names in one pattern most of
-  # them were cut off.
+  # One sentence per name of the collection: with all names in one pattern
+  # most of them were cut off.
   perAlias = c: patterns: lib.concatMap (alias: map (p: p alias) patterns) c.aliases;
 
   continuations = [
