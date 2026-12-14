@@ -79,7 +79,6 @@ in
     icon = "mdi:clock-time-four-outline";
     mode = "queued";
     sequence = [
-      # No clock set up (yet): nothing to do.
       {
         condition = "template";
         value_template = "{{ integration_entities('echo_wall_clock') | count > 0 }}";

@@ -49,7 +49,6 @@ in
         "nein danke"
       ];
     };
-    # First guess; tune from the closest_intent_follow_up events.
     confirm_below = 80;
     confirm.phrase.de = "Meintest du: {sentence}?";
     continuation.lead_words.de = [ "und" ];

@@ -10,7 +10,6 @@ let
 
   known = builtins.toJSON (lib.mapAttrsToList (_: action: action.name) config.hass.scheduledActions);
 
-  # The calendars whose reminders say where (`readLocation` in remembrance.nix).
   places = builtins.toJSON (
     lib.optional (config.hass.remembrance.settings.calendar.readLocation or false) "main"
     ++ map (c: c.name) (
@@ -164,7 +163,6 @@ let
         repeat.count = 2;
         repeat.sequence = [
           (playSound "reminder" announceVolume)
-          # A breather between the chime and the text.
           {
             delay.milliseconds =
               lib.ha.soundDurationMs pkgs sounds.reminder + 1000 - lib.ha.voice.playbackStartMs;
@@ -425,7 +423,6 @@ in
       }
       {
         action = "media_player.media_pause";
-        # The speakers' Music Assistant players.
         target.entity_id = ''
           {%- set ns = namespace(players=[]) -%}
           {%- for speaker in speakers -%}

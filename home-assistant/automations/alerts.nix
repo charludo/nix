@@ -20,9 +20,9 @@ let
   ];
 
   # Wind thresholds in km/h (both stations report km/h).
-  windSpeedThreshold = 32; # sustained wind, live measurement
-  gustThreshold = 40; # gusts, live measurement
-  forecastWindThreshold = 50; # peak predicted wind over the next 12h
+  windSpeedThreshold = 32;
+  gustThreshold = 40;
+  forecastWindThreshold = 50;
 in
 {
   hass.automations = {
