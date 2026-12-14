@@ -406,7 +406,7 @@ in
     mode = "queued";
     trigger = [
       {
-        platform = "event";
+        trigger = "event";
         event_type = "remembrance_snoozed";
         event_data.kind = "alarm";
       }

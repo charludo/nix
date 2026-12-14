@@ -31,7 +31,7 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "numeric_state";
+          trigger = "numeric_state";
           entity_id = e.sensor.thermometer_gewachshaus.temperature;
           below = 0;
           for.minutes = 20;
@@ -50,7 +50,7 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "numeric_state";
+          trigger = "numeric_state";
           entity_id = e.sensor.thermometer_badezimmer.humidity;
           above = 90;
           for.hours = 1;
@@ -67,7 +67,7 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "numeric_state";
+          trigger = "numeric_state";
           entity_id = e.sensor.thermometer_serverschrank.temperature;
           above = 40;
           for.minutes = 5;
@@ -84,7 +84,7 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "numeric_state";
+          trigger = "numeric_state";
           entity_id = [
             e.sensor.thermometer_wohnzimmer.humidity
             e.sensor.thermometer_schlafzimmer.humidity
@@ -105,7 +105,7 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "state";
+          trigger = "state";
           entity_id = e.binary_sensor.tursensor.opening;
           to = "on";
           for.seconds = 3;
@@ -136,13 +136,13 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "numeric_state";
+          trigger = "numeric_state";
           entity_id = e.sensor.wetterstation.wind_speed;
           above = windSpeedThreshold;
           for.minutes = 5;
         }
         {
-          platform = "numeric_state";
+          trigger = "numeric_state";
           entity_id = e.sensor.wetterstation.gust_speed;
           above = gustThreshold;
           for.minutes = 1;
@@ -162,7 +162,7 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "numeric_state";
+          trigger = "numeric_state";
           entity_id = e.sensor.forecast_peak_wind_12h;
           above = forecastWindThreshold;
           for.minutes = 5;
@@ -182,7 +182,7 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "numeric_state";
+          trigger = "numeric_state";
           entity_id = e.sensor.zigbee_min_battery;
           below = lowBatteryThreshold;
           for.minutes = 5;

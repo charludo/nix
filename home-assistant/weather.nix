@@ -136,11 +136,11 @@ in
       {
         trigger = [
           {
-            platform = "homeassistant";
+            trigger = "homeassistant";
             event = "start";
           }
           {
-            platform = "time_pattern";
+            trigger = "time_pattern";
             minutes = "/15";
           }
         ];

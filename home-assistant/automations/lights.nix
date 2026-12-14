@@ -9,7 +9,7 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "state";
+          trigger = "state";
           entity_id = e.binary_sensor.bewegungsmelder.motion;
           to = "on";
         }
@@ -40,7 +40,7 @@ in
       mode = "single";
       trigger = [
         {
-          platform = "state";
+          trigger = "state";
           entity_id = e.binary_sensor.bewegungsmelder.motion;
           to = "off";
         }
