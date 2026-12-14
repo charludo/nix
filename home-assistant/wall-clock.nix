@@ -20,11 +20,11 @@ let
   # - paused timers aren't (the clock can't pause); resuming sets them again;
   # - only items for the clock's room: its device's area in HA, or none (an
   #   item without areas rings everywhere). A clock without an area shows all.
-  wanted = ''
+  want = ''
     {%- set room = integration_entities('echo_wall_clock') | map('area_id')
                    | select | first | default(none) -%}
     {%- set ns = namespace(out={}) -%}
-    {%- for i in wanted.get('items', [])
+    {%- for i in remembrance.get('items', [])
           if room is none or not i.areas or room in i.areas -%}
       {%- set at = i.ends_at if i.kind == 'timer' else i.next_ring -%}
       {%- set live = i.state == ('running' if i.kind == 'timer' else 'scheduled') -%}
@@ -86,13 +86,13 @@ in
       }
       {
         action = "remembrance.query";
-        response_variable = "wanted";
+        response_variable = "remembrance";
       }
       {
         action = "echo_wall_clock.list_alerts";
         response_variable = "shown";
       }
-      { variables.want = wanted; }
+      { variables.want = want; }
       {
         variables = {
           to_set = toSet;
