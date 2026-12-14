@@ -2,10 +2,9 @@
 let
   r = lib.ha.remembrance;
   inherit (lib.ha) voice;
-  inherit (voice) area;
+  inherit (voice) area replyEffect respondWith;
   inherit (r) callService;
   e = config.hass.entities;
-  inherit (voice) replyEffect respondWith;
 
   wieLange = "Wie lange?";
 
