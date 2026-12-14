@@ -7,6 +7,7 @@
 let
   cfg = config.hardware.respeaker-mic-array;
   lva = config.services.linux-voice-assistant;
+  usbIds = ''ATTR{idVendor}=="2886", ATTR{idProduct}=="0018"'';
 in
 {
   options.hardware.respeaker-mic-array = {
@@ -57,10 +58,10 @@ in
 
     # USB control access (LEDs, tuning) without root.
     services.udev.extraRules = ''
-      SUBSYSTEM=="usb", ATTR{idVendor}=="2886", ATTR{idProduct}=="0018", MODE="0660", GROUP="respeaker"
+      SUBSYSTEM=="usb", ${usbIds}, MODE="0660", GROUP="respeaker"
     ''
     + lib.optionalString (cfg.tuning != { }) ''
-      ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2886", ATTR{idProduct}=="0018", TAG+="systemd", ENV{SYSTEMD_ALIAS}+="/sys/subsystem/usb/respeaker", ENV{SYSTEMD_WANTS}+="respeaker-tuning.service"
+      ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ${usbIds}, TAG+="systemd", ENV{SYSTEMD_ALIAS}+="/sys/subsystem/usb/respeaker", ENV{SYSTEMD_WANTS}+="respeaker-tuning.service"
     '';
 
     systemd.services.respeaker-leds = lib.mkIf cfg.leds {
