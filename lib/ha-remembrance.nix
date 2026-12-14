@@ -132,14 +132,6 @@ let
       Du hast {{ items | length }} Timer: {{ und(ns.n) }}.
     {%- endmacro -%}
   '';
-  # "Du hast 2 Wecker: morgen um 7 Uhr und am Samstag um 8:30 Uhr."
-  weckerChoices = ''
-    {%- macro wecker_choices(items) -%}
-      {%- set ns = namespace(n=[]) -%}
-      {%- for i in items -%}{%- set ns.n = ns.n + [zeitpunkt(i.next_ring or i.start)] -%}{%- endfor -%}
-      Du hast {{ items | length }} Wecker: {{ und(ns.n) }}.
-    {%- endmacro -%}
-  '';
   # "Du hast 2 Erinnerungen: an Zahnarzt und an Blumen gießen."
   erinnerungChoices = ''
     {%- macro erinnerung_choices(items) -%}
@@ -224,7 +216,6 @@ rec {
     tage
     wannGeplant
     timerChoices
-    weckerChoices
     erinnerungChoices
     vorlauf
     ort
