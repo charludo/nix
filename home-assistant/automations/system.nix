@@ -1,4 +1,3 @@
-{ ... }:
 {
   hass.automations = {
     set_theme_at_startup = {
