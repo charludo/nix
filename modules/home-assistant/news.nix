@@ -7,14 +7,12 @@
 let
   cfg = config.hass.news;
 
-  sortedFeedNames = map (entry: entry.name) (
-    lib.sort (a: b: a.order < b.order) (
-      lib.mapAttrsToList (name: feed: {
-        inherit name;
-        inherit (feed) order;
-      }) cfg.feeds
-    )
+  sortedFeedNames = lib.sort (a: b: cfg.feeds.${a}.order < cfg.feeds.${b}.order) (
+    lib.attrNames cfg.feeds
   );
+
+  filename = name: "${name}.mp3";
+  summaryFile = filename cfg.summaryName;
 in
 {
   options.hass.news = {
@@ -76,18 +74,6 @@ in
       description = "`media_player` entity_id used as the default playback target";
     };
 
-    filenames = lib.mkOption {
-      type = lib.types.attrsOf lib.types.str;
-      readOnly = true;
-      description = "Per-feed filenames, relative to `directory`, plus a `summary` key";
-    };
-
-    feedOrder = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      readOnly = true;
-      description = "Feed names sorted by their declared `order`";
-    };
-
     actions = lib.mkOption {
       type = lib.types.attrsOf (lib.types.listOf lib.types.anything);
       readOnly = true;
@@ -96,29 +82,23 @@ in
   };
 
   config = lib.mkIf (cfg.feeds != { }) {
-    hass.news.filenames = lib.mapAttrs (name: _: "${name}.mp3") cfg.feeds // {
-      summary = "${cfg.summaryName}.mp3";
-    };
-
-    hass.news.feedOrder = sortedFeedNames;
-
     hass.news.actions =
       let
-        mkPlay = filename: [
+        mkPlay = file: [
           {
             action = "media_player.play_media";
             target.entity_id = lib.ha.voice.satelliteTargetOr cfg.fallbackTarget;
             data = {
-              media_content_id = "${cfg.baseUrl}/local/news/${filename}";
+              media_content_id = "${cfg.baseUrl}/local/news/${file}";
               media_content_type = "music";
               enqueue = "replace";
             };
           }
         ];
       in
-      lib.mapAttrs (name: _: mkPlay "${name}.mp3") cfg.feeds
+      lib.mapAttrs (name: _: mkPlay (filename name)) cfg.feeds
       // {
-        summary = mkPlay "${cfg.summaryName}.mp3";
+        summary = mkPlay summaryFile;
       };
 
     systemd.services.fetch-news-podcasts = {
@@ -166,7 +146,7 @@ in
           lib.mapAttrsToList (
             name: feed:
             let
-              out = lib.escapeShellArg "${cfg.directory}/${name}.mp3";
+              out = lib.escapeShellArg "${cfg.directory}/${filename name}";
               url = lib.escapeShellArg feed.url;
             in
             if feed.volumeAdjust == 0 then
@@ -178,12 +158,12 @@ in
 
         ${lib.optionalString (lib.length sortedFeedNames > 1) (
           let
-            files = map (n: "${cfg.directory}/${n}.mp3") sortedFeedNames;
+            files = map (n: "${cfg.directory}/${filename n}") sortedFeedNames;
             inputs = lib.concatMapStringsSep " " (f: "-i ${lib.escapeShellArg f}") files;
             filter =
               lib.concatStrings (lib.imap0 (i: _: "[${toString i}:a]") files)
               + "concat=n=${toString (builtins.length files)}:v=0:a=1[out]";
-            summary = "${cfg.directory}/${cfg.summaryName}.mp3";
+            summary = "${cfg.directory}/${summaryFile}";
             checks = lib.concatStringsSep " && " (map (f: "[ -f ${lib.escapeShellArg f} ]") files);
           in
           ''
