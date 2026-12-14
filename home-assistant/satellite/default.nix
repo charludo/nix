@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   secrets,
   ...
@@ -58,7 +59,7 @@
   ];
 
   sdImage.compressImage = false;
-  boot.supportedFilesystems.zfs = pkgs.lib.mkForce false;
+  boot.supportedFilesystems.zfs = lib.mkForce false;
 
   # The array is flashed with the 1-channel firmware (processed ASR audio
   # only). A replacement unit ships with the 6-channel firmware and needs
@@ -87,7 +88,7 @@
   # area are managed on the device page in Home Assistant.
   services.linux-voice-assistant = {
     enable = true;
-    name = "satellite-wohnzimmer";
+    name = config.networking.hostName;
     audioInputDevice = "ReSpeaker";
     audioOutputDevice = "alsa/sysdefault:CARD=Dummy";
     # Never heard (tts_relay plays the replies); a buffer only delays it.
