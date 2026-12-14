@@ -15,11 +15,6 @@ let
     e.media_player.living_room
     e.media_player.office
   ];
-  # As loud as the speech after it (tts_relay.speak): the route's volume, else ttsVolume.
-  routeVolumes = lib.listToAttrs (
-    map (r: lib.nameValuePair r.target r.volume) (lib.filter (r: r.volume != null) config.hass.ttsRelay)
-  );
-
   playOnAll = mediaUrl: {
     repeat = {
       for_each = speakers;
@@ -31,7 +26,8 @@ let
             announce = true;
             media_content_id = mediaUrl;
             media_content_type = "music";
-            extra.volume = "{{ ((${builtins.toJSON routeVolumes}.get(repeat.item) or ${toString config.hass.voice.ttsVolume}) * 100) | round | int }}";
+            # As loud as the speech after it (tts_relay.speak).
+            extra.volume = lib.ha.voice.announceVolume config "repeat.item";
           };
         }
       ];

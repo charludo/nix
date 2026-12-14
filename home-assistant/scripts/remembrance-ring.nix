@@ -33,10 +33,7 @@ let
   gentleOf = "${lib.ha.remembrance.jinja}{{ wake_gentle(description | default(\"\", true)) }}";
   # Timers and reminders play at the speaker's TTS announcement volume
   # (tts_relay), whatever it is set to now; music ducks under it.
-  announceVolumes = lib.listToAttrs (
-    map (r: lib.nameValuePair r.target r.volume) (lib.filter (r: r.volume != null) config.hass.ttsRelay)
-  );
-  announceVolume = "{{ ((${builtins.toJSON announceVolumes}.get(target) or ${toString ttsVolume}) * 100) | round | int }}";
+  announceVolume = lib.ha.voice.announceVolume config "target";
   # "Sanft": louder with time (seconds since the first round), whatever the
   # rounds' rhythm: chime +5 and music +0.03 every 10 s.
   elapsed = "((round | int(1)) - 1) * ${toString config.hass.remembrance.settings.ring.alarm.interval}";

@@ -153,6 +153,17 @@ rec {
   satelliteTarget = "{{ area_to_target[preferred_area_id] }}";
   satelliteTargetOr = fallback: ''{{ area_to_target.get(${areaExpr}) or "${fallback}" }}'';
 
+  # `expr` (a Jinja expression) is a speaker; the volume tts_relay speaks at
+  # on it: the route's, else `hass.voice.ttsVolume`.
+  announceVolume =
+    config: expr:
+    let
+      routeVolumes = lib.listToAttrs (
+        map (r: lib.nameValuePair r.target r.volume) (lib.filter (r: r.volume != null) config.hass.ttsRelay)
+      );
+    in
+    "{{ ((${builtins.toJSON routeVolumes}.get(${expr}) or ${toString config.hass.voice.ttsVolume}) * 100) | round | int }}";
+
   respondWith = name: {
     stop = "";
     response_variable = name;
