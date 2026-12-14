@@ -14,6 +14,7 @@
     ./aranet.nix
     ./areas.nix
     ./assets.nix
+    ./botty.nix
     ./buttons.nix
     ./database.nix
     ./duckling.nix
