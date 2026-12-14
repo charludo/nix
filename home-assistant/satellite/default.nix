@@ -68,19 +68,14 @@
   hardware.respeaker-mic-array = {
     enable = true;
     leds = true;
-    # Chip defaults except for these. The base wake word test (Oct 26) failed
-    # mostly where music or TV masked the voice, so: deeper suppression of
-    # non-stationary noise on the ASR output (default floor 0.3; GAMMA_NN_SR
-    # is locked at 1.1 in the 1-channel firmware and ignores writes), a
-    # 180 Hz high-pass instead of 70 Hz against music bass and male news
-    # voices driving the AGC (wake word models listen at ~300-3000 Hz),
-    # and no comfort noise.
+    # Chip defaults except for these. Music or TV masked the voice mostly, so:
+    # deeper suppression of non-stationary noise on the ASR output (GAMMA_NN_SR
+    # is locked at 1.1 in the 1-channel firmware and ignores writes) and no
+    # comfort noise.
     #
-    # HPFONOFF: 3 (180 Hz) was the plan, but until Nov 12 the tuning service
-    # only ran on boot/replug, so the chip has been on 2 (125 Hz) since Nov 10
-    # and all recordings for the wake word retrain are at 2. Stays at 2 until
-    # that retrain; then 3, together with the AGC experiment (see "Wake word —
-    # Training plan.md").
+    # HPFONOFF 2 (125 Hz): the wake word models were trained on recordings made
+    # at this setting. 3 (180 Hz) would suit music bass and male news voices
+    # better, but needs a retrain.
     tuning = {
       MIN_NN_SR = 0.15;
       HPFONOFF = 2;
@@ -102,24 +97,20 @@
     wakeWordDirs = [ pkgs.ours.wohnzimmer-wake-words ];
     internalWakeWords = [ ];
     peripheralApi = true; # for the LED ring and the activation log
-    # Send the wake word along: commands said straight after it ("AlexaStrahler
-    # an") start before the detection fires (0.12-0.2 s after the word) and
-    # lost their first syllables, and short commands without it lose the
-    # German context ("aus" -> "Out."). SRV-VOICE strips it again. 1 s holds
-    # the whole word; 0.3/0.5 s leave its tail as a junk word in front.
-    # Replay of the commands since Nov 15: "Voice pipeline — trace Nov 20.md".
-    # Needs "Sprechpausen-Erkennung" = relaxed in HA.
+    # Send the wake word along: commands said straight after it start before
+    # the detection fires and lose their first syllables, and short commands
+    # without it lose the German context ("aus" -> "Out."). SRV-VOICE strips
+    # it again. 1 s holds the whole word; 0.3/0.5 s leave its tail as a junk
+    # word in front. Needs "Sprechpausen-Erkennung" = relaxed in HA.
     sttPreRoll = 1.0;
     # Send audio in 32 ms chunks (default 64 ms): SRV-VOICE's end-of-speech
-    # detection sees the pause sooner. Replay of 414 real commands (Nov 14):
-    # 20 ms less waiting (median), same errors.
+    # detection sees the pause sooner.
     extraArgs = [
       "--audio-input-block-size"
       "512"
-      # Stream right at the detection instead of after the wake sound: it
-      # goes to the silent dummy card anyway, and waiting for it (0.137 s)
-      # cut off the start of commands said straight after the wake word
-      # ("Voice pipeline — trace Nov 20.md").
+      # Stream right at the detection instead of after the wake sound: it goes
+      # to the silent dummy card anyway, and waiting for it cuts off the start
+      # of commands said straight after the wake word.
       "--listen-during-wake-sound"
       # Mic after a question (default 0.5 s): "finished" means heard, so less
       # margin is needed.
@@ -134,11 +125,11 @@
   };
 
   # Continuous living room recording (10-minute FLAC files) as training and
-  # test material for our own wake word models. Started on Nov 11 as a
-  # transient 48 h unit of the same name; this takes over from it (the
-  # conflict stops it, a second's gap) and runs until it's removed again
-  # or the SD card runs low: ~1.2 GB a day, stops with under 2 GB free.
-  # Move the files to hub now and then, then delete them here.
+  # test material for our own wake word models. Runs until it's removed or
+  # the SD card runs low: ~1.2 GB a day, stops with under 2 GB free. Move the
+  # files to hub now and then, then delete them here. Named -nix so it can
+  # take over from a transient unit of the same name: the conflict stops that
+  # one.
   systemd.services.room-recording-nix = {
     description = "Living room recording for wake word training";
     wantedBy = [ "multi-user.target" ];
