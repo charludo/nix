@@ -21,7 +21,8 @@ let
       z.x2
       z.y2
     ];
-  zoneParam = slug: z: "{% if is_state('${zoneBool slug}', 'on') %}[${coords z},${repeats}],{% endif %}";
+  zoneParam =
+    slug: z: "{% if is_state('${zoneBool slug}', 'on') %}[${coords z},${repeats}],{% endif %}";
   zonedCleanParams = "[" + lib.concatStrings (lib.mapAttrsToList zoneParam cfg.zones) + "]";
 in
 {
