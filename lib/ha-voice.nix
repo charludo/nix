@@ -101,8 +101,9 @@ let
   };
 in
 rec {
-  # tts_relay plays the sound `title` (a template, or "acknowledge", "silent")
-  # instead of the speech; HA's chat ignores the unknown card type.
+  # tts_relay plays the sound `title` instead of the speech: a template,
+  # "acknowledge" (confirmation) or "silent" (nothing). HA's chat ignores the
+  # unknown card type.
   replyEffect =
     title: body:
     body
@@ -116,10 +117,7 @@ rec {
       };
     };
 
-  # tts_relay plays this sound instead of the speech (confirmations).
   acknowledgeAction = replyEffect "acknowledge";
-
-  # tts_relay plays nothing (the action itself is audible feedback).
   silentAction = replyEffect "silent";
 
   respond = vars: [
