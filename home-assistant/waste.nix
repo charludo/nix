@@ -4,8 +4,6 @@
 # Re-check the next year's PDF in December and bump `until`, else the sensors run dry.
 {
   hass.wasteCollection = {
-    enable = true;
-
     collections = {
       # Zone 2 (Neu-Moresnet, Hergenrath & Lütticher Straße), yellow/orange bags.
       restmuell = {

@@ -13,8 +13,6 @@ let
 in
 {
   options.hass.wasteCollection = {
-    enable = lib.mkEnableOption "waste collection schedule (static, Nix-defined dates)";
-
     collections = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule (
@@ -123,7 +121,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (cfg.collections != { }) {
     services.home-assistant.customComponents = [
       pkgs.home-assistant-custom-components.waste_collection_schedule
     ];
