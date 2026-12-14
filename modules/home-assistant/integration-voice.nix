@@ -35,7 +35,6 @@ let
     // lib.optionalAttrs (responses != { }) { inherit responses; }
     // (cfg.extraConfig.${lang} or { })
   );
-
 in
 {
   options.hass.voice = {
