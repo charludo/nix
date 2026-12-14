@@ -51,13 +51,16 @@ let
           "{{ ${variable} | default({'status': 'invalid', 'reason': 'duckling unavailable'}) }}";
       }
     ];
+  # A Jinja condition: the reading `v` of `wann` has no usable time, so the
+  # answer guesses (today, or now).
+  guessed = v: "${v}.status != 'ok' and ${v}.reason in ['no time', 'vague time']";
   parseWann =
     past:
     readWann past "w"
     ++ [
       {
         variables = {
-          geraten = "{{ w.status != 'ok' and w.reason in ['no time', 'vague time'] }}";
+          geraten = "{{ ${guessed "w"} }}";
           jetzt = ''
             {{ w.status == 'ok'
                and (as_datetime(w['to']) - as_datetime(w['from'])).total_seconds() <= 3600
@@ -98,6 +101,14 @@ let
       }
     ]) types;
 
+  # What every answer of `weatherAction` carries: the reading of `wann` and
+  # what it made of it.
+  answered = {
+    w = "{{ w }}";
+    geraten = "{{ geraten }}";
+    jetzt = "{{ jetzt }}";
+  };
+
   # The past (what was asked about has begun, and is over unless asked in
   # the past tense: "Wie ist das Wetter heute früh" in the afternoon) from
   # the recorder's statistics: hourly, 5-minute ones for a point in time
@@ -122,13 +133,13 @@ let
             ];
           }
         ]
-        ++ respond {
-          w = "{{ w }}";
-          geraten = "{{ geraten }}";
-          jetzt = "{{ jetzt }}";
-          hourly = "{{ hourly | default([]) }}";
-          daily = "{{ daily | default([]) }}";
-        };
+        ++ respond (
+          answered
+          // {
+            hourly = "{{ hourly | default([]) }}";
+            daily = "{{ daily | default([]) }}";
+          }
+        );
       }
       {
         variables = {
@@ -153,12 +164,7 @@ let
         response_variable = "s";
       }
     ]
-    ++ respond {
-      w = "{{ w }}";
-      geraten = "{{ geraten }}";
-      jetzt = "{{ jetzt }}";
-      s = "{{ s.statistics }}";
-    };
+    ++ respond (answered // { s = "{{ s.statistics }}"; });
 
   # Statistics rows of the first of `ids` that has any.
   rowsOf = ids: "(${lib.concatMapStringsSep " or " (id: "S.get('${id}')") ids} or [])";
@@ -608,7 +614,7 @@ let
           ${jinja}
           ${sunJinja}
           {%- set res = action_response -%}
-          {%- set geraten = res.status != 'ok' and res.reason in ['no time', 'vague time'] -%}
+          {%- set geraten = ${guessed "res"} -%}
           {%- if res.status == 'ok' or geraten -%}
             {%- set ha = as_local(as_datetime(state_attr('${e.sun.sun}', '${attr}'))) -%}
             {%- if geraten or wann | default("", true) | trim == "" -%}
