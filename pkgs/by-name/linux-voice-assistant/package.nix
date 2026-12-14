@@ -33,6 +33,19 @@ python3Packages.buildPythonApplication (finalAttrs: {
     hash = "sha256-bj3Wzh9IM/XZHsvk80YXMjmf0FGFK0j99KJ/oniWrVw=";
   };
 
+  patches = [
+    # Upstream #454: keep deselected wake word models loaded.
+    ./revert-454-unload-inactive-wake-words.patch
+    # Upstream #456: convert the microphone samples as before.
+    ./revert-456-pcm16-conversion.patch
+    # --audio-buffer: seconds mpv keeps ahead of the output.
+    ./audio-buffer-option.patch
+    # --wake-word-score-floor: wake_word_score peripheral events for near misses.
+    ./wake-word-scores.patch
+    # --stt-pre-roll: send the audio before the wake word ahead of the STT stream.
+    ./stt-pre-roll.patch
+  ];
+
   build-system = with python3Packages; [
     setuptools
     setuptools-scm

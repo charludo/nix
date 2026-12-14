@@ -1,0 +1,301 @@
+diff --git a/linux_voice_assistant/__main__.py b/linux_voice_assistant/__main__.py
+index 857a39e..2d238a8 100644
+--- a/linux_voice_assistant/__main__.py
++++ b/linux_voice_assistant/__main__.py
+@@ -374,6 +374,17 @@ async def main() -> None:
+         default=900.0,  # 15 minutes
+         help="Seconds before a ringing timer auto-stops, 0 = ring until stopped (default: 900)",
+     )
++    parser.add_argument(
++        "--stt-pre-roll",
++        type=float,
++        default=0.0,
++        help=(
++            "Send this many seconds of audio from before the wake word detection ahead of the speech-to-text stream, "
++            "so the STT hears the wake word with the command (it has to strip it again). Every stream then starts "
++            "with exactly this much audio before its listening point: streams without a wake word (button, continued "
++            "conversation) get silence. Also covers the wake sound, so nothing is lost while it plays. Default 0 (off)"
++        ),
++    )
+     parser.add_argument(
+         "--listen-during-wake-sound",
+         action="store_true",
+@@ -672,6 +683,7 @@ async def main() -> None:
+         audio_input_channels=args.audio_input_channels,
+         timer_max_ring_seconds=args.timer_max_ring_seconds,
+         listen_during_wake_sound=args.listen_during_wake_sound,
++        stt_pre_roll=args.stt_pre_roll,
+     )
+ 
+     if default_wake_words_loaded:
+diff --git a/linux_voice_assistant/models.py b/linux_voice_assistant/models.py
+index 83d72a4..74e42b0 100644
+--- a/linux_voice_assistant/models.py
++++ b/linux_voice_assistant/models.py
+@@ -296,6 +296,8 @@ class ServerState:
+     # Requests for the timer list of Home Assistant, see TimerSync in timers.py.
+     timer_sync: TimerSync = field(default_factory=TimerSync)
+     listen_during_wake_sound: bool = False
++    # Seconds of audio from before the wake word detection sent ahead of each STT stream (0: off), see StandardPipeline.
++    stt_pre_roll: float = 0.0
+     # Download of wake words chosen in Home Assistant, see wake_word/download.py. A newer selection cancels it, also from a new connection.
+     wake_word_download: "Optional[asyncio.Task]" = None
+ 
+diff --git a/linux_voice_assistant/pipeline/standard.py b/linux_voice_assistant/pipeline/standard.py
+index 2768202..0c2b717 100644
+--- a/linux_voice_assistant/pipeline/standard.py
++++ b/linux_voice_assistant/pipeline/standard.py
+@@ -13,7 +13,9 @@ thinking nothing plays with a callback, so the run in Home Assistant is aborted
+ ended sound. The same applies to the pause before a follow-up question and to a sound that plays before listening starts.
+ """
+ 
++import collections
+ import logging
++import struct
+ import threading
+ from enum import Enum
+ from typing import Any, Dict, Optional, Union
+@@ -45,6 +47,14 @@ _DUPLICATE_WAKE_UP_CODE = "duplicate_wake_up_detected"
+ 
+ _HAS_AUDIO_DATA2 = "data2" in {f.name for f in VoiceAssistantAudio.DESCRIPTOR.fields}
+ 
++# Audio is 16 kHz, 16-bit mono.
++_BYTES_PER_SECOND = 16000 * 2
++# Audio kept beyond the pre-roll: the wake sound plays between the detection and the start of the stream.
++_RECENT_EXTRA_SECONDS = 5.0
++# Written over the first samples of the pre-roll, so the STT server knows this stream has one (other clients' streams
++# don't). Inaudible: +-1-2 of 32768. Must match wyoming-parakeet-npu's wake_strip.MARKER.
++_PRE_ROLL_MARKER = struct.pack("<64h", *([1, -1, 2, -2] * 16))
++
+ 
+ class PipelineStop(str, Enum):
+     """What stopping the pipeline does."""
+@@ -125,6 +135,16 @@ class StandardPipeline:  # pylint: disable=too-many-instance-attributes
+         # A sound plays and listening starts in its done callback (wake or follow-up sound).
+         self._listening_pending = False
+ 
++        # Recent microphone audio for --stt-pre-roll: (data, data2) chunks, the bytes of data recorded so far, and that
++        # count at the last wake word detection. The audio thread appends; the thread starting a run reads.
++        # The lock keeps the hand-over gapless.
++        self._recent: "collections.deque[tuple[bytes, Optional[bytes]]]" = collections.deque()
++        self._recent_bytes = 0
++        self._recorded_bytes = 0
++        self._wake_mark: Optional[int] = None
++        self._marker_left = b""
++        self._audio_lock = threading.Lock()
++
+     @property
+     def active(self) -> bool:
+         """Whether a voice pipeline is running, in which case wake words are ignored."""
+@@ -268,8 +288,18 @@ class StandardPipeline:  # pylint: disable=too-many-instance-attributes
+         :param audio_chunk: Channel 0 after LVA's processing (``data``).
+         :param audio_chunk_2: Channel 0 before LVA's processing (``data2``), None if not available.
+         """
+-        if not self._is_streaming_audio or self.state.muted:
+-            return
++        with self._audio_lock:
++            self._remember_audio(audio_chunk, audio_chunk_2)
++            if not self._is_streaming_audio or self.state.muted:
++                return
++            self._send_audio(audio_chunk, audio_chunk_2)
++
++    def _send_audio(self, audio_chunk: bytes, audio_chunk_2: Optional[bytes] = None) -> None:
++        """
++        Send a chunk of microphone audio to Home Assistant.
++        :param audio_chunk: Channel 0 after LVA's processing (``data``).
++        :param audio_chunk_2: Channel 0 before LVA's processing (``data2``), None if not available.
++        """
+         use_data2 = _HAS_AUDIO_DATA2 and audio_chunk_2 is not None
+         _LOGGER.debug("Sending audio with %d channel(s)", 2 if use_data2 else 1)
+         if use_data2:
+@@ -277,6 +307,72 @@ class StandardPipeline:  # pylint: disable=too-many-instance-attributes
+         else:
+             self._connection.send_messages([VoiceAssistantAudio(data=audio_chunk)])
+ 
++    def _remember_audio(self, audio_chunk: bytes, audio_chunk_2: Optional[bytes]) -> None:
++        """Keep the last pre-roll (and wake sound) of audio for ``--stt-pre-roll``. The caller holds the audio lock."""
++        if self.state.stt_pre_roll <= 0:
++            return
++        if self.state.muted:
++            self._recent.clear()
++            self._recent_bytes = 0
++            return
++        self._recent.append((audio_chunk, audio_chunk_2))
++        self._recent_bytes += len(audio_chunk)
++        self._recorded_bytes += len(audio_chunk)
++        keep = int((self.state.stt_pre_roll + _RECENT_EXTRA_SECONDS) * _BYTES_PER_SECOND) // 2 * 2
++        while self._recent and self._recent_bytes - len(self._recent[0][0]) >= keep:
++            self._recent_bytes -= len(self._recent.popleft()[0])
++
++    def _send_pre_roll(self, after_wake_word: bool) -> None:
++        """
++        Send the audio before the listening point of a run, the first of it overwritten with the marker. The caller holds the audio lock.
++        :param after_wake_word: The run follows a wake word detection: send the audio up to the detection, followed by everything since
++            (during the wake sound). Otherwise send silence, so the STT can treat every stream alike.
++
++        Home Assistant runs the pipeline start eagerly on the request, before it handles the audio messages that follow,
++        so the burst is kept and in order.
++        """
++        pre_roll = self.state.stt_pre_roll
++        if pre_roll <= 0:
++            return
++        self._marker_left = _PRE_ROLL_MARKER
++        want = int(pre_roll * _BYTES_PER_SECOND) // 2 * 2
++        mark = self._wake_mark if after_wake_word else None
++        self._wake_mark = None
++        if mark is None:
++            self._send_silence(want)
++            return
++        first = self._recorded_bytes - self._recent_bytes
++        start = mark - want
++        if start < first:
++            self._send_silence(first - start)
++            start = first
++        pos = first
++        for chunk, chunk_2 in self._recent:
++            end = pos + len(chunk)
++            if end > start:
++                skip = max(0, start - pos)
++                if skip and chunk_2 is not None:
++                    chunk_2 = chunk_2[skip:]
++                self._send_marked(chunk[skip:], chunk_2)
++            pos = end
++
++    def _send_silence(self, n_bytes: int) -> None:
++        block = 2048
++        for off in range(0, n_bytes, block):
++            n = min(block, n_bytes - off)
++            self._send_marked(bytes(n), bytes(n))
++
++    def _send_marked(self, chunk: bytes, chunk_2: Optional[bytes]) -> None:
++        """Send pre-roll audio, overwriting the start of the marker that is still to be written."""
++        left = self._marker_left
++        if left:
++            n = min(len(left), len(chunk))
++            chunk = left[:n] + chunk[n:]
++            if chunk_2 is not None:
++                chunk_2 = left[:n] + chunk_2[n:]
++            self._marker_left = left[n:]
++        self._send_audio(chunk, chunk_2)
++
+     # ------------------------------------------------------------------
+     # Wake word / stop
+     # ------------------------------------------------------------------
+@@ -301,6 +397,9 @@ class StandardPipeline:  # pylint: disable=too-many-instance-attributes
+         _LOGGER.debug("Detected wake word: %s", wake_word_phrase)
+ 
+         self._pipeline_active = True
++        # Called from the audio thread right after the detecting chunk was handed to handle_audio: that chunk ends at the detection point.
++        with self._audio_lock:
++            self._wake_mark = self._recorded_bytes
+         self._emit(LVAEvent.WAKE_WORD_DETECTED, _detection_event_data(detection))
+         self._begin_conversation(wake_word_phrase)
+ 
+@@ -449,7 +548,7 @@ class StandardPipeline:  # pylint: disable=too-many-instance-attributes
+     def _start_audio_streaming(self, wake_word_phrase: str) -> None:
+         """Start streaming audio during wake sound detection."""
+         _LOGGER.debug("Sending VoiceAssistantRequest to Home Assistant with wake_word_phrase '%s'", wake_word_phrase)
+-        self._request_run(wake_word_phrase)
++        self._request_run(wake_word_phrase, after_wake_word=True)
+         self._emit(LVAEvent.LISTENING)
+ 
+     def _on_wakeup_sound_finished(self, wake_word_phrase: str) -> None:
+@@ -457,7 +556,7 @@ class StandardPipeline:  # pylint: disable=too-many-instance-attributes
+         if self._skip_listening_after_sound("wakeup sound"):
+             return
+         _LOGGER.debug("Wakeup sound finished, sending VoiceAssistantRequest to Home Assistant with wake_word_phrase '%s'", wake_word_phrase)
+-        self._request_run(wake_word_phrase)
++        self._request_run(wake_word_phrase, after_wake_word=bool(wake_word_phrase))
+         self._emit(LVAEvent.LISTENING)
+ 
+     def _tts_finished(self, pipeline_ended: bool = False) -> None:
+@@ -566,14 +665,17 @@ class StandardPipeline:  # pylint: disable=too-many-instance-attributes
+                 done_callback=lambda: self._on_wakeup_sound_finished(wake_word_phrase),
+             )
+ 
+-    def _request_run(self, wake_word_phrase: str) -> None:
++    def _request_run(self, wake_word_phrase: str, after_wake_word: bool = False) -> None:
+         """
+         Ask Home Assistant to start a run and stream the microphone to it.
+         :param wake_word_phrase: Name of the wake word that started the conversation, empty if none did.
++        :param after_wake_word: The run follows a wake word detection, so ``--stt-pre-roll`` sends the audio from before it.
+         """
+-        self._connection.send_messages([_pipeline_start_request(wake_word_phrase)])
+-        self._run_requested = True
+-        self._is_streaming_audio = True
++        with self._audio_lock:
++            self._connection.send_messages([_pipeline_start_request(wake_word_phrase)])
++            self._send_pre_roll(after_wake_word)
++            self._run_requested = True
++            self._is_streaming_audio = True
+ 
+     def _abort_run(self) -> None:
+         """Stop streaming and abort the open run in Home Assistant, so it neither processes the speech nor answers."""
+diff --git a/tests/unit/test_pipeline_standard.py b/tests/unit/test_pipeline_standard.py
+index 03c8410..2d13ce1 100644
+--- a/tests/unit/test_pipeline_standard.py
++++ b/tests/unit/test_pipeline_standard.py
+@@ -3,12 +3,12 @@
+ import logging
+ from unittest.mock import MagicMock, call
+ 
+-from aioesphomeapi.api_pb2 import VoiceAssistantAnnounceRequest, VoiceAssistantAudio  # type: ignore[attr-defined]  # pylint: disable=no-name-in-module
++from aioesphomeapi.api_pb2 import VoiceAssistantAnnounceRequest, VoiceAssistantAudio, VoiceAssistantRequest  # type: ignore[attr-defined]  # pylint: disable=no-name-in-module
+ from aioesphomeapi.model import VoiceAssistantEventType
+ 
+ from linux_voice_assistant.peripheral_api import LVAEvent
+ from linux_voice_assistant.pipeline import StandardPipeline
+-from linux_voice_assistant.pipeline.standard import PipelineStop
++from linux_voice_assistant.pipeline.standard import _PRE_ROLL_MARKER, PipelineStop
+ 
+ from .conftest import make_state
+ 
+@@ -45,6 +45,48 @@ def test_audio_is_not_sent_while_not_listening(tmp_path):
+     connection.send_messages.assert_not_called()
+ 
+ 
++def _audio_sent(connection):
++    messages = [sent.args[0][0] for sent in connection.send_messages.call_args_list]
++    return [message for message in messages if isinstance(message, VoiceAssistantAudio)]
++
++
++def test_pre_roll_starts_the_stream_with_the_marker_and_the_audio_before_the_wake_word(tmp_path):
++    pipeline, connection = _pipeline(tmp_path, stt_pre_roll=0.1)
++    recorded = b"".join(bytes([i + 1]) * 1024 for i in range(10))
++    for i in range(10):
++        pipeline.handle_audio(recorded[i * 1024 : (i + 1) * 1024], bytes([i + 101]) * 1024)
++    wake_word = MagicMock()
++    wake_word.wake_word = "Okay Nabu"
++
++    pipeline.wakeup(wake_word)
++    pipeline.handle_audio(b"\x7f" * 1024, b"\x7e" * 1024)
++    pipeline._on_wakeup_sound_finished("Okay Nabu")
++
++    assert isinstance(connection.send_messages.call_args_list[0].args[0][0], VoiceAssistantRequest)
++    sent = _audio_sent(connection)
++    assert b"".join(m.data for m in sent) == _PRE_ROLL_MARKER + recorded[len(recorded) - 3200 + len(_PRE_ROLL_MARKER) :] + b"\x7f" * 1024
++    assert len(b"".join(m.data2 for m in sent)) == 3200 + 1024
++    assert b"".join(m.data2 for m in sent).startswith(_PRE_ROLL_MARKER)
++
++
++def test_pre_roll_of_a_stream_without_wake_word_is_silence_after_the_marker(tmp_path):
++    pipeline, connection = _pipeline(tmp_path, stt_pre_roll=0.1)
++    pipeline.handle_audio(b"\x05" * 1024)
++
++    pipeline._request_run("")
++
++    assert b"".join(m.data for m in _audio_sent(connection)) == _PRE_ROLL_MARKER + bytes(3200 - len(_PRE_ROLL_MARKER))
++
++
++def test_no_pre_roll_by_default(tmp_path):
++    pipeline, connection = _pipeline(tmp_path)
++    pipeline.handle_audio(b"\x05" * 1024)
++
++    pipeline._request_run("Okay Nabu", after_wake_word=True)
++
++    assert _audio_sent(connection) == []
++
++
+ def test_announcement_ducks_and_plays(tmp_path):
+     pipeline, _ = _pipeline(tmp_path)
+ 

@@ -1,0 +1,227 @@
+diff --git a/linux_voice_assistant/__main__.py b/linux_voice_assistant/__main__.py
+index cf74c2c..74e2aea 100644
+--- a/linux_voice_assistant/__main__.py
++++ b/linux_voice_assistant/__main__.py
+@@ -97,6 +97,12 @@ async def main() -> None:
+         "--music-output-device",
+         help="mpv name for the music/media output device (defaults to --audio-output-device)",
+     )
++    parser.add_argument(
++        "--audio-buffer",
++        type=float,
++        default=0.8,
++        help="Seconds of audio mpv keeps ahead of the output; every sound plays this much later (default: %(default)s)",
++    )
+     parser.add_argument(
+         "--enable-volume-hardware-sync",
+         type=int,
+@@ -622,9 +628,9 @@ async def main() -> None:
+         wake_words=wake_models,
+         active_wake_words=set(wake_word_slots),
+         stop_word=stop_model,
+-        music_player=MpvMediaPlayer(device=args.music_output_device or args.audio_output_device, name="music", duck_mode=args.mpv_player_duck_mode),
+-        tts_player=MpvMediaPlayer(device=args.audio_output_device, name="tts"),
+-        alarm_player=MpvMediaPlayer(device=args.audio_output_device, name="alarm"),
++        music_player=MpvMediaPlayer(device=args.music_output_device or args.audio_output_device, name="music", duck_mode=args.mpv_player_duck_mode, audio_buffer=args.audio_buffer),
++        tts_player=MpvMediaPlayer(device=args.audio_output_device, name="tts", audio_buffer=args.audio_buffer),
++        alarm_player=MpvMediaPlayer(device=args.audio_output_device, name="alarm", audio_buffer=args.audio_buffer),
+         sendspin_player=sendspin_player,
+         system_volume=create_system_volume(args.enable_volume_hardware_sync == 1, (args.audio_output_device, args.music_output_device), sendspin_bridge=sendspin_player is not None),
+         wakeup_sound=args.wakeup_sound,
+diff --git a/linux_voice_assistant/mpv_player.py b/linux_voice_assistant/mpv_player.py
+index 0fc09eb..3f9f632 100644
+--- a/linux_voice_assistant/mpv_player.py
++++ b/linux_voice_assistant/mpv_player.py
+@@ -3,7 +3,7 @@ import logging
+ import threading
+ from typing import Callable, List, Optional, Set, Union
+ 
+-from .player.libmpv import LibMpvPlayer
++from .player.libmpv import _AUDIO_BUFFER_SECS, LibMpvPlayer
+ from .player.state import PlayerState
+ 
+ _DUCK_OWNERS = ("conversation", "timer", "announce", "media_announcement")
+@@ -18,17 +18,18 @@ class MpvMediaPlayer:
+     delegates all playback logic to LibMpvPlayer.
+     """
+ 
+-    def __init__(self, device: str | None = None, name: str = "mpv", duck_mode: str = "duck") -> None:
++    def __init__(self, device: str | None = None, name: str = "mpv", duck_mode: str = "duck", audio_buffer: float = _AUDIO_BUFFER_SECS) -> None:
+         """
+         :param device: mpv audio device name, None for the default.
+         :param name: Name of the player in the log, for example ``music`` or ``tts``.
+         :param duck_mode: ``duck`` lowers the volume while ducked, ``pause`` pauses playback and resumes it afterwards.
++        :param audio_buffer: Seconds of audio mpv keeps ahead of the output. Every sound plays this much later.
+         :raises ValueError: If the duck mode is not a known one.
+         """
+         if duck_mode not in _DUCK_MODES:
+             raise ValueError(f"Unknown duck mode {duck_mode!r}, expected one of {_DUCK_MODES}")
+         self._log = logging.getLogger(f"{self.__class__.__name__}[{name}]")
+-        self._player = LibMpvPlayer(device=device, name=name)
++        self._player = LibMpvPlayer(device=device, name=name, audio_buffer=audio_buffer)
+         self._done_callback: Optional[Callable[[], None]] = None
+         self._playlist: List[str] = []
+         self._duck_lock = threading.Lock()
+diff --git a/linux_voice_assistant/player/libmpv.py b/linux_voice_assistant/player/libmpv.py
+index 7928ab4..1bf7008 100644
+--- a/linux_voice_assistant/player/libmpv.py
++++ b/linux_voice_assistant/player/libmpv.py
+@@ -13,12 +13,6 @@ from linux_voice_assistant.player.playout import (
+ from linux_voice_assistant.player.state import PlayerState
+ 
+ _AUDIO_BUFFER_SECS = 0.8
+-# mpv reports eof once the last samples are handed to the audio output. The rest of
+-# the file is worked out from its duration and the played position (see playout.py).
+-# These two bound that wait: the fallback when the duration is unknown, and the most
+-# audio the output can still hold (PulseAudio may buffer a bit more than requested).
+-_EOF_DRAIN_DELAY_SECS = _AUDIO_BUFFER_SECS + PLAYOUT_MARGIN_SECONDS
+-_MAX_PLAYOUT_SECS = 2 * _AUDIO_BUFFER_SECS
+ 
+ 
+ class LibMpvPlayer(AudioPlayer):
+@@ -31,15 +25,22 @@ class LibMpvPlayer(AudioPlayer):
+     - volume handling with ducking support
+     """
+ 
+-    def __init__(self, device: Optional[str] = None, name: str = "mpv") -> None:
++    def __init__(self, device: Optional[str] = None, name: str = "mpv", audio_buffer: float = _AUDIO_BUFFER_SECS) -> None:
+         """
+         :param device: mpv audio device name, None for the default.
+         :param name: Name of the player in the log, for example ``music`` or ``tts``.
++        :param audio_buffer: Seconds of audio mpv keeps ahead of the output. Every sound plays this much later.
+         """
+         self._log = logging.getLogger(f"{self.__class__.__name__}[{name}]")
+         self._state: PlayerState = PlayerState.IDLE
+         self._state_lock = threading.Lock()
+         self._last_error: Optional[str] = None
++        # mpv reports eof once the last samples are handed to the audio output. The rest of
++        # the file is worked out from its duration and the played position (see playout.py).
++        # These two bound that wait: the fallback when the duration is unknown, and the most
++        # audio the output can still hold (PulseAudio may buffer a bit more than requested).
++        self._eof_drain_delay = audio_buffer + PLAYOUT_MARGIN_SECONDS
++        self._max_playout = 2 * audio_buffer
+ 
+         # Volume handling
+         self._user_volume: float = 100.0  # 0.0 – 100.0
+@@ -67,9 +68,9 @@ class LibMpvPlayer(AudioPlayer):
+         # PulseAudio/PipeWire: the sink stream takes a few ms to initialise
+         # and the very first samples are dropped before it is ready, making
+         # short files (<1 s) appear to start mid-way through.
+-        # 0.8 s gives the output pipeline enough headroom without adding any
+-        # noticeable latency for a user-facing notification sound.
+-        self._mpv["audio-buffer"] = _AUDIO_BUFFER_SECS
++        # The default of 0.8 s gives the output pipeline enough headroom without adding
++        # any noticeable latency for a user-facing notification sound.
++        self._mpv["audio-buffer"] = audio_buffer
+ 
+         # audio-stream-silence is deliberately not set. It does not keep the
+         # PulseAudio/PipeWire stream open between files (mpv closes the audio
+@@ -229,7 +230,7 @@ class LibMpvPlayer(AudioPlayer):
+             delay = 0.0
+             if not is_error:
+                 position_age = time.monotonic() - self._position_reported_at
+-                delay = playout_delay_seconds(self._duration, self._position, position_age=position_age, fallback_seconds=_EOF_DRAIN_DELAY_SECS, max_seconds=_MAX_PLAYOUT_SECS)
++                delay = playout_delay_seconds(self._duration, self._position, position_age=position_age, fallback_seconds=self._eof_drain_delay, max_seconds=self._max_playout)
+             timer = threading.Timer(delay, self._finish_playback)
+             timer.daemon = True
+             self._eof_timer = timer
+diff --git a/tests/unit/test_libmpv.py b/tests/unit/test_libmpv.py
+index 237b60f..73560ff 100644
+--- a/tests/unit/test_libmpv.py
++++ b/tests/unit/test_libmpv.py
+@@ -45,7 +45,7 @@ def test_eof_callback_waits_for_audio_to_drain(player):
+     player.play("http://example.com/tts.mp3", done_callback=callback)
+     player._on_start_file(None)
+ 
+-    with patch("linux_voice_assistant.player.libmpv._EOF_DRAIN_DELAY_SECS", 0.2):
++    with patch.object(player, "_eof_drain_delay", 0.2):
+         player._on_end_file(_eof_event())
+ 
+     assert player.state() == PlayerState.PLAYING
+diff --git a/tests/unit/test_libmpv_player.py b/tests/unit/test_libmpv_player.py
+index f72d41b..ed28bff 100644
+--- a/tests/unit/test_libmpv_player.py
++++ b/tests/unit/test_libmpv_player.py
+@@ -56,6 +56,16 @@ class TestInit:
+         assert "audio-stream-silence" not in options
+         assert "audio_stream_silence" not in mock_mpv.call_args.kwargs
+ 
++    def test_audio_buffer_sets_the_mpv_buffer_and_the_playout_limits(self):
++        with patch("linux_voice_assistant.player.libmpv.mpv.MPV", return_value=MagicMock()) as mock_mpv:
++            from linux_voice_assistant.player.libmpv import LibMpvPlayer
++
++            player = LibMpvPlayer(audio_buffer=0.3)
++
++        mock_mpv.return_value.__setitem__.assert_any_call("audio-buffer", 0.3)
++        assert player._eof_drain_delay == pytest.approx(0.4)
++        assert player._max_playout == pytest.approx(0.6)
++
+ 
+ class TestVolumeLog:
+     def test_logger_name_contains_player_name(self):
+@@ -94,7 +104,7 @@ class TestOnEndFile:
+         player._done_callback = cb
+         player._set_state(PlayerState.PLAYING)
+ 
+-        with patch("linux_voice_assistant.player.libmpv._EOF_DRAIN_DELAY_SECS", 0.01):
++        with patch.object(player, "_eof_drain_delay", 0.01):
+             player._on_end_file(_end_file_event(0))
+             cb.assert_not_called()
+             _wait_for_timer(player)
+@@ -109,7 +119,7 @@ class TestOnEndFile:
+         player._done_callback = cb
+         player._set_state(PlayerState.PLAYING)
+ 
+-        with patch("linux_voice_assistant.player.libmpv._EOF_DRAIN_DELAY_SECS", 60):
++        with patch.object(player, "_eof_drain_delay", 60):
+             player._on_end_file(_end_file_event(4))
+             _wait_for_timer(player)
+ 
+@@ -175,7 +185,7 @@ class TestOnEndFile:
+         player._done_callback = None
+         player._set_state(PlayerState.PLAYING)
+ 
+-        with patch("linux_voice_assistant.player.libmpv._EOF_DRAIN_DELAY_SECS", 0.01):
++        with patch.object(player, "_eof_drain_delay", 0.01):
+             player._on_end_file(_end_file_event(0))
+             _wait_for_timer(player)
+ 
+diff --git a/tests/unit/test_mpv_player.py b/tests/unit/test_mpv_player.py
+index 0f2b1b4..b5efe0d 100644
+--- a/tests/unit/test_mpv_player.py
++++ b/tests/unit/test_mpv_player.py
+@@ -36,7 +36,7 @@ class TestInit:
+             from linux_voice_assistant.mpv_player import MpvMediaPlayer
+ 
+             MpvMediaPlayer(device="hw:1,0")
+-            mock_cls.assert_called_once_with(device="hw:1,0", name="mpv")
++            mock_cls.assert_called_once_with(device="hw:1,0", name="mpv", audio_buffer=0.8)
+ 
+     def test_player_initialized_with_none_device(self):
+         with patch("linux_voice_assistant.mpv_player.LibMpvPlayer") as mock_cls:
+@@ -44,7 +44,15 @@ class TestInit:
+             from linux_voice_assistant.mpv_player import MpvMediaPlayer
+ 
+             MpvMediaPlayer(device=None)
+-            mock_cls.assert_called_once_with(device=None, name="mpv")
++            mock_cls.assert_called_once_with(device=None, name="mpv", audio_buffer=0.8)
++
++    def test_audio_buffer_is_passed_to_player(self):
++        with patch("linux_voice_assistant.mpv_player.LibMpvPlayer") as mock_cls:
++            mock_cls.return_value = MagicMock()
++            from linux_voice_assistant.mpv_player import MpvMediaPlayer
++
++            MpvMediaPlayer(device=None, audio_buffer=0.2)
++            mock_cls.assert_called_once_with(device=None, name="mpv", audio_buffer=0.2)
+ 
+     def test_name_is_passed_to_player_and_logger(self):
+         with patch("linux_voice_assistant.mpv_player.LibMpvPlayer") as mock_cls:
+@@ -52,7 +60,7 @@ class TestInit:
+             from linux_voice_assistant.mpv_player import MpvMediaPlayer
+ 
+             player = MpvMediaPlayer(device=None, name="music")
+-            mock_cls.assert_called_once_with(device=None, name="music")
++            mock_cls.assert_called_once_with(device=None, name="music", audio_buffer=0.8)
+             assert player._log.name == "MpvMediaPlayer[music]"
+ 
+     def test_done_callback_starts_none(self):

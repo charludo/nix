@@ -1,0 +1,55 @@
+diff --git a/linux_voice_assistant/satellite.py b/linux_voice_assistant/satellite.py
+index da71f37..9da2cb6 100644
+--- a/linux_voice_assistant/satellite.py
++++ b/linux_voice_assistant/satellite.py
+@@ -1112,10 +1112,6 @@ class VoiceSatelliteProtocol(APIServer):
+         # If only one wake word is left and it was at position 1, position 0 remains None
+         # Position 2 automatically stays None if not occupied
+ 
+-        if active_wake_words:
+-            # Replace the dict instead of deleting keys so the audio thread never iterates a dict that changes size.
+-            self.state.wake_words = {ww_id: model for ww_id, model in self.state.wake_words.items() if ww_id in active_wake_words}
+-
+         self.state.active_wake_words = active_wake_words
+         _LOGGER.debug("Active wake words: %s", active_wake_words)
+         _LOGGER.debug("Wake word positions: [0]=%s, [1]=%s", new_wake_words[0], new_wake_words[1])
+diff --git a/tests/unit/test_satellite.py b/tests/unit/test_satellite.py
+index 4f3c231..52ce3b4 100644
+--- a/tests/unit/test_satellite.py
++++ b/tests/unit/test_satellite.py
+@@ -914,18 +914,6 @@ class TestSetConfiguration:
+         sat.state.active_wake_words = set(loaded)
+         return sat
+ 
+-    def test_deselected_wake_word_is_unloaded(self, tmp_path):
+-        from aioesphomeapi.api_pb2 import VoiceAssistantSetConfiguration
+-
+-        sat = self._make_sat(tmp_path, ["okay_nabu", "hey_jarvis"])
+-        kept = sat.state.wake_words["hey_jarvis"]
+-
+-        list(sat.handle_message(VoiceAssistantSetConfiguration(active_wake_words=["hey_jarvis"])))
+-
+-        assert sat.state.wake_words == {"hey_jarvis": kept}
+-        assert sat.state.active_wake_words == {"hey_jarvis"}
+-        assert sat.state.wake_words_changed is True
+-
+     def test_former_id_from_home_assistant_is_resolved_to_the_wake_word(self, tmp_path):
+         from aioesphomeapi.api_pb2 import VoiceAssistantSetConfiguration
+ 
+@@ -942,16 +930,6 @@ class TestSetConfiguration:
+         assert sat.state.active_wake_words == {"Internal - MWW - Hey Jarvis"}
+         assert sat.state.preferences.active_wake_words == [WakeWordSelection("internal", "mww", "hey_jarvis"), None]
+ 
+-    def test_unknown_only_selection_keeps_loaded_models(self, tmp_path):
+-        from aioesphomeapi.api_pb2 import VoiceAssistantSetConfiguration
+-
+-        sat = self._make_sat(tmp_path, ["okay_nabu"])
+-
+-        list(sat.handle_message(VoiceAssistantSetConfiguration(active_wake_words=["does_not_exist"])))
+-
+-        assert list(sat.state.wake_words) == ["okay_nabu"]
+-        assert sat.state.active_wake_words == set()
+-
+ 
+ class TestPipelineActiveProperty:
+     def test_reflects_internal_flag(self, tmp_path):

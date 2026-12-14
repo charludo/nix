@@ -1,0 +1,301 @@
+diff --git a/linux_voice_assistant/__main__.py b/linux_voice_assistant/__main__.py
+index 74e2aea..857a39e 100644
+--- a/linux_voice_assistant/__main__.py
++++ b/linux_voice_assistant/__main__.py
+@@ -50,6 +50,7 @@ from .util import (
+ )
+ from .wake_word.detection import ActiveWakeWord, apply_sensitivities, gate_wake_words, process_wake_words, select_active_wake_words, stored_slot_sensitivities, wake_words_need_refresh
+ from .wake_word.names import replace_hidden_wake_words
++from .wake_word.scores import WakeWordScores
+ from .wake_word.wake_word import load_available_wake_words, load_stop_model, load_wake_models, wake_word_ids_for_selections, wake_word_selections_for_ids
+ from .webrtc import WebRTCProcessor
+ from .zeroconf import start_discovery
+@@ -197,6 +198,11 @@ async def main() -> None:
+         type=float,
+         help="Seconds after an accepted wake word during which further detections are blocked (0 = off)",
+     )
++    parser.add_argument(
++        "--wake-word-score-floor",
++        type=float,
++        help="Report every wake word score peak at or above this to peripheral clients (wake_word_score event)",
++    )
+     parser.add_argument(
+         "--continue-conversation-delay",
+         type=float,
+@@ -650,6 +656,7 @@ async def main() -> None:
+         preferences_path=preferences_path,
+         timers=TimerList.from_dicts(preferences.timers),
+         refractory_seconds=args.refractory_seconds,
++        wake_word_score_floor=args.wake_word_score_floor,
+         continue_conversation_delay=args.continue_conversation_delay,
+         output_only=args.output_only,
+         wake_word_root=wake_word_root,
+@@ -911,6 +918,15 @@ def process_audio(state: ServerState, mic, block_size: int, microphone_activity:
+     stop_word_running = False
+     wake_word_running = False
+ 
++    scores: Optional[WakeWordScores] = None
++    if state.wake_word_score_floor is not None:
++
++        def report_score(data):
++            if state.peripheral_api is not None:
++                state.peripheral_api.emit_event_sync(LVAEvent.WAKE_WORD_SCORE, data)
++
++        scores = WakeWordScores(state.wake_word_score_floor, report_score)
++
+     try:
+         _LOGGER.debug("Opening audio input device: %s", mic.name)
+         with ReconnectingRecorder(mic, n_channels, block_size, microphone_activity) as mic_in:
+@@ -1018,6 +1034,8 @@ def process_audio(state: ServerState, mic, block_size: int, microphone_activity:
+                     micro_inputs.extend(micro_features.process_streaming(audio_chunk))
+ 
+                     wake_word_running = gate_wake_words(wake_words, oww_features, satellite is None or satellite.pipeline.active, wake_word_running)
++                    if not wake_word_running and scores is not None:
++                        scores.flush()
+                     if wake_word_running and satellite is not None:
+                         if has_oww:
+                             assert oww_features is not None
+@@ -1025,7 +1043,7 @@ def process_audio(state: ServerState, mic, block_size: int, microphone_activity:
+                             oww_inputs.extend(oww_features.process_streaming(audio_chunk))
+ 
+                         now = time.monotonic()
+-                        detections, last_active = process_wake_words(state, wake_words, micro_inputs, oww_inputs, last_active, now)
++                        detections, last_active = process_wake_words(state, wake_words, micro_inputs, oww_inputs, last_active, now, scores)
+                         for wake_word, detection in detections:
+                             satellite.pipeline.wakeup(wake_word, detection)
+ 
+diff --git a/linux_voice_assistant/models.py b/linux_voice_assistant/models.py
+index e8102fb..83d72a4 100644
+--- a/linux_voice_assistant/models.py
++++ b/linux_voice_assistant/models.py
+@@ -257,6 +257,7 @@ class ServerState:
+     mic_volume_entity: "Optional[MicSettingEntity]" = None
+     wake_words_changed: bool = False
+     refractory_seconds: float = 0.0
++    wake_word_score_floor: Optional[float] = None
+     thinking_sound_enabled: bool = False
+     # Select "Voice pipeline": the chosen pipeline (a PipelineChoice value), see pipeline/choice.py
+     voice_pipeline: str = "standard"
+diff --git a/linux_voice_assistant/peripheral_api/v1/api.py b/linux_voice_assistant/peripheral_api/v1/api.py
+index 7426d26..870edf2 100644
+--- a/linux_voice_assistant/peripheral_api/v1/api.py
++++ b/linux_voice_assistant/peripheral_api/v1/api.py
+@@ -65,6 +65,13 @@ Feedback events emitted by LVA
+               Home Assistant can connect, ``connected`` while Home Assistant
+               is connected, ``disconnected`` after the last Home Assistant
+               connection was lost. Also sent as "lva_status" in the snapshot.
++  wake_word_score       data: {"id": str, "wake_word": str, "score": float,
++                              "threshold": float, "duration_s": float, "ago_s": float}
++              Only with --wake-word-score-floor. One per peak of a wake
++              word's score at or above the floor, once the peak is over,
++              whether or not it crossed the threshold. ``ago_s``: how long
++              before the event the highest score was. Not sent while a
++              voice pipeline runs, because the wake words are not scored then.
+   light_command         data: {"object_id": str, "state": bool, "brightness": float,
+                               "red": float, "green": float, "blue": float, "effect": str}
+               Fires when HA changes a Light entity that a peripheral
+@@ -198,6 +205,7 @@ class LVAEvent(str, Enum):
+     LVA_STATUS = "lva_status"
+     LIGHT_COMMAND = "light_command"
+     BUTTON_LOCK_CHANGED = "button_lock_changed"
++    WAKE_WORD_SCORE = "wake_word_score"
+ 
+ 
+ class LVACommand(str, Enum):
+diff --git a/linux_voice_assistant/wake_word/detection.py b/linux_voice_assistant/wake_word/detection.py
+index 97a3d57..ecd1f2e 100644
+--- a/linux_voice_assistant/wake_word/detection.py
++++ b/linux_voice_assistant/wake_word/detection.py
+@@ -11,13 +11,15 @@ assistant is active). They are reset when detection resumes, so no stale window
+ 
+ import logging
+ from dataclasses import dataclass
+-from typing import TYPE_CHECKING, Dict, List, Optional, Tuple, Union
++from functools import partial
++from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Tuple, Union
+ 
+ import numpy as np
+ from pymicro_wakeword import MicroWakeWord
+ from pyopen_wakeword import OpenWakeWord, OpenWakeWordFeatures
+ 
+ from ..models import DetectionResult
++from .scores import WakeWordScores
+ from .wake_word import wake_word_ids_for_selections
+ 
+ if TYPE_CHECKING:
+@@ -184,6 +186,7 @@ def process_wake_words(
+     oww_inputs: List[np.ndarray],
+     last_active: Optional[float],
+     now: float,
++    scores: Optional[WakeWordScores] = None,
+ ) -> Tuple[List[Tuple[Union[MicroWakeWord, OpenWakeWord], DetectionResult]], Optional[float]]:
+     """
+     Score every active wake word for one audio chunk and report the detections that may start a pipeline.
+@@ -194,13 +197,15 @@ def process_wake_words(
+     :param oww_inputs: openWakeWord features of the chunk, for openWakeWord models.
+     :param last_active: Monotonic time of the last accepted detection, or None if there was none yet.
+     :param now: Current monotonic time.
++    :param scores: Receives every fresh score of every model for the wake word score events, None to report none.
+     :return: ``(detections, last_active)``: the accepted detections in slot order, and the new value for ``last_active``.
+     """
+     detections: List[Tuple[Union[MicroWakeWord, OpenWakeWord], DetectionResult]] = []
+ 
+     for word in wake_words:
+         threshold = _threshold_for_slot(state, word.slot)
+-        activated = _score(word.model, threshold, micro_inputs, oww_inputs)
++        on_score = None if scores is None else partial(scores.update, word.id, word.model.wake_word, threshold=threshold)  # type: ignore[union-attr]
++        activated = _score(word.model, threshold, micro_inputs, oww_inputs, on_score)
+ 
+         if activated is None:
+             continue
+@@ -239,6 +244,7 @@ def _score(
+     threshold: float,
+     micro_inputs: List[np.ndarray],
+     oww_inputs: List[np.ndarray],
++    on_score: Optional[Callable[[float], None]] = None,
+ ) -> Optional[float]:
+     """
+     Feed one chunk to a model and return its highest probability above the threshold.
+@@ -246,6 +252,7 @@ def _score(
+     :param threshold: Probability a frame must exceed to count as a detection.
+     :param micro_inputs: Micro frontend features of the chunk.
+     :param oww_inputs: openWakeWord features of the chunk.
++    :param on_score: Called with every fresh score of the model, whether or not it exceeds the threshold.
+     """
+     activated: Optional[float] = None
+ 
+@@ -253,12 +260,17 @@ def _score(
+         model.probability_cutoff = threshold
+         for micro_input in micro_inputs:
+             prob = model.process_streaming_prob(micro_input)
++            # Between strides it returns a filler 0.0; only a fresh inference empties the feature buffer.
++            if prob is not None and on_score is not None and not model._features:  # pylint: disable=protected-access
++                on_score(prob)
+             if prob is not None and prob > threshold:
+                 _LOGGER.debug("Wake word '%s' activated (probability %.3f exceeded threshold %.3f)", model.wake_word, prob, threshold)
+                 activated = prob if activated is None else max(activated, prob)
+     elif isinstance(model, OpenWakeWord):
+         for oww_input in oww_inputs:
+             for prob in model.process_streaming(oww_input):
++                if on_score is not None:
++                    on_score(prob)
+                 if prob > threshold:
+                     _LOGGER.debug("Wake word '%s' activated (probability %.3f exceeded threshold %.3f)", model.wake_word, prob, threshold)  # type: ignore[attr-defined]
+                     activated = prob if activated is None else max(activated, prob)
+diff --git a/linux_voice_assistant/wake_word/scores.py b/linux_voice_assistant/wake_word/scores.py
+new file mode 100644
+index 0000000..23448b6
+--- /dev/null
++++ b/linux_voice_assistant/wake_word/scores.py
+@@ -0,0 +1,65 @@
++"""Peaks of the wake word scores, for collecting near misses.
++
++A peak starts when a wake word's score rises to the floor and ends when it
++falls below again (or after ``MAX_PEAK_SECONDS``, or at :meth:`WakeWordScores.flush`).
++Each peak is reported once, when it is over, with its highest score - whether
++or not that crossed the detection threshold.
++"""
++
++import time
++from typing import Any, Callable, Dict, Optional
++
++MAX_PEAK_SECONDS = 3.0
++
++
++class _Peak:
++    def __init__(self, now: float, phrase: str, score: float, threshold: float) -> None:
++        self.start = now
++        self.at = now
++        self.phrase = phrase
++        self.score = score
++        self.threshold = threshold
++
++
++class WakeWordScores:
++    def __init__(self, floor: float, report: Callable[[Dict[str, Any]], None]) -> None:
++        self.floor = floor
++        self.report = report
++        self._peaks: Dict[str, _Peak] = {}
++
++    def update(self, wake_word_id: str, phrase: str, score: float, threshold: float, now: Optional[float] = None) -> None:
++        """Feed one fresh score (not a filler between strides)."""
++        now = time.monotonic() if now is None else now
++        peak = self._peaks.get(wake_word_id)
++
++        if peak is not None and (score < self.floor or now - peak.start > MAX_PEAK_SECONDS):
++            del self._peaks[wake_word_id]
++            self._report(wake_word_id, peak, now)
++            peak = None
++
++        if score < self.floor:
++            return
++        if peak is None:
++            self._peaks[wake_word_id] = _Peak(now, phrase, score, threshold)
++        elif score > peak.score:
++            peak.score, peak.at, peak.threshold = score, now, threshold
++
++    def flush(self, now: Optional[float] = None) -> None:
++        """End every open peak, because no fresh scores arrive while the models are paused."""
++        now = time.monotonic() if now is None else now
++        for wake_word_id, peak in list(self._peaks.items()):
++            del self._peaks[wake_word_id]
++            self._report(wake_word_id, peak, now)
++
++    def _report(self, wake_word_id: str, peak: _Peak, now: float) -> None:
++        self.report(
++            {
++                "id": wake_word_id,
++                "wake_word": peak.phrase,
++                "score": round(peak.score, 3),
++                "threshold": round(peak.threshold, 3),
++                "duration_s": round(now - peak.start, 2),
++                # The peak's highest score was this long before the report.
++                "ago_s": round(now - peak.at, 2),
++            }
++        )
+diff --git a/tests/unit/test_wake_word_scores.py b/tests/unit/test_wake_word_scores.py
+new file mode 100644
+index 0000000..bb03ad9
+--- /dev/null
++++ b/tests/unit/test_wake_word_scores.py
+@@ -0,0 +1,40 @@
++"""Unit tests for the wake word score peaks."""
++
++from linux_voice_assistant.wake_word.scores import WakeWordScores
++
++
++def make_scores(floor=0.3):
++    reports = []
++    return WakeWordScores(floor, reports.append), reports
++
++
++def test_peak_is_reported_once_with_its_highest_score_when_it_ends():
++    scores, reports = make_scores()
++
++    scores.update("okay_nabu", "Okay Nabu", 0.4, 0.8, now=10.0)
++    scores.update("okay_nabu", "Okay Nabu", 0.7, 0.8, now=10.1)
++    scores.update("okay_nabu", "Okay Nabu", 0.5, 0.8, now=10.2)
++    assert reports == []
++
++    scores.update("okay_nabu", "Okay Nabu", 0.1, 0.8, now=10.3)
++
++    assert reports == [{"id": "okay_nabu", "wake_word": "Okay Nabu", "score": 0.7, "threshold": 0.8, "duration_s": 0.3, "ago_s": 0.2}]
++
++
++def test_scores_below_the_floor_report_nothing():
++    scores, reports = make_scores()
++
++    scores.update("okay_nabu", "Okay Nabu", 0.2, 0.8, now=1.0)
++    scores.update("okay_nabu", "Okay Nabu", 0.1, 0.8, now=1.1)
++
++    assert reports == []
++
++
++def test_flush_reports_the_open_peaks():
++    scores, reports = make_scores()
++    scores.update("okay_nabu", "Okay Nabu", 0.9, 0.8, now=5.0)
++
++    scores.flush(now=5.5)
++    scores.flush(now=6.0)
++
++    assert reports == [{"id": "okay_nabu", "wake_word": "Okay Nabu", "score": 0.9, "threshold": 0.8, "duration_s": 0.5, "ago_s": 0.5}]

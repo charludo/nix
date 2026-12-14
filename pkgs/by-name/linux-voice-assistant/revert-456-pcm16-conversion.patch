@@ -1,0 +1,84 @@
+diff --git a/linux_voice_assistant/__main__.py b/linux_voice_assistant/__main__.py
+index dbd7077..cf74c2c 100644
+--- a/linux_voice_assistant/__main__.py
++++ b/linux_voice_assistant/__main__.py
+@@ -919,7 +919,8 @@ def process_audio(state: ServerState, mic, block_size: int, microphone_activity:
+                 channel_chunks: list[bytes] = []
+                 for ch in range(n_channels):
+                     col = raw[:, ch] if n_channels > 1 else raw.reshape(-1)
+-                    channel_chunks.append(_float_to_pcm16(col, mic_vol_scalar))
++                    chunk = (np.clip(col * mic_vol_scalar, -1.0, 1.0) * 32767.0).astype("<i2").tobytes()
++                    channel_chunks.append(chunk)
+ 
+                 # Primary channel drives WebRTC and wake-word detection.
+                 audio_chunk = channel_chunks[0]
+@@ -1037,18 +1038,6 @@ def process_audio(state: ServerState, mic, block_size: int, microphone_activity:
+ # -----------------------------------------------------------------------------
+ 
+ 
+-def _float_to_pcm16(samples: np.ndarray, scalar: float) -> bytes:
+-    """
+-    Scale float samples in [-1, 1] and convert them to little-endian 16-bit PCM bytes.
+-    :param samples: Float32 samples of a single channel.
+-    :param scalar: Gain applied before clipping.
+-    """
+-    scaled = samples * scalar
+-    np.clip(scaled, -1.0, 1.0, out=scaled)
+-    scaled *= 32767.0
+-    return scaled.astype("<i2").tobytes()
+-
+-
+ def _default_input():
+     """Default input of the audio server, or None if it reports none (no input devices, or the default is gone)."""
+     try:
+diff --git a/tests/unit/test_main.py b/tests/unit/test_main.py
+index 45964b8..3bff02b 100644
+--- a/tests/unit/test_main.py
++++ b/tests/unit/test_main.py
+@@ -1,8 +1,5 @@
+ """Unit tests for __main__.py — process_audio logic and argument parsing helpers."""
+ 
+-import sys
+-from unittest.mock import MagicMock
+-
+ import numpy as np
+ import pytest
+ 
+@@ -235,37 +232,3 @@ class TestPreferencesFromArgs:
+         if enable_thinking_sound:
+             prefs.thinking_sound = 1
+         assert prefs.thinking_sound == 1
+-
+-
+-# ---------------------------------------------------------------------------
+-# _float_to_pcm16
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestFloatToPcm16:
+-    @pytest.fixture(autouse=True)
+-    def _stub_soundcard(self, monkeypatch):
+-        """Importing soundcard connects to PulseAudio, which is absent on CI runners."""
+-        monkeypatch.setitem(sys.modules, "soundcard", MagicMock())
+-
+-    @pytest.mark.parametrize("scalar", [0.1, 0.5, 1.0])
+-    def test_matches_reference_conversion(self, scalar):
+-        from linux_voice_assistant.__main__ import _float_to_pcm16
+-
+-        rng = np.random.default_rng(0)
+-        samples = rng.uniform(-1.5, 1.5, size=(1024, 2)).astype(np.float32)
+-        column = samples[:, 1]
+-
+-        expected = (np.clip(column * scalar, -1.0, 1.0) * 32767.0).astype("<i2").tobytes()
+-
+-        assert _float_to_pcm16(column, scalar) == expected
+-
+-    def test_does_not_modify_input(self):
+-        from linux_voice_assistant.__main__ import _float_to_pcm16
+-
+-        samples = np.array([0.5, -0.5, 1.0], dtype=np.float32)
+-        original = samples.copy()
+-
+-        _float_to_pcm16(samples, 1.0)
+-
+-        assert np.array_equal(samples, original)
