@@ -10,7 +10,7 @@ let
       parts = lib.splitString ":" hhmm;
       total =
         lib.toIntBase10 (builtins.elemAt parts 0) * 60 + lib.toIntBase10 (builtins.elemAt parts 1) + delta;
-      wrapped = lib.mod total 1440;
+      wrapped = lib.mod (total + 1440) 1440;
     in
     "${lib.fixedWidthNumber 2 (wrapped / 60)}:${lib.fixedWidthNumber 2 (lib.mod wrapped 60)}:00";
 
