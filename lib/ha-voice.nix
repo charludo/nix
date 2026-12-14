@@ -151,17 +151,16 @@ rec {
   satelliteTarget = "{{ area_to_target[${areaExpr}] }}";
   satelliteTargetOr = fallback: ''{{ area_to_target.get(${areaExpr}) or "${fallback}" }}'';
 
-  # The volume (0-100) tts_relay speaks at on the speaker `expr` (a Jinja
-  # expression): its route's, else `hass.voice.ttsVolume`.
+  # `expr` (a Jinja expression) is a speaker; the volume tts_relay speaks at
+  # on it: the route's, else `hass.voice.ttsVolume`.
   announceVolume =
     config: expr:
-    "{{ ((${
-      builtins.toJSON (
-        lib.listToAttrs (
-          map (r: lib.nameValuePair r.target r.volume) (lib.filter (r: r.volume != null) config.hass.ttsRelay)
-        )
-      )
-    }.get(${expr}) or ${toString config.hass.voice.ttsVolume}) * 100) | round | int }}";
+    let
+      routeVolumes = lib.listToAttrs (
+        map (r: lib.nameValuePair r.target r.volume) (lib.filter (r: r.volume != null) config.hass.ttsRelay)
+      );
+    in
+    "{{ ((${builtins.toJSON routeVolumes}.get(${expr}) or ${toString config.hass.voice.ttsVolume}) * 100) | round | int }}";
 
   # A sound or speech starts about this long after its action is called:
   # a delay that ends together with a sound is shortened by it.
