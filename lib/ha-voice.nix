@@ -34,6 +34,98 @@ let
 
   areaExpr = "preferred_area_id | default('')";
 
+  weekdays = [
+    "Montag"
+    "Dienstag"
+    "Mittwoch"
+    "Donnerstag"
+    "Freitag"
+    "Samstag"
+    "Sonntag"
+  ];
+  months = [
+    "Januar"
+    "Februar"
+    "März"
+    "April"
+    "Mai"
+    "Juni"
+    "Juli"
+    "August"
+    "September"
+    "Oktober"
+    "November"
+    "Dezember"
+  ];
+
+  # "A, B und C"
+  und = ''
+    {%- macro und(names) -%}
+      {{- (names[:-1] | join(', ') ~ ' und ' ~ names[-1]) if names | length > 1 else names[0] -}}
+    {%- endmacro -%}
+  '';
+  # "1 Minute und 30 Sekunden"; whole minutes from 10 min
+  dauer = ''
+    {%- macro dauer(sec) -%}
+      {%- set t = sec | float(0) | round(0) | int -%}
+      {%- if t >= 600 -%}{%- set t = ((t / 60) | round(0) | int) * 60 -%}{%- endif -%}
+      {%- set h = t // 3600 -%}{%- set m = (t % 3600) // 60 -%}{%- set s = t % 60 -%}
+      {%- set ns = namespace(p=[]) -%}
+      {%- if h -%}{%- set ns.p = ns.p + [h ~ (' Stunde' if h == 1 else ' Stunden')] -%}{%- endif -%}
+      {%- if m -%}{%- set ns.p = ns.p + [m ~ (' Minute' if m == 1 else ' Minuten')] -%}{%- endif -%}
+      {%- if s or not ns.p -%}{%- set ns.p = ns.p + [s ~ (' Sekunde' if s == 1 else ' Sekunden')] -%}{%- endif -%}
+      {{- und(ns.p) -}}
+    {%- endmacro -%}
+  '';
+  # "Montag", of a date or datetime
+  wochentag = ''
+    {%- macro wochentag(d) -%}
+      {{- ${builtins.toJSON weekdays}[d.weekday()] -}}
+    {%- endmacro -%}
+  '';
+  # "März", of a date or datetime
+  monat = ''
+    {%- macro monat(d) -%}
+      {{- ${builtins.toJSON months}[d.month - 1] -}}
+    {%- endmacro -%}
+  '';
+  # "3,5", of a number
+  komma = ''
+    {%- macro komma(x) -%}
+      {{- (x | round(1) | string).replace('.', ',') -}}
+    {%- endmacro -%}
+  '';
+  # "7 Uhr", "13:30 Uhr"
+  uhrzeit = ''
+    {%- macro uhrzeit(dt) -%}
+      {{- dt.hour ~ (' Uhr' if dt.minute == 0 else ':' ~ '%02d' | format(dt.minute) ~ ' Uhr') -}}
+    {%- endmacro -%}
+  '';
+  # "heute", "morgen", "gestern", "am Samstag" (the coming or the last),
+  # "am 3.11."; a naive ISO string ("2026-11-15T00:00:00") is a local date
+  datum = ''
+    {%- macro datum(iso) -%}
+      {%- set dt = as_datetime(iso) -%}
+      {%- set d = as_local(dt).date() if dt.tzinfo else dt.date() -%}
+      {%- set days = (d - now().date()).days -%}
+      {%- if days == 0 -%}heute
+      {%- elif days == 1 -%}morgen
+      {%- elif days == 2 -%}übermorgen
+      {%- elif days == -1 -%}gestern
+      {%- elif days == -2 -%}vorgestern
+      {%- elif 2 < days < 7 or -7 < days < -2 -%}am {{ wochentag(d) }}
+      {%- else -%}am {{ d.day }}.{{ d.month }}.
+      {%- endif -%}
+    {%- endmacro -%}
+  '';
+  # "heute um 13 Uhr", "morgen um 7:30 Uhr", "am Samstag um 9 Uhr", "am 3.11. um 9 Uhr"
+  zeitpunkt = ''
+    {%- macro zeitpunkt(iso) -%}
+      {%- set dt = as_local(as_datetime(iso)) -%}
+      {{- datum(iso) }} um {{ uhrzeit(dt) -}}
+    {%- endmacro -%}
+  '';
+
   muteStep = entity: muted: {
     action = "media_player.volume_mute";
     target.entity_id = entity;
@@ -42,6 +134,19 @@ let
 in
 rec {
   inherit satelliteAreaToTarget replyEffect;
+
+  inherit weekdays;
+
+  jinja = lib.concatStrings [
+    und
+    dauer
+    wochentag
+    monat
+    komma
+    uhrzeit
+    datum
+    zeitpunkt
+  ];
 
   area = "{{ ${areaExpr} }}";
   hasSatelliteTarget = "{{ area_to_target.get(${areaExpr}) is not none }}";
