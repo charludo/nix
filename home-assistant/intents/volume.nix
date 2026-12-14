@@ -44,13 +44,13 @@ let
       "if" = [
         {
           condition = "template";
-          value_template = ''{{ area_to_target.get(preferred_area_id | default("")) is not none }}'';
+          value_template = lib.ha.voice.hasSatelliteTarget;
         }
       ];
       "then" = [
         {
           action = "media_player.volume_set";
-          target.entity_id = "{{ area_to_target[preferred_area_id] }}";
+          target.entity_id = lib.ha.voice.satelliteTarget;
           data.volume_level = computeVolume;
         }
       ];

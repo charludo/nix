@@ -107,7 +107,7 @@ in
         mkPlay = filename: [
           {
             action = "media_player.play_media";
-            target.entity_id = ''{{ area_to_target.get(preferred_area_id | default("")) or "${cfg.fallbackTarget}" }}'';
+            target.entity_id = lib.ha.voice.satelliteTargetOr cfg.fallbackTarget;
             data = {
               media_content_id = "${cfg.baseUrl}/local/news/${filename}";
               media_content_type = "music";
