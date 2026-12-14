@@ -110,7 +110,6 @@ let
     {%- endfor -%}
     {{ ns.names }}
   '';
-  # What a ring says (twice): the reminders as one text, then the actions.
   text = ''
     ${lib.ha.remembrance.jinja}
     {%- set reminder_text = erinnerungen(reminders, ${places}) if reminders else "" -%}
@@ -237,7 +236,6 @@ let
 
   areaToTarget = builtins.toJSON (lib.ha.voice.satelliteAreaToTarget config);
   allSpeakers = "${areaToTarget}.values() | unique | list";
-  # The speakers of the given areas that have one.
   speakersOf =
     areas:
     "${areaToTarget}.items() | selectattr('0', 'in', ${areas}) | map(attribute='1') | unique | list";
