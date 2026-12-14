@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 let
   # Remembrance's timers, alarms and reminders, mirrored onto the Echo Wall
   # Clock's LED ring. Neither integration knows the other: this compares what
@@ -149,6 +149,6 @@ in
         event = "start";
       }
     ];
-    action = [ { action = "script.wall_clock_mirror"; } ];
+    action = [ { action = config.hass.entities.script.wall_clock_mirror; } ];
   };
 }

@@ -5,6 +5,7 @@
   ...
 }:
 let
+  e = config.hass.entities;
   inherit (config.hass.voice) sounds soundUrls ttsVolume;
 
   known = builtins.toJSON (lib.mapAttrsToList (_: action: action.name) config.hass.scheduledActions);
@@ -286,7 +287,7 @@ in
             "then" = [
               {
                 action = "script.turn_on";
-                target.entity_id = "script.remembrance_ring_speaker";
+                target.entity_id = e.script.remembrance_ring_speaker;
                 data.variables = {
                   target = "{{ repeat.item }}";
                   items = "{{ here }}";
@@ -311,7 +312,7 @@ in
     action = [
       {
         action = "script.turn_on";
-        target.entity_id = "script.remembrance_ring";
+        target.entity_id = e.script.remembrance_ring;
         data.variables = "{{ trigger.event.data }}";
       }
     ];

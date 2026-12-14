@@ -2,6 +2,7 @@
 let
   r = lib.ha.remembrance;
   inherit (r) area callService;
+  e = config.hass.entities;
   inherit (lib.ha.voice) replyEffect respondWith;
 
   # Snooze what rings (or rang) of `kind` for the duration said ("10
@@ -97,8 +98,8 @@ in
               {
                 action = "script.turn_off";
                 target.entity_id = [
-                  "script.remembrance_ring"
-                  "script.remembrance_ring_speaker"
+                  e.script.remembrance_ring
+                  e.script.remembrance_ring_speaker
                 ];
               }
               # Playback itself: Music Assistant's players (music, wake-up
