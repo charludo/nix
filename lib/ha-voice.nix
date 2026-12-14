@@ -1,15 +1,15 @@
 { lib }:
 let
-  # `title` is the sound tts_relay plays instead of the speech; HA's chat
-  # ignores the unknown card type.
-  mkEffect =
-    name: body:
+  # tts_relay plays the sound `title` (a template, or "acknowledge", "silent")
+  # instead of the speech; HA's chat ignores the unknown card type.
+  replyEffect =
+    title: body:
     body
     // {
       script = (body.script or { }) // {
         card = {
           type = "tts_relay";
-          title = name;
+          inherit title;
           content = "";
         };
       };
@@ -32,20 +32,37 @@ let
       )
     );
 
+  areaExpr = "preferred_area_id | default('')";
+
   muteStep = entity: muted: {
     action = "media_player.volume_mute";
     target.entity_id = entity;
     data.is_volume_muted = muted;
   };
 in
-{
-  inherit satelliteAreaToTarget;
+rec {
+  inherit satelliteAreaToTarget replyEffect;
+
+  area = "{{ ${areaExpr} }}";
+  hasSatelliteTarget = "{{ area_to_target.get(${areaExpr}) is not none }}";
+  satelliteTarget = "{{ area_to_target[preferred_area_id] }}";
+  satelliteTargetOr = fallback: ''{{ area_to_target.get(${areaExpr}) or "${fallback}" }}'';
+
+  respondWith = name: {
+    stop = "";
+    response_variable = name;
+  };
+  respond = vars: [
+    { variables.r = vars; }
+    respondWith
+    "r"
+  ];
 
   # tts_relay plays this sound instead of the speech (confirmations).
-  acknowledgeAction = mkEffect "acknowledge";
+  acknowledgeAction = replyEffect "acknowledge";
 
   # tts_relay plays nothing (the action itself is audible feedback).
-  silentAction = mkEffect "silent";
+  silentAction = replyEffect "silent";
 
   # A slot list of the numbers `from`–`to` (≤ 100), each as digits and
   # as a German word ("21", "einundzwanzig"), both out as digits:
@@ -129,13 +146,13 @@ in
             "if" = [
               {
                 condition = "template";
-                value_template = ''{{ area_to_target.get(preferred_area_id | default("")) is not none }}'';
+                value_template = hasSatelliteTarget;
               }
             ];
-            "then" = [ (muteStep "{{ area_to_target[preferred_area_id] }}" false) ];
+            "then" = [ (muteStep satelliteTarget false) ];
           }
         else
-          muteStep ''{{ area_to_target.get(preferred_area_id | default("")) or "${fallback}" }}'' false;
+          muteStep (satelliteTargetOr fallback) false;
       steps = [
         { variables.area_to_target = satelliteAreaToTarget config; }
         unmute
