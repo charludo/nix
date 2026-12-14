@@ -21,7 +21,7 @@ in
       description = "Port Duckling listens on.";
     };
 
-    package = lib.mkPackageOption pkgs.ours "duckling" { };
+    package = lib.mkPackageOption pkgs.ours "duckling" { pkgsText = "pkgs.ours"; };
 
     address = lib.mkOption {
       type = lib.types.str;

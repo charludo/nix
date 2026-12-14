@@ -17,7 +17,7 @@ in
       1-channel firmware delivers only the processed ASR channel
     '';
 
-    package = lib.mkPackageOption pkgs.ours "respeaker-led-bridge" { };
+    package = lib.mkPackageOption pkgs.ours "respeaker-led-bridge" { pkgsText = "pkgs.ours"; };
 
     leds = lib.mkEnableOption ''
       the LED ring, driven by Linux-Voice-Assistant's state (wake word,

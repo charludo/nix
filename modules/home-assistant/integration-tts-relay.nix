@@ -20,7 +20,7 @@ in
           };
           satellites = lib.mkOption {
             type = lib.types.listOf lib.types.str;
-            description = "assist_satellite entity_ids whose TTS output should be redirected";
+            description = "Satellite device names (as the satellite announces itself) whose TTS output should be redirected; the entity is assist_satellite.<slug>";
           };
           target = lib.mkOption {
             type = lib.types.str;
