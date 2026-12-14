@@ -34,8 +34,8 @@ let
           };
           response_variable = "r";
         }
-        (respondWith "r")
-      ];
+      ]
+      ++ respondWith "r";
       speech.text = ''
         {%- set r = action_response -%}
         {%- if not r.found -%}Dazu habe ich nichts gefunden.
@@ -87,8 +87,8 @@ let
           data = { inherit rules options; };
           response_variable = "r";
         }
-        (respondWith "r")
-      ];
+      ]
+      ++ respondWith "r";
       # An empty sentence: nothing asked is known about this track.
       speech.text = "{{ action_response[${builtins.toJSON player}].sentence or 'Das weiß ich nicht.' }}";
     };
@@ -346,8 +346,8 @@ in
               };
               response_variable = "r";
             }
-            (respondWith "r")
-          ];
+          ]
+          ++ respondWith "r";
           speech.text = ''
             {%- set r = action_response -%}
             {%- if not r.found -%}Dazu habe ich nichts gefunden.

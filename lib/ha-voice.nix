@@ -120,15 +120,14 @@ rec {
   acknowledgeAction = replyEffect "acknowledge";
   silentAction = replyEffect "silent";
 
-  respond = vars: [
-    { variables.r = vars; }
-    (respondWith "r")
-  ];
+  respond = vars: [ { variables.r = vars; } ] ++ respondWith "r";
 
-  respondWith = name: {
-    stop = "";
-    response_variable = name;
-  };
+  respondWith = name: [
+    {
+      stop = "";
+      response_variable = name;
+    }
+  ];
 
   # area_slug → media_player target of each satellite's speaker, for the
   # routes of `hass.ttsRelay` whose media_player has an area.

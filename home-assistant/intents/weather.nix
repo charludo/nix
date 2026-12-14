@@ -625,7 +625,7 @@ let
       inherit sentences;
       lists = wannSlot;
       script = {
-        action = readWann past "r" ++ [ (respondWith "r") ];
+        action = readWann past "r" ++ respondWith "r";
         speech.text = ''
           ${jinja}
           ${sunJinja}

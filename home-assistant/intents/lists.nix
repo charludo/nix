@@ -137,8 +137,8 @@ in
             action = "counter.reset";
             target.entity_id = diktatCount;
           }
-          (respondWith "summary")
-        ];
+        ]
+        ++ respondWith "summary";
         speech.text = ''
           {% set items = action_response.text.split('|') | select | list %}
           {% set n = action_response.count | int(0) %}

@@ -111,8 +111,8 @@ in
                   e.media_player.office
                 ];
               }
-              (respondWith "res")
-            ];
+            ]
+            ++ respondWith "res";
             speech.text = "OK.";
           };
         };
