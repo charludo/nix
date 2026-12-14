@@ -7,9 +7,7 @@
 let
   cfg = config.vm.hardware.npu;
 
-  # openvino-genai (Whisper on the NPU) fails to build in nixpkgs 2026.4.0;
-  # fixed upstream in openvino.genai 8fd47ed3b4 (#4531). The check only needs
-  # the OpenVINO runtime.
+  # The check only needs the OpenVINO runtime.
   python = pkgs.python3.withPackages (p: [
     p.numpy
     p.openvino
