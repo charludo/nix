@@ -1,3 +1,4 @@
+{ lib, ... }:
 {
   hass.voice.intents = {
     ZeitUhrzeit = {
@@ -21,7 +22,8 @@
         "Datum"
       ];
       script.speech.text = ''
-        Heute ist {{ ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'][now().weekday()] }}, der {{ now().day }}. {{ ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][now().month - 1] }} {{ now().year }}.
+        ${lib.ha.voice.jinja}
+        Heute ist {{ wochentag(now()) }}, der {{ now().day }}. {{ monat(now()) }} {{ now().year }}.
       '';
     };
 
@@ -33,7 +35,8 @@
         "Wochentag"
       ];
       script.speech.text = ''
-        Heute ist {{ ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'][now().weekday()] }}.
+        ${lib.ha.voice.jinja}
+        Heute ist {{ wochentag(now()) }}.
       '';
     };
   };

@@ -19,6 +19,7 @@ in
       }
     ];
     script.speech.text = ''
+      ${lib.ha.voice.jinja}
       {% set s = ${
         builtins.toJSON (
           lib.mapAttrs (_: a: [
@@ -27,7 +28,7 @@ in
           ]) areasWithClimate
         )
       }[raum] %}
-      Im {{ raum }} sind es {{ (states(s[0]) | float | round(1) | string).replace('.', ',') }} Grad bei {{ states(s[1]) | float | round(0) | int }}% Luftfeuchtigkeit.
+      Im {{ raum }} sind es {{ komma(states(s[0]) | float) }} Grad bei {{ states(s[1]) | float | round(0) | int }}% Luftfeuchtigkeit.
     '';
   };
 }

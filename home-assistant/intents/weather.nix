@@ -6,16 +6,14 @@ let
   w = e.weather.zuhause_forecast;
   local = s.wetterstation;
 
-  num = expr: "{{ ((${expr}) | float(0) | round(1) | string).replace('.', ',') }}";
+  num = expr: "{{ komma((${expr}) | float(0)) }}";
   pct = expr: "{{ (${expr}) | float(0) | round(0) | int }}";
 
   cond =
     expr:
     "{{ {'sunny':'sonnig','clear-night':'klar','cloudy':'bewölkt','partlycloudy':'teilweise bewölkt','rainy':'regnerisch','pouring':'stark regnerisch','lightning':'gewittrig','lightning-rainy':'gewittrig mit Regen','snowy':'schneit','snowy-rainy':'Schneeregen','fog':'neblig','hail':'Hagel','windy':'windig','windy-variant':'windig','exceptional':'außergewöhnlich'}.get(${expr}, ${expr}) }}";
 
-  weekday =
-    expr:
-    "{{ ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'][as_local(as_datetime(${expr})).weekday()] }}";
+  weekday = expr: "{{ wochentag(as_local(as_datetime(${expr}))) }}";
 
   # When a question is about ("morgen", "heute Morgen um 4", "am
   # Wochenende", "heute Nacht"), read by Duckling (`duckling.time`), about
@@ -680,7 +678,7 @@ in
         past = false;
         current = true;
       };
-      script.speech.text = currentSpeech "wetter";
+      script.speech.text = remembrance.jinja + currentSpeech "wetter";
     };
 
     WetterWoche = {
@@ -710,6 +708,7 @@ in
           }
         ];
         speech.text = ''
+          ${remembrance.jinja}
           {% for d in action_response.daily if as_local(as_datetime(d.datetime)).date() > now().date() -%}
             ${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.
           {% else -%}
@@ -728,7 +727,7 @@ in
         past = false;
         current = true;
       };
-      script.speech.text = currentSpeech "wind";
+      script.speech.text = remembrance.jinja + currentSpeech "wind";
     };
 
     RegenAktuell = {
@@ -740,7 +739,7 @@ in
         past = false;
         current = true;
       };
-      script.speech.text = currentSpeech "regen";
+      script.speech.text = remembrance.jinja + currentSpeech "regen";
     };
 
     # Any time Duckling reads: "morgen", "um 18 Uhr", "in drei Stunden",

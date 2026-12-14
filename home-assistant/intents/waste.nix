@@ -22,13 +22,13 @@ let
   # Defines `e`: known collections sorted by date, each with `d` (date) and `n`
   # (days from today), plus the macros used to phrase them.
   prelude = ''
+    ${lib.ha.voice.jinja}
     {%- macro wann(d) -%}
       {%- set n = (d - now().date()).days -%}
-      {%- set wd = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'][d.weekday()] -%}
       {%- if n == 0 -%}heute
       {%- elif n == 1 -%}morgen
-      {%- elif n < 7 -%}am {{ wd }}
-      {%- else -%}am {{ wd }}, den {{ d.day }}. {{ ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][d.month - 1] }}
+      {%- elif n < 7 -%}am {{ wochentag(d) }}
+      {%- else -%}am {{ wochentag(d) }}, den {{ d.day }}. {{ monat(d) }}
       {%- endif -%}
     {%- endmacro -%}
     {#- "der Restmüll muss heute raus" / "Papier und Plastik werden am Montag abgeholt" -#}
