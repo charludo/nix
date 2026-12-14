@@ -36,15 +36,6 @@ let
     // (cfg.extraConfig.${lang} or { })
   );
 
-  sentencesDir = pkgs.runCommand "hass-custom-sentences" { } (
-    "mkdir -p $out\n"
-    + lib.concatStrings (
-      lib.mapAttrsToList (lang: body: ''
-        mkdir -p $out/${lang}
-        cp ${yamlFormat.generate "nix.yaml" body} $out/${lang}/nix.yaml
-      '') yamlByLang
-    )
-  );
 in
 {
   options.hass.voice = {
@@ -159,29 +150,17 @@ in
       lib.filterAttrs (_: i: i.script != null) cfg.intents
     );
 
-    systemd.tmpfiles.settings."10-hass-custom-sentences" = {
-      "${config.services.home-assistant.configDir}/custom_sentences"."d" = {
-        mode = "0755";
-        user = "hass";
-        group = "hass";
-      };
-    }
-    // lib.listToAttrs (
-      lib.concatMap (lang: [
-        {
-          name = "${config.services.home-assistant.configDir}/custom_sentences/${lang}";
-          value."d" = {
-            mode = "0755";
-            user = "hass";
-            group = "hass";
-          };
-        }
-        {
-          name = "${config.services.home-assistant.configDir}/custom_sentences/${lang}/nix.yaml";
-          value."L+".argument = "${sentencesDir}/${lang}/nix.yaml";
-        }
-      ]) languages
-    );
+    systemd.tmpfiles.rules =
+      let
+        sentencesDir = "${config.services.home-assistant.configDir}/custom_sentences";
+      in
+      [ "d ${sentencesDir} 0755 hass hass -" ]
+      ++ lib.concatLists (
+        lib.mapAttrsToList (lang: body: [
+          "d ${sentencesDir}/${lang} 0755 hass hass -"
+          "L+ ${sentencesDir}/${lang}/nix.yaml - - - - ${yamlFormat.generate "nix.yaml" body}"
+        ]) yamlByLang
+      );
 
     system.activationScripts.hassCustomSentencesMigrate = {
       text = ''
