@@ -1,7 +1,7 @@
 { config, lib, ... }:
 let
   inherit (lib.ha) remembrance;
-  inherit (lib.ha.voice) respond respondWith;
+  inherit (lib.ha.voice) jinja respond respondWith;
   e = config.hass.entities;
   s = e.sensor;
   w = e.weather.zuhause_forecast;
@@ -555,7 +555,7 @@ let
       script = {
         action = weatherAction past;
         speech.text = ''
-          ${remembrance.jinja}
+          ${jinja}
           ${wannText}
           {%- set r = action_response -%}
           {%- set res = r.w -%}
@@ -627,7 +627,7 @@ let
       script = {
         action = readWann past "r" ++ [ (respondWith "r") ];
         speech.text = ''
-          ${remembrance.jinja}
+          ${jinja}
           ${sunJinja}
           {%- set res = action_response -%}
           {%- set geraten = res.status != 'ok' and res.reason in ['no time', 'vague time'] -%}
@@ -662,7 +662,7 @@ in
         past = false;
         current = true;
       };
-      script.speech.text = remembrance.jinja + currentSpeech "wetter";
+      script.speech.text = jinja + currentSpeech "wetter";
     };
 
     WetterWoche = {
@@ -684,7 +684,7 @@ in
       script = {
         action = getForecasts [ "daily" ] ++ respond { daily = "{{ daily | default([]) }}"; };
         speech.text = ''
-          ${remembrance.jinja}
+          ${jinja}
           {% for d in action_response.daily if as_local(as_datetime(d.datetime)).date() > now().date() -%}
             ${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.
           {% else -%}
@@ -703,7 +703,7 @@ in
         past = false;
         current = true;
       };
-      script.speech.text = remembrance.jinja + currentSpeech "wind";
+      script.speech.text = jinja + currentSpeech "wind";
     };
 
     RegenAktuell = {
@@ -715,7 +715,7 @@ in
         past = false;
         current = true;
       };
-      script.speech.text = remembrance.jinja + currentSpeech "regen";
+      script.speech.text = jinja + currentSpeech "regen";
     };
 
     # Any time Duckling reads: "morgen", "um 18 Uhr", "in drei Stunden",
