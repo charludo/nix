@@ -130,7 +130,7 @@ in
           lib.nameValuePair "bewasserung_zeit_${timeSlug s.time}" {
             name = "Bewässerung ${s.time}";
             icon = "mdi:water-outline";
-            area = e.area.terrasse.name;
+            area = a.terrasse;
           }
         ) slots
         ++ map (
@@ -145,13 +145,13 @@ in
         bewasserung_regen_ignorieren = {
           name = "Bewässerung: Regen ignorieren";
           icon = "mdi:weather-pouring";
-          area = e.area.terrasse.name;
+          area = a.terrasse;
         };
 
         pumpe_uebersprungen = {
           name = "Pumpe übersprungen (Regen)";
           icon = "mdi:weather-rainy";
-          area = e.area.gewachshaus.name;
+          area = a.gewachshaus;
         };
       };
 
