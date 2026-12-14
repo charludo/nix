@@ -86,28 +86,21 @@ in
           ) (lib.attrValues config.hass.scheduledActions);
         };
         script = {
-          action = [
-            { variables = { inherit days; }; }
-          ]
-          ++ r.readTime "{{ text }}"
-          ++ [ (r.stopIf "{{ zeit is none }}" "no time") ]
-          ++ r.readClock
-          ++ [ (r.stopIf "{{ time == '' }}" "vague time") ]
-          ++ callService "reminder_create" {
-            label = "{{ botty_aktion }}";
-            at = "{{ date ~ ' ' ~ time }}";
-            days = "{{ days }}";
-            description = "${r.actionKey}: {{ botty_aktion }}";
-            inherit area;
-          } { inherit days; };
+          action =
+            r.readRepeatingTime "{{ text }}"
+            ++ callService "reminder_create" {
+              label = "{{ botty_aktion }}";
+              at = "{{ date ~ ' ' ~ time }}";
+              days = "{{ days }}";
+              description = "${r.actionKey}: {{ botty_aktion }}";
+              inherit area;
+            } { inherit days; };
           speech.text = ''
             ${r.jinja}
             {%- set res = action_response -%}
             {%- if res.status == 'ok' -%}
               {%- set i = res['items'][0] -%}
-              {%- if res.days -%}Okay, {{ botty_aktion }} {{ tage(res.days) }} um {{ uhrzeit(as_local(as_datetime(i.start))) }} geplant.
-              {%- else -%}Okay, {{ botty_aktion }} {{ zeitpunkt(i.start) }} geplant.
-              {%- endif -%}
+              Okay, {{ botty_aktion }} {{ wann_geplant(res, i) }} geplant.
             ${r.notUnderstood}
             ${r.failed}
             {%- else -%}Das hat nicht geklappt.

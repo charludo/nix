@@ -119,6 +119,15 @@ let
       {%- endif -%}
     {%- endmacro -%}
   '';
+  # "werktags um 7 Uhr" for a repeat, "morgen um 7 Uhr" for a single time: when
+  # the first item `i` of the response `res` is
+  wannGeplant = ''
+    {%- macro wann_geplant(res, i) -%}
+      {%- if res.days -%}{{ tage(res.days) }} um {{ uhrzeit(as_local(as_datetime(i.start))) }}
+      {%- else -%}{{ zeitpunkt(i.start) }}
+      {%- endif -%}
+    {%- endmacro -%}
+  '';
   # "Du hast 2 Timer: einen 5 Minuten Timer und einen Nudel-Timer."
   timerChoices = ''
     {%- macro timer_choices(items) -%}
@@ -217,6 +226,7 @@ rec {
     voice.jinja
     timerName
     tage
+    wannGeplant
     timerChoices
     weckerChoices
     erinnerungChoices
@@ -294,6 +304,16 @@ rec {
       };
     }
   ];
+
+  # Steps: the days of a repeat (`repeatDays`) and the time of day in `text`
+  # into `days`, `time` and `date`. Without a clock time the script stops.
+  readRepeatingTime =
+    text:
+    [ { variables.days = repeatDays; } ]
+    ++ readTime text
+    ++ [ (stopIf "{{ zeit is none }}" "no time") ]
+    ++ readClock
+    ++ [ (stopIf "{{ time == '' }}" "vague time") ];
 
   # Steps: the moment in `text` into `zeit`. A time that is neither a moment
   # nor a day ("morgen früh", "nächste Woche") stops the script.

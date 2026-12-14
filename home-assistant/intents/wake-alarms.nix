@@ -219,28 +219,21 @@ in
           ];
       inherit lists;
       script = {
-        action = [
-          { variables = { inherit days; }; }
-        ]
-        ++ r.readTime "{{ text | default('') }}"
-        ++ [ (r.stopIf "{{ zeit is none }}" "no time") ]
-        ++ r.readClock
-        ++ [ (r.stopIf "{{ time == '' }}" "vague time") ]
-        ++ callService "alarm_create" {
-          time = "{{ time }}";
-          days = "{{ days }}";
-          date = "{{ '' if days else date }}";
-          inherit area description;
-        } { inherit days; };
+        action =
+          r.readRepeatingTime "{{ text | default('') }}"
+          ++ callService "alarm_create" {
+            time = "{{ time }}";
+            days = "{{ days }}";
+            date = "{{ '' if days else date }}";
+            inherit area description;
+          } { inherit days; };
         speech.text = ''
           ${r.jinja}
           {%- set res = action_response -%}
           {%- if res.status == 'ok' -%}
             {%- set i = res['items'][0] -%}
             {%- set sanft = 'Sanfter ' if wecker_sanft is defined else "" -%}
-            {%- if res.days -%}{{ sanft }}Wecker {{ tage(res.days) }} um {{ uhrzeit(as_local(as_datetime(i.start))) }} gestellt
-            {%- else -%}{{ sanft }}Wecker {{ zeitpunkt(i.start) }} gestellt
-            {%- endif -%}
+            {{ sanft }}Wecker {{ wann_geplant(res, i) }} gestellt
             {{- ', mit der Playlist ' ~ wecker_wunsch if wecker_wunsch is defined else (', mit Musik' if wecker_musik is defined else "") -}}.
           {%- elif res.reason == 'no time' -%}Für wann?
           ${r.notUnderstood}
