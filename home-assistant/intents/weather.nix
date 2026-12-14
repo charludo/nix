@@ -163,8 +163,159 @@ let
   # Statistics rows of the first of `ids` that has any.
   rowsOf = ids: "(${lib.concatMapStringsSep " or " (id: "S.get('${id}')") ids} or [])";
 
-  # How it was: `aspect` is wetter, temperatur, regen or wind; `temperatur_art`
-  # (min / max) says what a temperature question is after.
+  # Said the same for wetter and temperatur:
+  stunde = "{{ zeit }} wird es ${cond "m.condition"} bei ${num "m.temperature"} Grad, Niederschlag ${num "m.precipitation | default(0)"} Millimeter mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
+
+  tag = ''
+    {%- if tag == now().date() -%}
+      {{ W }} werden es bis zu ${num "f.temperature"} Grad bei einer Tiefsttemperatur von ${num "f.templow"} Grad.
+    {%- else -%}
+      {{ W }} wird es ${cond "f.condition"} mit ${num "f.temperature"} Grad und einer Tiefsttemperatur von ${num "f.templow"} Grad. Niederschlag: ${num "f.precipitation"} Millimeter.
+    {%- endif -%}
+  '';
+
+  aktuell = ''
+    {%- if t is none -%}Dafür habe ich keine Messwerte.
+    {%- else -%}Aktuell ist es ${cond "states('${w}')"} bei ${num "t"} Grad
+    {%- if gefuehlt is not none %}, gefühlt ${num "gefuehlt"} Grad{% endif %}.
+    {%- endif -%}
+  '';
+
+  # What each aspect (wetter, temperatur, regen, wind) of a weather answer
+  # says, as Jinja for the speech skeletons below: `measured` is the series of
+  # the past without which there are no measurements, `past` how it was at a
+  # point in time (`punkt`) or over a stretch (`range`), `future` how it will
+  # be, `current` how it is now. `temperatur_art` (min / max) says what a
+  # temperature question is after.
+  aspects = {
+    wetter = {
+      measured = "means.t";
+      past = {
+        punkt = ''
+          {{ W }} waren es ${num "means.t[0]"} Grad
+          {%- if means.h %} bei ${pct "means.h[0]"}% Luftfeuchtigkeit{% endif -%}
+          {%- if means.c %}, ${pct "means.c[0]"}% Bewölkung{% endif -%}
+          {%- if means.v %} und Wind mit ${pct "means.v[0]"} Kilometern pro Stunde{% endif %}.
+          {%- if regen > 0 %} In der Stunde fielen ${num "regen"} Millimeter Regen.{% endif -%}
+        '';
+        range = ''
+          {{ W }} lag die Temperatur zwischen ${num "ex.lo"} und ${num "ex.hi"} Grad
+          {%- if means.c %}, bei durchschnittlich ${pct "means.c | sum / means.c | count"}% Bewölkung{% endif %}.
+          {%- if R %} {% if regen > 0 %}Es fielen ${num "regen"} Millimeter Regen{% else %}Es hat nicht geregnet{% endif %}
+          {%- if boeen %}, Böen erreichten ${pct "boeen | max"} Kilometer pro Stunde{% endif %}.{% endif -%}
+        '';
+      };
+      future = {
+        inherit stunde tag;
+        stunden = "{{ W }} wird es ${cond "meist.c"} mit ${num "temps | max"} Grad und einer Tiefsttemperatur von ${num "temps | min"} Grad. Niederschlag: ${num "p"} Millimeter.";
+        tage = ''
+          {% for d in fc.ds -%}
+            ${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.
+          {% endfor %}
+        '';
+      };
+      current = aktuell;
+    };
+
+    temperatur = {
+      measured = "means.t";
+      past = {
+        punkt = "{{ W }} waren es ${num "means.t[0]"} Grad.";
+        range = ''
+          {%- if temperatur_art | default("") == 'min' -%}
+            Die Tiefsttemperatur {{ W[:1] | lower ~ W[1:] }} war ${num "ex.lo"} Grad {{ wann_genau(ex.lo_at, dauer > 86400) }}.
+          {%- elif temperatur_art | default("") == 'max' -%}
+            Die Höchsttemperatur {{ W[:1] | lower ~ W[1:] }} war ${num "ex.hi"} Grad {{ wann_genau(ex.hi_at, dauer > 86400) }}.
+          {%- else -%}
+            {{ W }} lag die Temperatur zwischen ${num "ex.lo"} und ${num "ex.hi"} Grad.
+          {%- endif -%}
+        '';
+      };
+      future = {
+        inherit stunde tag;
+        stunden = "{{ W }} werden es bis zu ${num "temps | max"} Grad bei einer Tiefsttemperatur von ${num "temps | min"} Grad.";
+        tage = ''
+          {% for d in fc.ds -%}
+            ${weekday "d.datetime"}: ${num "d.templow"} bis ${num "d.temperature"} Grad.
+          {% endfor %}
+        '';
+      };
+      current = aktuell;
+    };
+
+    regen = {
+      measured = "R";
+      past = {
+        punkt = ''
+          {%- if regen > 0 -%}{{ W }} fielen in der Stunde ${num "regen"} Millimeter Regen.
+          {%- else -%}{{ W }} hat es nicht geregnet.{%- endif -%}
+        '';
+        range = ''
+          {%- if regen > 0 -%}{{ W }} fielen ${num "regen"} Millimeter Regen.
+          {%- else -%}{{ W }} hat es nicht geregnet.{%- endif -%}
+        '';
+      };
+      future = {
+        stunde = "{{ zeit }}: ${num "m.precipitation | default(0)"} Millimeter Regen mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
+        stunden = ''
+          {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
+          {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
+        '';
+        tag = ''
+          {%- set p = f.precipitation | default(0) | float(0) -%}
+          {%- set prob = f.precipitation_probability | default(0) | float(0) -%}
+          {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
+          {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
+        '';
+        tage = ''
+          {%- set nass = fc.ds | selectattr('precipitation', 'gt', 0) | list -%}
+          {%- if nass -%}
+            {% for d in nass -%}
+              ${weekday "d.datetime"}: ${num "d.precipitation"} Millimeter, ${pct "d.precipitation_probability | default(0)"}%.
+            {% endfor %}
+          {%- else -%}{{ W }} ist kein Regen gemeldet.{%- endif -%}
+        '';
+      };
+      current = ''
+        {%- if regen -%}Es regnet gerade{% if rate > 0 %}, ${num "rate"} Millimeter pro Stunde{% endif %}.
+        {%- else -%}Es regnet gerade nicht.
+        {%- endif -%}
+        {%- set acht = states('${s.cumulative_rain_8h}') | float(0) -%}
+        {%- if acht > 0 %} In den letzten acht Stunden fielen ${num "acht"} Millimeter.{% endif -%}
+      '';
+    };
+
+    wind = {
+      measured = "means.v";
+      past = {
+        punkt = ''
+          {{ W }} wehte der Wind mit ${pct "means.v[0] if means.v else 0"} Kilometern pro Stunde
+          {%- if boeen %}, in Böen bis ${pct "boeen | max"}{% endif %}.
+        '';
+        range = ''
+          {{ W }} wehte der Wind im Schnitt mit ${pct "(means.v | sum / means.v | count) if means.v else 0"} Kilometern pro Stunde
+          {%- if boeen %}, in Böen bis ${pct "boeen | max"}{% endif %}.
+        '';
+      };
+      future = {
+        stunde = "{{ zeit }} weht der Wind mit etwa ${num "m.wind_speed | default(0)"} Kilometern pro Stunde.";
+        stunden = "{{ W }} weht der Wind mit etwa ${num "(winde | sum / winde | count) if winde else 0"} Kilometern pro Stunde.";
+        tag = "{{ W }} weht der Wind mit bis zu ${num "f.wind_speed | default(0)"} Kilometern pro Stunde.";
+        tage = ''
+          {% for d in fc.ds -%}
+            ${weekday "d.datetime"}: bis zu ${pct "d.wind_speed | default(0)"} Kilometer pro Stunde.
+          {% endfor %}
+        '';
+      };
+      current = ''
+        {%- if v is none -%}Dafür habe ich keine Messwerte.
+        {%- else -%}Aktuell weht der Wind mit ${num "v"} Kilometern pro Stunde, bei Böen bis ${num "g"} km/h.
+        {%- endif -%}
+      '';
+    };
+  };
+
+  # How it was: `aspect` is wetter, temperatur, regen or wind.
   pastSpeech = aspect: ''
     {%- set S = r.s -%}
     {%- set T = ${rowsOf measured.temperature} -%}
@@ -188,65 +339,12 @@ let
     {%- macro wann_genau(iso, lang) -%}
       {{- zeitpunkt(iso) | replace(' um ', ' gegen ') if lang else 'gegen ' ~ uhrzeit(as_local(as_datetime(iso))) -}}
     {%- endmacro -%}
-    {%- if not ${
-      {
-        regen = "R";
-        wind = "means.v";
-      }
-      .${aspect} or "means.t"
-    } -%}
+    {%- if not ${aspects.${aspect}.measured} -%}
       Dafür habe ich keine Messwerte.
     {%- elif punkt -%}
-      ${
-        {
-          wetter = ''
-            {{ W }} waren es ${num "means.t[0]"} Grad
-            {%- if means.h %} bei ${pct "means.h[0]"}% Luftfeuchtigkeit{% endif -%}
-            {%- if means.c %}, ${pct "means.c[0]"}% Bewölkung{% endif -%}
-            {%- if means.v %} und Wind mit ${pct "means.v[0]"} Kilometern pro Stunde{% endif %}.
-            {%- if regen > 0 %} In der Stunde fielen ${num "regen"} Millimeter Regen.{% endif -%}
-          '';
-          temperatur = "{{ W }} waren es ${num "means.t[0]"} Grad.";
-          regen = ''
-            {%- if regen > 0 -%}{{ W }} fielen in der Stunde ${num "regen"} Millimeter Regen.
-            {%- else -%}{{ W }} hat es nicht geregnet.{%- endif -%}
-          '';
-          wind = ''
-            {{ W }} wehte der Wind mit ${pct "means.v[0] if means.v else 0"} Kilometern pro Stunde
-            {%- if boeen %}, in Böen bis ${pct "boeen | max"}{% endif %}.
-          '';
-        }
-        .${aspect}
-      }
+      ${aspects.${aspect}.past.punkt}
     {%- else -%}
-      ${
-        {
-          wetter = ''
-            {{ W }} lag die Temperatur zwischen ${num "ex.lo"} und ${num "ex.hi"} Grad
-            {%- if means.c %}, bei durchschnittlich ${pct "means.c | sum / means.c | count"}% Bewölkung{% endif %}.
-            {%- if R %} {% if regen > 0 %}Es fielen ${num "regen"} Millimeter Regen{% else %}Es hat nicht geregnet{% endif %}
-            {%- if boeen %}, Böen erreichten ${pct "boeen | max"} Kilometer pro Stunde{% endif %}.{% endif -%}
-          '';
-          temperatur = ''
-            {%- if temperatur_art | default("") == 'min' -%}
-              Die Tiefsttemperatur {{ W[:1] | lower ~ W[1:] }} war ${num "ex.lo"} Grad {{ wann_genau(ex.lo_at, dauer > 86400) }}.
-            {%- elif temperatur_art | default("") == 'max' -%}
-              Die Höchsttemperatur {{ W[:1] | lower ~ W[1:] }} war ${num "ex.hi"} Grad {{ wann_genau(ex.hi_at, dauer > 86400) }}.
-            {%- else -%}
-              {{ W }} lag die Temperatur zwischen ${num "ex.lo"} und ${num "ex.hi"} Grad.
-            {%- endif -%}
-          '';
-          regen = ''
-            {%- if regen > 0 -%}{{ W }} fielen ${num "regen"} Millimeter Regen.
-            {%- else -%}{{ W }} hat es nicht geregnet.{%- endif -%}
-          '';
-          wind = ''
-            {{ W }} wehte der Wind im Schnitt mit ${pct "(means.v | sum / means.v | count) if means.v else 0"} Kilometern pro Stunde
-            {%- if boeen %}, in Böen bis ${pct "boeen | max"}{% endif %}.
-          '';
-        }
-        .${aspect}
-      }
+      ${aspects.${aspect}.past.range}
     {%- endif -%}
   '';
 
@@ -280,18 +378,7 @@ let
     {%- endif -%}
     {%- if modus == 'stunde' -%}
       {%- set m = fc.m -%}
-      ${
-        let
-          stunde = "{{ zeit }} wird es ${cond "m.condition"} bei ${num "m.temperature"} Grad, Niederschlag ${num "m.precipitation | default(0)"} Millimeter mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
-        in
-        {
-          wetter = stunde;
-          temperatur = stunde;
-          regen = "{{ zeit }}: ${num "m.precipitation | default(0)"} Millimeter Regen mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
-          wind = "{{ zeit }} weht der Wind mit etwa ${num "m.wind_speed | default(0)"} Kilometern pro Stunde.";
-        }
-        .${aspect}
-      }
+      ${aspects.${aspect}.future.stunde}
     {%- elif modus == 'stunden' -%}
       {%- set temps = fc.hs | map(attribute='temperature') | select('number') | list -%}
       {%- set winde = fc.hs | map(attribute='wind_speed') | select('number') | list -%}
@@ -303,73 +390,12 @@ let
         {%- set n = lagen | select('eq', c) | list | count -%}
         {%- if n > meist.n -%}{%- set meist.c = c -%}{%- set meist.n = n -%}{%- endif -%}
       {%- endfor -%}
-      ${
-        {
-          wetter = "{{ W }} wird es ${cond "meist.c"} mit ${num "temps | max"} Grad und einer Tiefsttemperatur von ${num "temps | min"} Grad. Niederschlag: ${num "p"} Millimeter.";
-          temperatur = "{{ W }} werden es bis zu ${num "temps | max"} Grad bei einer Tiefsttemperatur von ${num "temps | min"} Grad.";
-          regen = ''
-            {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
-            {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
-          '';
-          wind = "{{ W }} weht der Wind mit etwa ${num "(winde | sum / winde | count) if winde else 0"} Kilometern pro Stunde.";
-        }
-        .${aspect}
-      }
+      ${aspects.${aspect}.future.stunden}
     {%- elif modus == 'tag' -%}
       {%- set f = fc.f -%}
-      ${
-        let
-          # Today as WetterTemperaturMaxHeute said it, other days as WetterMorgen.
-          tag = ''
-            {%- if tag == now().date() -%}
-              {{ W }} werden es bis zu ${num "f.temperature"} Grad bei einer Tiefsttemperatur von ${num "f.templow"} Grad.
-            {%- else -%}
-              {{ W }} wird es ${cond "f.condition"} mit ${num "f.temperature"} Grad und einer Tiefsttemperatur von ${num "f.templow"} Grad. Niederschlag: ${num "f.precipitation"} Millimeter.
-            {%- endif -%}
-          '';
-        in
-        {
-          wetter = tag;
-          temperatur = tag;
-          regen = ''
-            {%- set p = f.precipitation | default(0) | float(0) -%}
-            {%- set prob = f.precipitation_probability | default(0) | float(0) -%}
-            {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
-            {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
-          '';
-          wind = "{{ W }} weht der Wind mit bis zu ${num "f.wind_speed | default(0)"} Kilometern pro Stunde.";
-        }
-        .${aspect}
-      }
+      ${aspects.${aspect}.future.tag}
     {%- elif modus == 'tage' -%}
-      ${
-        {
-          wetter = ''
-            {% for d in fc.ds -%}
-              ${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.
-            {% endfor %}
-          '';
-          temperatur = ''
-            {% for d in fc.ds -%}
-              ${weekday "d.datetime"}: ${num "d.templow"} bis ${num "d.temperature"} Grad.
-            {% endfor %}
-          '';
-          regen = ''
-            {%- set nass = fc.ds | selectattr('precipitation', 'gt', 0) | list -%}
-            {%- if nass -%}
-              {% for d in nass -%}
-                ${weekday "d.datetime"}: ${num "d.precipitation"} Millimeter, ${pct "d.precipitation_probability | default(0)"}%.
-              {% endfor %}
-            {%- else -%}{{ W }} ist kein Regen gemeldet.{%- endif -%}
-          '';
-          wind = ''
-            {% for d in fc.ds -%}
-              ${weekday "d.datetime"}: bis zu ${pct "d.wind_speed | default(0)"} Kilometer pro Stunde.
-            {% endfor %}
-          '';
-        }
-        .${aspect}
-      }
+      ${aspects.${aspect}.future.tage}
     {%- elif punkt -%}
       Für {{ 'dann' if relativ else uhrzeit(as_local(von)) }} habe ich keine ${
         if aspect == "regen" then "Regenvorhersage" else "Vorhersage"
@@ -379,46 +405,13 @@ let
     {%- endif -%}
   '';
 
-  # How it is now, from the weather entity (rain: the station's sensors), in WetterHeute's and
-  # WetterWindAktuell's words.
-  currentSpeech =
-    aspect:
-    let
-      t = messung "temperature";
-      v = messung "wind_speed";
-      g = messung "wind_gust_speed";
-      f = messung "apparent_temperature";
-      aktuell = ''
-        {%- if t is none -%}Dafür habe ich keine Messwerte.
-        {%- else -%}Aktuell ist es ${cond "states('${w}')"} bei ${num "t"} Grad
-        {%- if gefuehlt is not none %}, gefühlt ${num "gefuehlt"} Grad{% endif %}.
-        {%- endif -%}
-      '';
-    in
-    ''
-      {%- set t = ${t} -%}{%- set v = ${v} -%}{%- set g = ${g} -%}{%- set gefuehlt = ${f} -%}
-      {%- set rate = states('${s.rain_rate}') | float(0) -%}
-      {%- set regen = is_state('${e.binary_sensor.wetterstation.moisture}', 'on') or rate > 0 -%}
-      ${
-        {
-          wetter = aktuell;
-          temperatur = aktuell;
-          regen = ''
-            {%- if regen -%}Es regnet gerade{% if rate > 0 %}, ${num "rate"} Millimeter pro Stunde{% endif %}.
-            {%- else -%}Es regnet gerade nicht.
-            {%- endif -%}
-            {%- set acht = states('${s.cumulative_rain_8h}') | float(0) -%}
-            {%- if acht > 0 %} In den letzten acht Stunden fielen ${num "acht"} Millimeter.{% endif -%}
-          '';
-          wind = ''
-            {%- if v is none -%}Dafür habe ich keine Messwerte.
-            {%- else -%}Aktuell weht der Wind mit ${num "v"} Kilometern pro Stunde, bei Böen bis ${num "g"} km/h.
-            {%- endif -%}
-          '';
-        }
-        .${aspect}
-      }
-    '';
+  # How it is now, from the weather entity (rain: the station's sensors).
+  currentSpeech = aspect: ''
+    {%- set t = ${messung "temperature"} -%}{%- set v = ${messung "wind_speed"} -%}{%- set g = ${messung "wind_gust_speed"} -%}{%- set gefuehlt = ${messung "apparent_temperature"} -%}
+    {%- set rate = states('${s.rain_rate}') | float(0) -%}
+    {%- set regen = is_state('${e.binary_sensor.wetterstation.moisture}', 'on') or rate > 0 -%}
+    ${aspects.${aspect}.current}
+  '';
 
   # "Und morgen?", "Und wie windig?", "Und wird es dann regnen?": a time
   # continues the aspect asked about, an aspect keeps the time asked about
