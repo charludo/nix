@@ -19,8 +19,8 @@ in
   };
 
   config = lib.mkIf (cfg != [ ]) {
-    hass.package.pythonPackageOverrides = [
-      (self: super: {
+    services.home-assistant.package = pkgs.home-assistant.override {
+      packageOverrides = self: super: {
         home-assistant-intents = super.home-assistant-intents.overrideAttrs (old: {
           nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.jq ];
           postInstall =
@@ -52,7 +52,7 @@ in
         # Its test suite asserts parses against the stock intents corpus,
         # which the override above deliberately changes.
         gazetteer-matcher = super.gazetteer-matcher.overridePythonAttrs { doCheck = false; };
-      })
-    ];
+      };
+    };
   };
 }
