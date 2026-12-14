@@ -67,7 +67,7 @@ in
           condition = "template";
           value_template = "{{ (state_attr(media_player, 'media_position')) != none }}";
         }
-        { variables.was_playing = "{{ is_state(media_player, 'playing') }}"; }
+        { variables.was_playing = "{{ states(media_player) in ['playing', 'buffering'] }}"; }
         # media_position only updates on a state change, so pause before reading it.
         {
           action = "media_player.media_pause";
