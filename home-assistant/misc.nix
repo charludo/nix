@@ -1,8 +1,14 @@
 { config, lib, ... }:
 let
   e = config.hass.entities;
+  a = config.hass.areaNames;
 in
 {
+  hass.devices.sensors = {
+    zigbee_min_battery = { };
+    tursensor_last_changed.area = a.wohnzimmer;
+  };
+
   services.home-assistant.config = {
     sensor = [
       {

@@ -24,7 +24,6 @@ in
     };
 
     sensors = {
-      zigbee_min_battery = { };
       botty_current_clean_area.area = a.wohnzimmer;
       botty_aktuelle_reinigungsdauer.area = a.wohnzimmer;
       botty_aktueller_reinigungsbereich.area = a.wohnzimmer;
@@ -32,7 +31,6 @@ in
       botty_restkapazitat_der_seitenburste.area = a.wohnzimmer;
       botty_filter_restkapazitat.area = a.wohnzimmer;
       botty_bis_sensorreinigung_verbleibend.area = a.wohnzimmer;
-      tursensor_last_changed.area = a.wohnzimmer;
       sun_next_dawn = { };
       sun_next_dusk = { };
     };
