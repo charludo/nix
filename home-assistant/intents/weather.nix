@@ -167,8 +167,9 @@ let
   # says, as Jinja for the speech skeletons below: `measured` is the series of
   # the past without which there are no measurements, `past` how it was at a
   # point in time (`punkt`) or over a stretch (`range`), `future` how it will
-  # be, `current` how it is now. `temperatur_art` (min / max) says what a
-  # temperature question is after.
+  # be (`keine`: what is missing, if not just "Vorhersage"), `current` how it
+  # is now. `temperatur_art` (min / max) says what a temperature question is
+  # after.
   aspects = rec {
     wetter = {
       measured = "means.t";
@@ -250,6 +251,7 @@ let
         '';
       };
       future = {
+        keine = "Regenvorhersage";
         stunde = "{{ zeit }}: ${num "m.precipitation | default(0)"} Millimeter Regen mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
         stunden = ''
           {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
@@ -391,7 +393,7 @@ let
       ${aspects.${aspect}.future.tage}
     {%- elif punkt -%}
       Für {{ 'dann' if relativ else uhrzeit(as_local(von)) }} habe ich keine ${
-        if aspect == "regen" then "Regenvorhersage" else "Vorhersage"
+        aspects.${aspect}.future.keine or "Vorhersage"
       }.
     {%- else -%}
       Dafür habe ich keine Vorhersage.
