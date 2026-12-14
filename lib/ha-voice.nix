@@ -326,8 +326,8 @@ rec {
   ];
 
   # Answers to something Duckling couldn't read, as Jinja `elif` branches on
-  # `res`: the reasons of `duckling.time`, which the reading steps below
-  # answer with too.
+  # `res`: the reasons of `duckling.time`, which `lib.ha.remembrance`'s
+  # `readTime` and `readRepeatingTime` answer with too.
   notUnderstood = ''
     {%- elif res.reason == 'vague time' -%}Bitte sag mir eine genaue Uhrzeit.
     {%- elif res.reason == 'no time' -%}Ich habe keine Uhrzeit verstanden.
