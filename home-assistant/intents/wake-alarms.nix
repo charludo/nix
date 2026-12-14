@@ -200,23 +200,23 @@ in
       sentences = [
         "(Stelle|Stell|Setze|Setz|Mach) [einen] Wecker"
         "(Stelle|Stell|Setze|Mach) mir einen Wecker"
-      ]
-      ++
-        lib.concatMap
-          (sentence: [
-            (sentence "")
-            (sentence "${tage} ")
-          ])
-          [
-            (t: "[Stelle einen] {wecker_sanft} Wecker ${t}{remembrance_text:text}")
-            (t: "[Stelle einen] Wecker ${t}{remembrance_text:text}")
-            (t: "Weck mich ${t}{remembrance_text:text} {wecker_sanft} mit der Playlist {wecker_wunsch}")
-            (t: "Weck mich ${t}{remembrance_text:text} mit der Playlist {wecker_wunsch}")
-            (t: "Weck mich ${t}{remembrance_text:text} {wecker_sanft} {wecker_musik}")
-            (t: "Weck mich ${t}{remembrance_text:text} {wecker_musik}")
-            (t: "Weck mich ${t}{remembrance_text:text} {wecker_sanft}")
-            (t: "Weck mich ${t}{remembrance_text:text}")
-          ];
+        "[Stelle einen] {wecker_sanft} Wecker {remembrance_text:text}"
+        "[Stelle einen] {wecker_sanft} Wecker ${tage} {remembrance_text:text}"
+        "[Stelle einen] Wecker {remembrance_text:text}"
+        "[Stelle einen] Wecker ${tage} {remembrance_text:text}"
+        "Weck mich {remembrance_text:text} {wecker_sanft} mit der Playlist {wecker_wunsch}"
+        "Weck mich ${tage} {remembrance_text:text} {wecker_sanft} mit der Playlist {wecker_wunsch}"
+        "Weck mich {remembrance_text:text} mit der Playlist {wecker_wunsch}"
+        "Weck mich ${tage} {remembrance_text:text} mit der Playlist {wecker_wunsch}"
+        "Weck mich {remembrance_text:text} {wecker_sanft} {wecker_musik}"
+        "Weck mich ${tage} {remembrance_text:text} {wecker_sanft} {wecker_musik}"
+        "Weck mich {remembrance_text:text} {wecker_musik}"
+        "Weck mich ${tage} {remembrance_text:text} {wecker_musik}"
+        "Weck mich {remembrance_text:text} {wecker_sanft}"
+        "Weck mich ${tage} {remembrance_text:text} {wecker_sanft}"
+        "Weck mich {remembrance_text:text}"
+        "Weck mich ${tage} {remembrance_text:text}"
+      ];
       inherit lists;
       script = {
         action =
