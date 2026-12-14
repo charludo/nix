@@ -28,8 +28,8 @@ let
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
   inherit (lib.ha.voice) replyEffect respondWith;
 
-  # Unlike MusikSpielen, says what it queued: queuing is otherwise silent.
-  enqueue = mode: queued: sentences: {
+  # `said`: the answer once it played (Jinja, `r` is mallard's answer).
+  enqueue = mode: said: sentences: {
     inherit sentences;
     lists.musik.wildcard = true;
     continuations = queueFollowUps;
@@ -50,7 +50,7 @@ let
         {%- set r = action_response -%}
         {%- if not r.found -%}Dazu habe ich nichts gefunden.
         {%- elif not r.played -%}{{ r.name }} kann ich nicht abspielen.
-        {%- else -%}{{ r.name }} ${queued}.
+        {%- else -%}${said}
         {%- endif -%}
       '';
     };
@@ -299,46 +299,23 @@ in
     # tracks, albums, artists, works, genres, playlists, themes. Silent when
     # music starts; only a miss is said.
     MusikSpielen = unmute (
-      replyEffect "{{ 'silent' if action_response.played else '' }}" {
-        sentences = [
+      replyEffect "{{ 'silent' if action_response.played else '' }}" (
+        enqueue "replace" "Spiele {{ r.name }}" [
           "(Spiele|Spiel|Starte) {musik}"
           "Musik von {musik}"
-        ];
-        lists.musik.wildcard = true;
-        continuations = queueFollowUps;
-        script = {
-          action = [
-            {
-              action = "mallard.play";
-              target.entity_id = player;
-              data = {
-                query = "{{ musik }}";
-                enqueue = "replace";
-              };
-              response_variable = "r";
-            }
-          ]
-          ++ respondWith "r";
-          speech.text = ''
-            {%- set r = action_response -%}
-            {%- if not r.found -%}Dazu habe ich nichts gefunden.
-            {%- elif not r.played -%}{{ r.name }} kann ich nicht abspielen.
-            {%- else -%}Spiele {{ r.name }}
-            {%- endif -%}
-          '';
-        };
-      }
+        ]
+      )
     );
 
     MusikAlsNaechstes = unmute (
-      enqueue "next" "kommt als Nächstes" [
+      enqueue "next" "{{ r.name }} kommt als Nächstes." [
         "(Spiele|Spiel) (als Nächstes|danach) {musik}"
         "(Danach|Als Nächstes) (spiele|spiel) {musik}"
       ]
     );
 
     MusikAnhaengen = unmute (
-      enqueue "add" "ist in der Warteschlange" [
+      enqueue "add" "{{ r.name }} ist in der Warteschlange." [
         "Füge {musik} zur Warteschlange hinzu"
         "(Hänge|Häng) {musik} an die Warteschlange an"
       ]
