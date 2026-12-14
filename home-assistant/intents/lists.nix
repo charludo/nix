@@ -160,6 +160,7 @@ in
         "schreib {item} auf (die|meine) (ToDo|To-Do|To Do)-Liste"
         "Füge {item} zur ToDo-Liste hinzu"
       ];
+      lists.item.wildcard = true;
       continuations = [
         {
           sentences = [ "[außerdem|zusätzlich] noch {item}" ];
