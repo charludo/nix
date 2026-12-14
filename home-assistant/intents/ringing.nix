@@ -1,6 +1,5 @@
 { config, lib, ... }:
 let
-  e = config.hass.entities;
   r = lib.ha.remembrance;
   inherit (r) area callService;
   inherit (lib.ha.voice) replyEffect respondWith;
@@ -98,18 +97,12 @@ in
               # plays on the Sonos, which the silence below stops.
               {
                 action = "media_player.media_stop";
-                target.entity_id = [
-                  e.media_player.living_room_2
-                  e.media_player.office_2
-                ];
+                target.entity_id = map (s: s.player) config.hass.speakers;
                 continue_on_error = true;
               }
               {
                 action = "tts_relay.stop";
-                data.entity_id = [
-                  e.media_player.living_room
-                  e.media_player.office
-                ];
+                data.entity_id = map (s: s.sonos) config.hass.speakers;
               }
             ]
             ++ respondWith "res";

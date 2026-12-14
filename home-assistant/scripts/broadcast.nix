@@ -11,10 +11,7 @@ let
   reminderUrl = config.hass.voice.soundUrls.reminder or null;
   reminderDurationMs = lib.ha.soundDurationMs pkgs reminderPath;
 
-  speakers = [
-    e.media_player.living_room
-    e.media_player.office
-  ];
+  speakers = map (s: s.sonos) config.hass.speakers;
   playOnAll = mediaUrl: {
     repeat = {
       for_each = speakers;

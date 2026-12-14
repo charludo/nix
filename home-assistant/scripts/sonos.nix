@@ -36,11 +36,7 @@ in
       sequence = [
         {
           action = "media_player.media_stop";
-          target.entity_id = [
-            e.media_player.alle
-            e.media_player.living_room
-            e.media_player.office
-          ];
+          target.entity_id = [ e.media_player.alle ] ++ map (s: s.sonos) config.hass.speakers;
         }
         # Needs the MA group's "Power control" set to fake; without it
         # MA's universal group advertises no TURN_ON/TURN_OFF.

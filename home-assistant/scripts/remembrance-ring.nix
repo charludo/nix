@@ -5,7 +5,6 @@
   ...
 }:
 let
-  e = config.hass.entities;
   inherit (config.hass.voice) sounds soundUrls ttsVolume;
 
   known = builtins.toJSON (lib.mapAttrsToList (_: action: action.name) config.hass.scheduledActions);
@@ -21,10 +20,7 @@ let
   # Alarms with a "Musik: <request>" line in their description wake up to
   # what mallard plays for it (`wake_playlist`; just "Musik": the default
   # playlist) instead of the chime, on the Sonos's Music Assistant player.
-  musicPlayer = {
-    ${e.media_player.living_room} = e.media_player.living_room_2;
-    ${e.media_player.office} = e.media_player.office_2;
-  };
+  musicPlayer = lib.listToAttrs (map (s: lib.nameValuePair s.sonos s.player) config.hass.speakers);
   playlistOf = "${lib.ha.remembrance.jinja}{{ wake_playlist(description | default(\"\", true)) }}";
   # "Sanft" alarms (set as "Weck mich …") get louder every round; others
   # ring at one volume from the start.
