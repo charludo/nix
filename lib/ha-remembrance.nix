@@ -57,6 +57,8 @@ let
     (stopIf "{{ ${variable} is not defined }}" "duckling unavailable")
   ];
 
+  # Step: stop here when `condition` (a template) holds, with
+  # `{status: invalid, reason}` as the response the speech reads.
   stopIf = condition: reason: {
     "if" = [
       {
@@ -205,7 +207,7 @@ let
   '';
 in
 rec {
-  inherit defaultWakePlaylist actionKey;
+  inherit defaultWakePlaylist actionKey stopIf;
   inherit (voice) area;
 
   # Jinja macros, prepended to a template that uses them: the general ones
@@ -259,10 +261,6 @@ rec {
     {%- elif res.reason == 'no time' -%}Ich habe keine Uhrzeit verstanden.
     {%- elif res.reason == 'duckling unavailable' -%}Ich kann gerade keine Zeitangaben lesen.
   '';
-
-  # Step: stop here when `condition` (a template) holds, with
-  # `{status: invalid, reason}` as the response the speech reads.
-  inherit stopIf;
 
   # Steps: Duckling reads `text` (a template) for the dimensions `dims`
   # (`duckling.parse`), its answer in `variable`.
