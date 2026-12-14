@@ -39,7 +39,7 @@ in
       mode = "restart";
       trigger = [
         {
-          platform = "event";
+          trigger = "event";
           event_type = "zha_event";
           event_data.device_ieee = lib.toLower (
             (config.hass.devices.zigbee.${name}
