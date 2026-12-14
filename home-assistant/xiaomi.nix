@@ -1,5 +1,7 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
+  hass.devices.fans.xiaomi_smart_fan.area = config.hass.areaNames.wohnzimmer;
+
   services.home-assistant.extraComponents = [
     "xiaomi_miio"
   ];

@@ -13,7 +13,6 @@ in
       office_2.area = a.buro;
     };
 
-    fans.xiaomi_smart_fan.area = a.wohnzimmer;
     suns.sun = { };
 
     sensors = {
