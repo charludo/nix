@@ -21,9 +21,8 @@ rec {
         )
       );
 
-  # Mirrors hass-custom-integrations' `ha_reconciler.slugify()`, which is
-  # Home Assistant's `slugify`: umlauts transliterated, lowercased, runs of
-  # non-[a-z0-9] become one "_", stripped of leading and trailing "_".
+  # Mirrors hass-custom-integrations' `ha_reconciler.slugify()` (Home Assistant's
+  # `slugify`); keep them in sync.
   mkSlug =
     name:
     let
