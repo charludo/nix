@@ -367,7 +367,6 @@ let
       {%- if dd == tag -%}{%- set fc.f = x -%}{%- endif -%}
       {%- if tag <= dd <= letzter and dd >= now().date() -%}{%- set fc.ds = fc.ds + [x] -%}{%- endif -%}
     {%- endfor -%}
-    {#- "um 18 Uhr" as WetterStunde said it, "in drei Stunden" as WetterInZeit. -#}
     {%- set relativ = W | lower is match('in ') -%}
     {%- set zeit = 'Gegen ' ~ as_local(as_datetime(fc.m.datetime)).hour ~ ' Uhr' if relativ and fc.m else 'Um ' ~ uhrzeit(as_local(von)) -%}
     {%- if punkt and fc.m and fc.d <= 5400 -%}{%- set modus = 'stunde' -%}
