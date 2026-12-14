@@ -63,15 +63,6 @@
         longitude = "!secret longitude";
       };
 
-      http = {
-        use_x_forwarded_for = true;
-        ip_ban_enabled = false;
-        trusted_proxies = [
-          "192.168.24.3"
-          "192.168.24.2"
-        ];
-      };
-
       logger.default = "warn";
       mobile_app = { };
       history = { };

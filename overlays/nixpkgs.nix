@@ -34,12 +34,5 @@ _: prev: {
       };
     });
   };
-
-  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-    (_: pyprev: {
-      pyopen-wakeword = pyprev.pyopen-wakeword.overridePythonAttrs (_: {
-        doCheck = false;
-      });
-    })
-  ];
 }
+

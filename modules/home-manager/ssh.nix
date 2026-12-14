@@ -23,10 +23,6 @@ in
           User = "root";
         };
 
-        home-assistant = {
-          hostname = "192.168.24.103";
-          User = "paki";
-        };
         satellite-wohnzimmer = {
           hostname = "192.168.24.208";
           User = "paki";
@@ -34,8 +30,6 @@ in
 
         "${lib.concatStringsSep " " (builtins.attrNames lib.helpers.allVMSSHConfigs)}" = {
           User = "paki";
-        };
-        "home-assistant ${lib.concatStringsSep " " (builtins.attrNames lib.helpers.allVMSSHConfigs)}" = {
           StrictHostKeyChecking = "no";
           LogLevel = "quiet";
         };
