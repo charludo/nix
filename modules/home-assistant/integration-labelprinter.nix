@@ -18,7 +18,6 @@ in
       pkgs.ours.home-assistant.custom-components.brother_ptouch
     ];
 
-    # Classic Bluetooth SPP, through BlueZ over the system D-Bus.
     hardware.bluetooth.enable = true;
 
     # The module only allows Bluetooth sockets for integrations it knows of.

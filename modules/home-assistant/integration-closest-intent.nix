@@ -9,7 +9,6 @@ let
   yamlFormat = pkgs.formats.yaml { };
   voice = config.hass.voice;
 
-  # One answer or short continuation: what may be said, and the full command it becomes.
   followUp = lib.types.submodule {
     options = {
       sentences = lib.mkOption {
@@ -46,7 +45,6 @@ let
   setNames =
     lib.concatMap (i: lib.attrNames i.answers) (lib.attrValues voice.intents)
     ++ lib.attrNames cfg.answerSets;
-  # The answer set an intent's reprompt names, if it asks at all.
   repromptSet =
     i:
     if i.script == null || (i.script.reprompt or null) == null then
@@ -134,6 +132,5 @@ in
     // cfg.followUps
     // lib.optionalAttrs (answerSets != { }) { answer_sets = answerSets; }
     // lib.optionalAttrs (continuations != { }) { inherit continuations; };
-
   };
 }

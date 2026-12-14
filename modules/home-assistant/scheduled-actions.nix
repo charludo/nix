@@ -29,8 +29,6 @@ in
     );
   };
 
-  # One automation per action: when items of the main calendar ring with its
-  # "Aktion: <name>" line, run its steps and dismiss them.
   config.hass.automations = lib.mapAttrs' (
     id: action:
     lib.nameValuePair "scheduled_action_${id}" {
