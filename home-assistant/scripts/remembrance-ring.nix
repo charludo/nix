@@ -324,7 +324,7 @@ in
     icon = "mdi:bell-ring";
     mode = "parallel";
     sequence = [
-      # Three variables steps: the templates of each read the variables of the ones before.
+      # Nix sorts the keys of a variables block, so a variable that reads another one goes in a later step.
       {
         variables = {
           player = "{{ ${builtins.toJSON musicPlayer}.get(target, target) }}";
