@@ -1,3 +1,0 @@
-- "erinnere mich morgen um 10 Uhr vierzig an" -> morgen um 10 Uhr
-- was steht x an -> duckling
-- aufnahmen vom satelliten holen bevor es zu spät ist
