@@ -11,8 +11,11 @@ let
     lib.attrNames cfg.feeds
   );
 
+  folder = "news";
+  directory = "${config.services.home-assistant.configDir}/www/${folder}";
+
   filename = name: "${name}.mp3";
-  summaryFile = filename cfg.summaryName;
+  summaryFile = filename "zusammenfassung";
 in
 {
   options.hass.news = {
@@ -40,30 +43,6 @@ in
       description = "News podcast feeds to fetch and stitch into a daily summary";
     };
 
-    directory = lib.mkOption {
-      type = lib.types.str;
-      default = "/var/lib/hass/www/news";
-      description = "Disk location for downloaded episodes and the stitched summary.";
-    };
-
-    summaryName = lib.mkOption {
-      type = lib.types.str;
-      default = "zusammenfassung";
-      description = "Filename stem for the stitched summary, without suffix";
-    };
-
-    fetchInterval = lib.mkOption {
-      type = lib.types.str;
-      default = "hourly";
-      description = "systemd `OnCalendar` for the fetch timer";
-    };
-
-    fetchBootDelay = lib.mkOption {
-      type = lib.types.str;
-      default = "2min";
-      description = "systemd `OnBootSec` for the fetch timer";
-    };
-
     baseUrl = lib.mkOption {
       type = lib.types.str;
       description = "HA host URL the playing Sonos can reach";
@@ -89,7 +68,7 @@ in
             action = "media_player.play_media";
             target.entity_id = lib.ha.voice.satelliteTargetOr cfg.fallbackTarget;
             data = {
-              media_content_id = "${cfg.baseUrl}/local/news/${file}";
+              media_content_id = "${cfg.baseUrl}/local/${folder}/${file}";
               media_content_type = "music";
               enqueue = "replace";
             };
@@ -118,7 +97,7 @@ in
       ];
       script = ''
         set -u
-        mkdir -p ${lib.escapeShellArg cfg.directory}
+        mkdir -p ${lib.escapeShellArg directory}
 
         fetch_raw() {
           local feed="$1"; local out="$2"
@@ -146,7 +125,7 @@ in
           lib.mapAttrsToList (
             name: feed:
             let
-              out = lib.escapeShellArg "${cfg.directory}/${filename name}";
+              out = lib.escapeShellArg "${directory}/${filename name}";
               url = lib.escapeShellArg feed.url;
             in
             if feed.volumeAdjust == 0 then
@@ -158,12 +137,12 @@ in
 
         ${lib.optionalString (lib.length sortedFeedNames > 1) (
           let
-            files = map (n: "${cfg.directory}/${filename n}") sortedFeedNames;
+            files = map (n: "${directory}/${filename n}") sortedFeedNames;
             inputs = lib.concatMapStringsSep " " (f: "-i ${lib.escapeShellArg f}") files;
             filter =
               lib.concatStrings (lib.imap0 (i: _: "[${toString i}:a]") files)
               + "concat=n=${toString (builtins.length files)}:v=0:a=1[out]";
-            summary = "${cfg.directory}/${summaryFile}";
+            summary = "${directory}/${summaryFile}";
             checks = lib.concatStringsSep " && " (map (f: "[ -f ${lib.escapeShellArg f} ]") files);
           in
           ''
@@ -184,8 +163,8 @@ in
       description = "Periodically fetch news podcast episodes";
       wantedBy = [ "timers.target" ];
       timerConfig = {
-        OnBootSec = cfg.fetchBootDelay;
-        OnCalendar = cfg.fetchInterval;
+        OnBootSec = "2min";
+        OnCalendar = "hourly";
         Persistent = true;
       };
     };
