@@ -18,7 +18,7 @@ in
           };
           said = lib.mkOption {
             type = lib.types.listOf lib.types.str;
-            description = "How the room is said in \"Lass Botty … <said> reinigen\"";
+            description = "Ways the action is said in voice sentences";
           };
           steps = lib.mkOption {
             type = lib.types.listOf lib.types.anything;

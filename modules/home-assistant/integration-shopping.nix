@@ -11,7 +11,6 @@ in
   options.hass.shopping = {
     todoEntity = lib.mkOption {
       type = lib.types.str;
-      default = "todo.einkaufsliste";
       description = "HA todo entity ID to read uncompleted items from";
     };
 

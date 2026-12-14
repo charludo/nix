@@ -99,8 +99,9 @@ in
                 type = lib.types.nullOr (lib.types.either lib.types.int lib.types.float);
                 default = null;
                 description = ''
-                  Optional heat override in °C. ~10 min before the slot (5 min before the pump turns on)
-                  the slot's toggle is switched on if the outdoor temperature in the prior exceeded this value in the past 90min
+                  Optional heat override in °C. About 10 min before the slot (5 min before the pump
+                  turns on) the slot's toggle is switched on if the max outdoor temperature of the
+                  last 90 min exceeds this value.
                 '';
               };
             };
