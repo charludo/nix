@@ -6,6 +6,29 @@
 }:
 let
   cfg = config.services.linux-voice-assistant;
+  stateDir = "/var/lib/linux-voice-assistant";
+
+  # LVA reads wake words from <origin>/<engine> below its wake word root. The
+  # downloaded origin has to be writable, so it points into the state directory.
+  wakeWordRoot = pkgs.runCommand "linux-voice-assistant-wake-words" { } ''
+    bundled=${cfg.package}/${pkgs.python3.sitePackages}/wakewords/internal
+    mkdir -p $out/internal/microwakeword $out/internal/openwakeword $out/custom/microwakeword $out/custom/openwakeword
+    ${
+      if cfg.internalWakeWords == null then
+        ''
+          ln -s $bundled/microwakeword/* $out/internal/microwakeword/
+          ln -s $bundled/openwakeword/* $out/internal/openwakeword/
+        ''
+      else
+        lib.concatMapStrings (id: ''
+          ln -s $bundled/microwakeword/${id}.{tflite,json} $out/internal/microwakeword/
+        '') ([ "stop" ] ++ cfg.internalWakeWords)
+    }
+    ${lib.concatMapStrings (dir: ''
+      ln -s ${dir}/* $out/custom/microwakeword/
+    '') cfg.wakeWordDirs}
+    ln -s ${stateDir}/downloaded $out/downloaded
+  '';
 in
 {
   options.services.linux-voice-assistant = {
@@ -66,11 +89,22 @@ in
     wakeWordDirs = lib.mkOption {
       type = lib.types.listOf lib.types.path;
       default = [ ];
-      example = lib.literalExpression "[ pkgs.ours.computer-wake-words ]";
+      example = lib.literalExpression "[ pkgs.ours.wohnzimmer-wake-words ]";
       description = ''
         Extra directories with wake word models (`<id>.tflite` plus its
-        `<id>.json` manifest), offered in Home Assistant next to the built-in
-        ones.
+        `<id>.json` manifest), offered in Home Assistant as custom wake words
+        next to the bundled ones.
+      '';
+    };
+
+    internalWakeWords = lib.mkOption {
+      type = lib.types.nullOr (lib.types.listOf lib.types.str);
+      default = null;
+      example = [ ];
+      description = ''
+        Ids of the bundled microWakeWord models that are offered in Home Assistant.
+        `null` offers all bundled wake words, including the openWakeWord ones.
+        The `stop` model is always kept.
       '';
     };
 
@@ -195,17 +229,12 @@ in
             "--wake-model"
             cfg.wakeModel
             "--preferences-file"
-            "/var/lib/linux-voice-assistant/preferences.json"
-            "--download-dir"
-            "/var/lib/linux-voice-assistant/local"
+            "${stateDir}/preferences.json"
+            "--wake-word-root-dir"
+            "${wakeWordRoot}"
             "--port"
             "6053"
           ]
-          # Appended to LVA's built-in wakewords directory, which stays.
-          ++ lib.concatMap (dir: [
-            "--wake-word-dir"
-            "${dir}"
-          ]) cfg.wakeWordDirs
           ++ lib.optionals (cfg.audioOutputDevice != null) [
             "--audio-output-device"
             cfg.audioOutputDevice
@@ -235,7 +264,11 @@ in
         );
         User = "lva";
         Group = "lva";
-        StateDirectory = "linux-voice-assistant";
+        StateDirectory = [
+          "linux-voice-assistant"
+          "linux-voice-assistant/downloaded/microwakeword"
+          "linux-voice-assistant/downloaded/openwakeword"
+        ];
         # Also covers starting before the network is up: LVA picks its
         # interface and IP once at startup and exits without one.
         Restart = "always";
@@ -274,6 +307,8 @@ in
           (toString cfg.activationLog.retentionDays)
           "--record-above"
           (toString cfg.activationLog.recordAbove)
+          "--wake-word-root-dir"
+          "${wakeWordRoot}"
         ];
         User = "lva";
         Group = "lva";
