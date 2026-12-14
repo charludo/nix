@@ -36,6 +36,7 @@ RATE = 16000
 CHUNK = RATE // 10 * 2  # 100 ms of 16-bit mono
 MIN_FREE_BYTES = 1 << 30
 HISTORY_S = 20  # audio kept for score peaks, which LVA reports after the fact
+ORIGINS = {"internal": "Internal", "downloaded": "Download", "custom": "Custom"}
 
 log = logging.getLogger("lva-activation-log")
 
@@ -47,6 +48,26 @@ def write_wav(path: Path, pcm: bytes) -> None:
         w.setsampwidth(2)
         w.setframerate(RATE)
         w.writeframes(pcm)
+
+
+class WakeWords:
+    """Maps the wake word ids LVA reports ("Custom - MWW - Computer") to file ids and phrases."""
+
+    def __init__(self, root: Path | None):
+        self.root = root
+
+    def lookup(self, wake_word_id: str) -> tuple[str, str | None]:
+        """The file id (`computer`) and the phrase of a reported id; the id itself and None if unknown."""
+        for manifest in sorted(self.root.glob("*/*/*.json")) if self.root else []:
+            try:
+                phrase = json.loads(manifest.read_text(encoding="utf-8"))["wake_word"]
+            except (OSError, ValueError, KeyError):
+                continue
+            engine = "OWW" if manifest.parent.name == "openwakeword" else "MWW"
+            origin = ORIGINS.get(manifest.parent.parent.name)
+            if " - ".join(part for part in (origin, engine, phrase) if part) == wake_word_id:
+                return manifest.stem, phrase
+        return wake_word_id, None
 
 
 class Recorder:
@@ -97,11 +118,11 @@ class Recorder:
 
 
 class Activation:
-    def __init__(self, data: dict):
+    def __init__(self, wake_word_id: str, wake_word: str | None):
         self.at = dt.datetime.now().astimezone()
         self.t0 = time.monotonic()
-        self.wake_word_id = data.get("id") or "unknown"
-        self.wake_word = data.get("wake_word")
+        self.wake_word_id = wake_word_id
+        self.wake_word = wake_word
         self.score: float | None = None
         self.events: list[tuple[str, float]] = [("wake_word_detected", 0.0)]
         self.stt: str | None = None
@@ -113,7 +134,7 @@ class Activation:
 
 
 class Log:
-    def __init__(self, args: argparse.Namespace, recorder: Recorder):
+    def __init__(self, args: argparse.Namespace, recorder: Recorder, wake_words: WakeWords):
         self.dir = Path(args.dir)
         self.pre_roll = args.pre_roll
         self.post_roll = args.post_roll
@@ -121,6 +142,7 @@ class Log:
         self.max_activation = args.max_activation
         self.retention = dt.timedelta(days=args.retention_days)
         self.recorder = recorder
+        self.wake_words = wake_words
         self.current: Activation | None = None
 
     def on_event(self, event: str, data: dict) -> None:
@@ -131,7 +153,8 @@ class Log:
         if event == "wake_word_detected":
             if self.current:
                 self.finish(self.current)
-            self.current = Activation(data)
+            wake_word_id, phrase = self.wake_words.lookup(data.get("wake_word_id") or "unknown")
+            self.current = Activation(wake_word_id, phrase)
             self.recorder.start()
             act = self.current
             loop.call_later(self.max_activation, self.finish, act)
@@ -153,16 +176,17 @@ class Log:
 
     def on_score(self, data: dict) -> None:
         score = data.get("score") or 0.0
+        wake_word_id = self.wake_words.lookup(data.get("id") or "unknown")[0]
         threshold = data.get("threshold")
         ago = data.get("ago_s") or 0.0
         at = dt.datetime.now().astimezone() - dt.timedelta(seconds=ago)
         received = time.monotonic()
         act = self.current
-        if act and act.wake_word_id == data.get("id") and threshold is not None and score > threshold:
+        if act and act.wake_word_id == wake_word_id and threshold is not None and score > threshold:
             act.score = max(act.score or 0.0, score)
         entry = {
             "time": at.isoformat(timespec="milliseconds"),
-            "wake_word_id": data.get("id"),
+            "wake_word_id": wake_word_id,
             "score": score,
             "threshold": threshold,
             "above_threshold": threshold is not None and score > threshold,
@@ -241,6 +265,7 @@ async def main() -> None:
     p.add_argument("--url", default="ws://127.0.0.1:6055")
     p.add_argument("--target", required=True, help="PipeWire node of the microphone")
     p.add_argument("--dir", required=True)
+    p.add_argument("--wake-word-root-dir", type=Path, help="LVA's wake word root, to report wake words by their file id")
     p.add_argument("--pre-roll", type=float, default=4.0, help="seconds kept before the wake word")
     p.add_argument("--post-roll", type=float, default=1.5, help="seconds kept after the pipeline is idle, or after a score peak")
     p.add_argument("--record-above", type=float, default=0.2, help="save a clip of every score peak at or above this")
@@ -252,7 +277,7 @@ async def main() -> None:
     Path(args.dir).mkdir(parents=True, exist_ok=True)
 
     recorder = Recorder(args.target, args.pre_roll, args.max_audio)
-    activations = Log(args, recorder)
+    activations = Log(args, recorder, WakeWords(args.wake_word_root_dir))
     await asyncio.gather(recorder.run(), follow(args.url, activations.on_event))
 
 
