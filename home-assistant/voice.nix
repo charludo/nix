@@ -24,7 +24,7 @@ in
   ];
 
   # The mic only reopens after a question; "und …" continues after the wake
-  # word ("Computer, und morgen?"). See voice-pipeline/TALKBACK-SETUP.md.
+  # word ("Computer, und morgen?").
   hass.closestIntent.followUps = {
     words.de = {
       yes = [
