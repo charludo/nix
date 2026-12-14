@@ -35,34 +35,9 @@ in
         name = "Türalarm (dauerhaft)";
         area = a.wohnzimmer;
       };
-
-      botty_wohnzimmer_reinigen = {
-        name = "Botty: Wohnzimmer reinigen";
-        area = a.wohnzimmer;
-      };
-      botty_buro_reinigen = {
-        name = "Botty: Büro reinigen";
-        area = a.wohnzimmer;
-      };
-      botty_kueche_reinigen = {
-        name = "Botty: Küche reinigen";
-        area = a.wohnzimmer;
-      };
-      botty_sofa_reinigen = {
-        name = "Botty: Sofa reinigen";
-        area = a.wohnzimmer;
-      };
     };
 
     input_numbers = {
-      botty_wiederholungen = {
-        name = "Botty: Wiederholungen";
-        min = 1;
-        max = 3;
-        step = 1;
-        initial = 1;
-        area = a.wohnzimmer;
-      };
       stunden_sonnenlicht_setzlinge = {
         name = "Sonnenlicht-Stunden (Setzlinge)";
         min = 1;

@@ -33,24 +33,28 @@ in
   hass.botty = {
     zones = {
       sofa = {
+        name = "Sofa";
         x1 = 24601;
         y1 = 23474;
         x2 = 27927;
         y2 = 26098;
       };
       kueche = {
+        name = "Küche";
         x1 = 29859;
         y1 = 21837;
         x2 = 31409;
         y2 = 25715;
       };
       wohnzimmer = {
+        name = "Wohnzimmer";
         x1 = 24800;
         y1 = 18350;
         x2 = 32950;
         y2 = 26000;
       };
       buro = {
+        name = "Büro";
         x1 = 24750;
         y1 = 16100;
         x2 = 28050;

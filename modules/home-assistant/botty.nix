@@ -31,6 +31,10 @@ in
       type = lib.types.attrsOf (
         lib.types.submodule {
           options = {
+            name = lib.mkOption {
+              type = lib.types.str;
+              description = "Room name as spoken and shown";
+            };
             x1 = lib.mkOption {
               type = lib.types.int;
               description = "First-corner X coordinate (vacuum map space)";
@@ -64,6 +68,25 @@ in
       type = lib.types.attrsOf (lib.types.listOf lib.types.anything);
       readOnly = true;
       description = "Steps that clean only the zone of that name";
+    };
+  };
+
+  config.hass.devices.input_booleans = lib.mapAttrs' (
+    slug: z:
+    lib.nameValuePair "botty_${slug}_reinigen" {
+      name = "Botty: ${z.name} reinigen";
+      area = config.hass.areaNames.wohnzimmer;
+    }
+  ) cfg.zones;
+
+  config.hass.devices.input_numbers = lib.mkIf (cfg.zones != { }) {
+    botty_wiederholungen = {
+      name = "Botty: Wiederholungen";
+      min = 1;
+      max = 3;
+      step = 1;
+      initial = 1;
+      area = config.hass.areaNames.wohnzimmer;
     };
   };
 
