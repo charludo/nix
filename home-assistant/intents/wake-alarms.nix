@@ -3,7 +3,7 @@ let
   r = lib.ha.remembrance;
   inherit (lib.ha) voice;
   inherit (r) area callService;
-  inherit (lib.ha.voice) respond;
+  inherit (voice) respond;
 
   fuerWann = "Für wann?";
 

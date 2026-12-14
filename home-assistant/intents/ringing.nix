@@ -4,7 +4,7 @@ let
   inherit (lib.ha) voice;
   inherit (r) area callService;
   e = config.hass.entities;
-  inherit (lib.ha.voice) replyEffect respondWith;
+  inherit (voice) replyEffect respondWith;
 
   wieLange = "Wie lange?";
 

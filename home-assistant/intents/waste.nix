@@ -27,7 +27,7 @@ let
   # `raus` (it is shown on the day before its `d`), plus the macros used to
   # phrase them.
   prelude = ''
-    ${lib.ha.voice.jinja}
+    ${voice.jinja}
     {%- macro wann(d) -%}
       {%- set n = (d - now().date()).days -%}
       {%- if n == 0 -%}heute
@@ -119,7 +119,7 @@ let
         ];
       }
     ]
-    ++ lib.ha.voice.respond {
+    ++ voice.respond {
       status = "ok";
       von = "{{ von }}";
       bis = "{{ bis }}";
