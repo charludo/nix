@@ -8,7 +8,7 @@ let
   inherit (config.hass.voice) sounds;
   # Timers and alarms ring their chime with 3 s of quiet in between: a
   # round every chime + 3 s.
-  every = sound: lib.ha.soundDurationMs pkgs sound / 1000.0 + 3;
+  every = sound: (lib.ha.soundDurationMs pkgs sound - 50) / 1000.0 + 3;
   # Work feeds (Outlook): only accepted meetings, nothing while out of office.
   workAnnounce = {
     patterns = [ ".*" ];

@@ -15,7 +15,7 @@ rec {
               }
               ''
                 ffprobe -v error -show_entries format=duration -of csv=p=0 ${path} \
-                  | awk '{ printf "%d", $1 * 1000 - 50 }' > $out
+                  | awk '{ printf "%d", $1 * 1000 }' > $out
               ''
           )
         )
