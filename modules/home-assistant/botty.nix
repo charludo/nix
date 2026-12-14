@@ -43,7 +43,7 @@ in
                 type = lib.types.str;
                 readOnly = true;
                 default = lib.replaceStrings [ "ä" "ö" "ü" ] [ "ae" "oe" "ue" ] (lib.toLower config.name);
-                defaultText = lib.literalExpression "lib.replaceStrings [ \"ä\" \"ö\" \"ü\" ] [ \"ae\" \"oe\" \"ue\" ] (lib.toLower config.name)";
+                defaultText = lib.literalMD "`name` lowercased, with ä/ö/ü as ae/oe/ue";
                 description = "Name without umlauts, for intent names and scheduled action ids";
               };
               said = lib.mkOption {
