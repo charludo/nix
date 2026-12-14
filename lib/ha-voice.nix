@@ -54,8 +54,7 @@ rec {
   };
   respond = vars: [
     { variables.r = vars; }
-    respondWith
-    "r"
+    (respondWith "r")
   ];
 
   # tts_relay plays this sound instead of the speech (confirmations).
