@@ -7,19 +7,23 @@ let
   shiftTime =
     hhmm: delta:
     let
-      pad = n: if n < 10 then "0${toString n}" else toString n;
       parts = lib.splitString ":" hhmm;
       total =
         lib.toIntBase10 (builtins.elemAt parts 0) * 60 + lib.toIntBase10 (builtins.elemAt parts 1) + delta;
-      wrapped =
-        if total < 0 then
-          total + 1440
-        else if total >= 1440 then
-          total - 1440
-        else
-          total;
+      wrapped = lib.mod total 1440;
     in
-    "${pad (wrapped / 60)}:${pad (wrapped - (wrapped / 60) * 60)}:00";
+    "${lib.fixedWidthNumber 2 (wrapped / 60)}:${lib.fixedWidthNumber 2 (lib.mod wrapped 60)}:00";
+
+  slotTriggers =
+    offset: slots:
+    map (s: {
+      at = shiftTime s.time offset;
+      trigger = "time";
+      id = timeSlug s.time;
+    }) slots;
+
+  slotEntity = "'input_boolean.bewasserung_zeit_' ~ trigger.id";
+  autoEntity = "${slotEntity} ~ '_auto'";
 
   slots = map (
     t:
@@ -111,17 +115,13 @@ in
       wasserpumpe_an = {
         alias = "Wasserpumpe an";
         mode = "single";
-        trigger = map (s: {
-          at = shiftTime s.time (-5);
-          trigger = "time";
-          id = timeSlug s.time;
-        }) slots;
+        trigger = slotTriggers (-5) slots;
         action = [
           {
             "if" = [
               {
                 condition = "template";
-                value_template = "{{ is_state('input_boolean.bewasserung_zeit_' ~ trigger.id, 'on') }}";
+                value_template = "{{ is_state(${slotEntity}, 'on') }}";
               }
             ];
             "then" = [
@@ -199,11 +199,7 @@ in
       wasserpumpe_aus = {
         alias = "Wasserpumpe aus";
         mode = "single";
-        trigger = map (s: {
-          at = shiftTime s.time 5;
-          trigger = "time";
-          id = timeSlug s.time;
-        }) slots;
+        trigger = slotTriggers 5 slots;
         action = [
           {
             action = "switch.turn_off";
@@ -215,17 +211,17 @@ in
                 # Only auto-disable a heat slot that was auto-enabled by the heat
                 # override; a slot the user enabled manually stays on.
                 condition = "template";
-                value_template = "{{ trigger.id in ${heatSlugList} and is_state('input_boolean.bewasserung_zeit_' ~ trigger.id ~ '_auto', 'on') }}";
+                value_template = "{{ trigger.id in ${heatSlugList} and is_state(${autoEntity}, 'on') }}";
               }
             ];
             "then" = [
               {
                 action = "input_boolean.turn_off";
-                target.entity_id = "{{ 'input_boolean.bewasserung_zeit_' ~ trigger.id }}";
+                target.entity_id = "{{ ${slotEntity} }}";
               }
               {
                 action = "input_boolean.turn_off";
-                target.entity_id = "{{ 'input_boolean.bewasserung_zeit_' ~ trigger.id ~ '_auto' }}";
+                target.entity_id = "{{ ${autoEntity} }}";
               }
             ];
           }
@@ -236,11 +232,7 @@ in
       wasserpumpe_hitze = {
         alias = "Wasserpumpe Hitze-Vorabaktivierung";
         mode = "single";
-        trigger = map (s: {
-          at = shiftTime s.time (-10);
-          trigger = "time";
-          id = timeSlug s.time;
-        }) heatSlots;
+        trigger = slotTriggers (-10) heatSlots;
         action = [
           {
             "if" = [
@@ -251,7 +243,7 @@ in
                 value_template = ''
                   {% set thr = ${heatThresholds}.get(trigger.id, -999) %}
                   {{ (states('${e.sensor.max_temp_90min}') | float(-999)) > thr
-                     and is_state('input_boolean.bewasserung_zeit_' ~ trigger.id, 'off') }}
+                     and is_state(${slotEntity}, 'off') }}
                 '';
               }
             ];
@@ -260,11 +252,11 @@ in
                 # Remember this slot was auto-enabled, so wasserpumpe_aus knows it
                 # may auto-disable it again (manual enables stay untouched).
                 action = "input_boolean.turn_on";
-                target.entity_id = "{{ 'input_boolean.bewasserung_zeit_' ~ trigger.id ~ '_auto' }}";
+                target.entity_id = "{{ ${autoEntity} }}";
               }
               {
                 action = "input_boolean.turn_on";
-                target.entity_id = "{{ 'input_boolean.bewasserung_zeit_' ~ trigger.id }}";
+                target.entity_id = "{{ ${slotEntity} }}";
               }
               {
                 action = e.person.charlotte.notify;
