@@ -14,7 +14,7 @@ let
   playPlaylist = name: [ (playMA "playlist" name) ];
 
   silent = lib.ha.voice.silentAction;
-  inherit (lib.ha.voice) respondWith;
+  inherit (lib.ha.voice) replyEffect respondWith;
   ack = lib.ha.voice.acknowledgeAction;
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
 
@@ -329,40 +329,37 @@ in
     # Everything else said after "Spiele …" goes to mallard as one request:
     # tracks, albums, artists, works, genres, playlists, themes. Silent when
     # music starts; only a miss is said.
-    MusikSpielen = unmute {
-      sentences = [
-        "(Spiele|Spiel|Starte) {musik}"
-        "Musik von {musik}"
-      ];
-      lists.musik.wildcard = true;
-      continuations = queueFollowUps;
-      script = {
-        action = [
-          {
-            action = "mallard.play";
-            target.entity_id = player;
-            data = {
-              query = "{{ musik }}";
-              enqueue = "replace";
-            };
-            response_variable = "r";
-          }
-          (respondWith "r")
+    MusikSpielen = unmute (
+      replyEffect "{{ 'silent' if action_response.played else '' }}" {
+        sentences = [
+          "(Spiele|Spiel|Starte) {musik}"
+          "Musik von {musik}"
         ];
-        card = {
-          type = "tts_relay";
-          title = "{{ 'silent' if action_response.played else '' }}";
-          content = "";
+        lists.musik.wildcard = true;
+        continuations = queueFollowUps;
+        script = {
+          action = [
+            {
+              action = "mallard.play";
+              target.entity_id = player;
+              data = {
+                query = "{{ musik }}";
+                enqueue = "replace";
+              };
+              response_variable = "r";
+            }
+            (respondWith "r")
+          ];
+          speech.text = ''
+            {%- set r = action_response -%}
+            {%- if not r.found -%}Dazu habe ich nichts gefunden.
+            {%- elif not r.played -%}{{ r.name }} kann ich nicht abspielen.
+            {%- else -%}Spiele {{ r.name }}
+            {%- endif -%}
+          '';
         };
-        speech.text = ''
-          {%- set r = action_response -%}
-          {%- if not r.found -%}Dazu habe ich nichts gefunden.
-          {%- elif not r.played -%}{{ r.name }} kann ich nicht abspielen.
-          {%- else -%}Spiele {{ r.name }}
-          {%- endif -%}
-        '';
-      };
-    };
+      }
+    );
 
     MusikAlsNaechstes = unmute (
       enqueue "next" "kommt als Nächstes" [

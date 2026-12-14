@@ -3,7 +3,7 @@ let
   e = config.hass.entities;
   r = lib.ha.remembrance;
   inherit (r) area callService;
-  inherit (lib.ha.voice) respondWith;
+  inherit (lib.ha.voice) replyEffect respondWith;
 
   # Snooze what rings (or rang) of `kind` for the duration said ("10
   # Minuten"), or until the time said ("um 7"); `verb`: "Okay, ich <verb>
@@ -61,65 +61,61 @@ in
     # (else its chime and text play to the end, a few seconds after the
     # "Aus"), playback stops (music, wake-up music too, news), and the
     # speakers go quiet (announcements, TTS). Silent: the quiet is the answer.
-    Stopp = {
-      sentences = [
-        "Stopp"
-        "Stop"
-        "Ist gut"
-        "(Timer|Wecker) aus"
-        # "Wecker abbrechen" set an alarm at "abbrechen" (Nov 19).
-        "Wecker (abbrechen|beenden|stoppen|ausmachen)"
-        "Alle Wecker (löschen|abbrechen|beenden|stoppen)"
-        "Ruhe"
-        "Aus"
-        "Out" # Parakeet's "Aus" when it slips into English
-        "Sei (still|ruhig)[ jetzt]"
-        "[Halt die ](Klappe|Fresse)[ halten]"
-      ];
-      script = {
-        action = [
-          {
-            action = "remembrance.dismiss";
-            data = { inherit area; };
-            response_variable = "res";
-          }
-          {
-            action = "script.turn_off";
-            target.entity_id = [
-              "script.remembrance_ring"
-              "script.remembrance_ring_speaker"
+    Stopp =
+      replyEffect
+        "{{ 'acknowledge' if action_response['items'] | default([]) | selectattr('kind', 'eq', 'timer') | list else 'silent' }}"
+        {
+          sentences = [
+            "Stopp"
+            "Stop"
+            "Ist gut"
+            "(Timer|Wecker) aus"
+            # "Wecker abbrechen" set an alarm at "abbrechen" (Nov 19).
+            "Wecker (abbrechen|beenden|stoppen|ausmachen)"
+            "Alle Wecker (löschen|abbrechen|beenden|stoppen)"
+            "Ruhe"
+            "Aus"
+            "Out" # Parakeet's "Aus" when it slips into English
+            "Sei (still|ruhig)[ jetzt]"
+            "[Halt die ](Klappe|Fresse)[ halten]"
+          ];
+          script = {
+            action = [
+              {
+                action = "remembrance.dismiss";
+                data = { inherit area; };
+                response_variable = "res";
+              }
+              {
+                action = "script.turn_off";
+                target.entity_id = [
+                  "script.remembrance_ring"
+                  "script.remembrance_ring_speaker"
+                ];
+              }
+              # Playback itself: Music Assistant's players (music, wake-up
+              # music), which a stop on the Sonos alone may only pause. News
+              # plays on the Sonos, which the silence below stops.
+              {
+                action = "media_player.media_stop";
+                target.entity_id = [
+                  e.media_player.living_room_2
+                  e.media_player.office_2
+                ];
+                continue_on_error = true;
+              }
+              {
+                action = "tts_relay.stop";
+                data.entity_id = [
+                  e.media_player.living_room
+                  e.media_player.office
+                ];
+              }
+              (respondWith "res")
             ];
-          }
-          # Playback itself: Music Assistant's players (music, wake-up
-          # music), which a stop on the Sonos alone may only pause. News
-          # plays on the Sonos, which the silence below stops.
-          {
-            action = "media_player.media_stop";
-            target.entity_id = [
-              e.media_player.living_room_2
-              e.media_player.office_2
-            ];
-            continue_on_error = true;
-          }
-          {
-            action = "tts_relay.stop";
-            data.entity_id = [
-              e.media_player.living_room
-              e.media_player.office
-            ];
-          }
-          (respondWith "res")
-        ];
-        # tts_relay's intent_sounds rule: "silent" drops the reply; a dismissed
-        # timer gets the acknowledge chime.
-        card = {
-          type = "tts_relay";
-          title = "{{ 'acknowledge' if action_response['items'] | default([]) | selectattr('kind', 'eq', 'timer') | list else 'silent' }}";
-          content = "";
+            speech.text = "OK.";
+          };
         };
-        speech.text = "OK.";
-      };
-    };
 
     # Ring again, by kind (timers don't snooze): what is ringing, else what
     # rang last. When as said, read with Duckling ("10 Minuten", "in 10
