@@ -2,7 +2,6 @@
 let
   r = lib.ha.remembrance;
   inherit (r) area callService;
-  days = r.repeatDays;
   e = config.hass.entities;
   inherit (config.hass.botty) cleanRoom zones;
 
@@ -94,7 +93,7 @@ in
               days = "{{ days }}";
               description = "${r.actionKey}: {{ botty_aktion }}";
               inherit area;
-            } { inherit days; };
+            } { days = r.repeatDays; };
           speech.text = ''
             ${r.jinja}
             {%- set res = action_response -%}

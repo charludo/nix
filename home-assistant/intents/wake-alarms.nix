@@ -6,9 +6,6 @@ let
 
   fuerWann = "Für wann?";
 
-  tage = r.repeatSlots;
-  days = r.repeatDays;
-
   # `text`: when, as said ("um 7", "morgen um 6:30", "für Samstag").
   # Prepositions stay in it: "7" alone isn't a time.
   lists = r.repeatLists // {
@@ -41,7 +38,7 @@ let
     mode: sentences:
     let
       said = {
-        inherit days;
+        days = r.repeatDays;
         date = "{{ date }}";
         time = "{{ time }}";
         series = if mode == "every" then "{{ time != '' and not days }}" else mode == "series";
@@ -94,7 +91,7 @@ let
         action = [
           {
             variables = {
-              inherit days;
+              days = r.repeatDays;
               zeit = "{{ none }}";
             };
           }
@@ -203,21 +200,21 @@ in
         "(Stelle|Stell|Setze|Setz|Mach) [einen] Wecker"
         "(Stelle|Stell|Setze|Mach) mir einen Wecker"
         "[Stelle einen] {wecker_sanft} Wecker {remembrance_text:text}"
-        "[Stelle einen] {wecker_sanft} Wecker ${tage} {remembrance_text:text}"
+        "[Stelle einen] {wecker_sanft} Wecker ${r.repeatSlots} {remembrance_text:text}"
         "[Stelle einen] Wecker {remembrance_text:text}"
-        "[Stelle einen] Wecker ${tage} {remembrance_text:text}"
+        "[Stelle einen] Wecker ${r.repeatSlots} {remembrance_text:text}"
         "Weck mich {remembrance_text:text} {wecker_sanft} mit der Playlist {wecker_wunsch}"
-        "Weck mich ${tage} {remembrance_text:text} {wecker_sanft} mit der Playlist {wecker_wunsch}"
+        "Weck mich ${r.repeatSlots} {remembrance_text:text} {wecker_sanft} mit der Playlist {wecker_wunsch}"
         "Weck mich {remembrance_text:text} mit der Playlist {wecker_wunsch}"
-        "Weck mich ${tage} {remembrance_text:text} mit der Playlist {wecker_wunsch}"
+        "Weck mich ${r.repeatSlots} {remembrance_text:text} mit der Playlist {wecker_wunsch}"
         "Weck mich {remembrance_text:text} {wecker_sanft} {wecker_musik}"
-        "Weck mich ${tage} {remembrance_text:text} {wecker_sanft} {wecker_musik}"
+        "Weck mich ${r.repeatSlots} {remembrance_text:text} {wecker_sanft} {wecker_musik}"
         "Weck mich {remembrance_text:text} {wecker_musik}"
-        "Weck mich ${tage} {remembrance_text:text} {wecker_musik}"
+        "Weck mich ${r.repeatSlots} {remembrance_text:text} {wecker_musik}"
         "Weck mich {remembrance_text:text} {wecker_sanft}"
-        "Weck mich ${tage} {remembrance_text:text} {wecker_sanft}"
+        "Weck mich ${r.repeatSlots} {remembrance_text:text} {wecker_sanft}"
         "Weck mich {remembrance_text:text}"
-        "Weck mich ${tage} {remembrance_text:text}"
+        "Weck mich ${r.repeatSlots} {remembrance_text:text}"
       ];
       inherit lists;
       script = {
@@ -228,7 +225,7 @@ in
             days = "{{ days }}";
             date = "{{ '' if days else date }}";
             inherit area description;
-          } { inherit days; };
+          } { days = r.repeatDays; };
         speech.text = ''
           ${r.jinja}
           {%- set res = action_response -%}
@@ -261,11 +258,11 @@ in
     # alarms of that day (`WeckerAlleLoeschen`).
     WeckerLoeschen = deleteAlarms "ask" [
       "Wecker {remembrance_text:text} löschen"
-      "Wecker ${tage} {remembrance_text:text} löschen"
+      "Wecker ${r.repeatSlots} {remembrance_text:text} löschen"
       "{remembrance_text:text} Wecker löschen"
       "(Lösche|Lösch) [den|meinen] {remembrance_text:text} Wecker"
       "(Lösche|Lösch) [den|meinen] Wecker {remembrance_text:text}"
-      "(Lösche|Lösch) [den|meinen] Wecker ${tage} {remembrance_text:text}"
+      "(Lösche|Lösch) [den|meinen] Wecker ${r.repeatSlots} {remembrance_text:text}"
     ];
     # The answers to `WeckerLoeschen`'s question, as a command of their own.
     WeckerNaechsterLoeschen = deleteAlarms "next" [
@@ -280,8 +277,8 @@ in
     # "Alle Wecker für morgen löschen", "Alle Wecker werktags löschen".
     WeckerAlleLoeschen = deleteAlarms "all" [
       "Alle Wecker {remembrance_text:text} löschen"
-      "Alle Wecker ${tage} löschen"
-      "Alle Wecker ${tage} {remembrance_text:text} löschen"
+      "Alle Wecker ${r.repeatSlots} löschen"
+      "Alle Wecker ${r.repeatSlots} {remembrance_text:text} löschen"
     ];
 
     WeckerWann = {
