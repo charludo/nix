@@ -7,9 +7,7 @@
 let
   e = config.hass.entities;
 
-  reminderPath = config.hass.voice.sounds.reminder;
-  reminderUrl = config.hass.voice.soundUrls.reminder or null;
-  reminderDurationMs = lib.ha.soundDurationMs pkgs reminderPath;
+  reminderDurationMs = lib.ha.soundDurationMs pkgs config.hass.voice.sounds.reminder;
 
   speakers = map (s: s.sonos) config.hass.speakers;
   playOnAll = mediaUrl: {
@@ -59,29 +57,26 @@ in
         selector.text.multiline = true;
       };
     };
-    sequence =
-      lib.optionals (reminderUrl != null) [
-        (playOnAll reminderUrl)
-        { delay.milliseconds = reminderDurationMs - lib.ha.voice.playbackStartMs; }
-      ]
-      ++ [
-        {
-          action = "tts_relay.speak";
-          data = {
-            entity_id = speakers;
-            message = "{{ (sender | default('Jemand', true)) ~ ' sagt: ' ~ message }}";
-            volume = config.hass.voice.ttsVolume;
-          };
-        }
-        {
-          action = "input_text.set_value";
-          target.entity_id = "input_text.broadcast_message";
-          data.value = "";
-        }
-        {
-          action = "input_boolean.turn_off";
-          target.entity_id = e.input_boolean.broadcast_open;
-        }
-      ];
+    sequence = [
+      (playOnAll config.hass.voice.soundUrls.reminder)
+      { delay.milliseconds = reminderDurationMs - lib.ha.voice.playbackStartMs; }
+      {
+        action = "tts_relay.speak";
+        data = {
+          entity_id = speakers;
+          message = "{{ (sender | default('Jemand', true)) ~ ' sagt: ' ~ message }}";
+          volume = config.hass.voice.ttsVolume;
+        };
+      }
+      {
+        action = "input_text.set_value";
+        target.entity_id = "input_text.broadcast_message";
+        data.value = "";
+      }
+      {
+        action = "input_boolean.turn_off";
+        target.entity_id = e.input_boolean.broadcast_open;
+      }
+    ];
   };
 }
