@@ -3,15 +3,25 @@ let
   e = config.hass.entities;
   player = e.media_player.alle;
 
-  playMA = mediaType: mediaId: {
-    action = "music_assistant.play_media";
-    target.entity_id = player;
-    data = {
-      media_id = mediaId;
-      media_type = mediaType;
-    };
-  };
-  playPlaylist = name: [ (playMA "playlist" name) ];
+  onPlayer = service: data: [
+    (
+      {
+        action = "media_player.${service}";
+        target.entity_id = player;
+      }
+      // lib.optionalAttrs (data != { }) { inherit data; }
+    )
+  ];
+  playPlaylist = name: [
+    {
+      action = "music_assistant.play_media";
+      target.entity_id = player;
+      data = {
+        media_id = name;
+        media_type = "playlist";
+      };
+    }
+  ];
 
   silent = lib.ha.voice.silentAction;
   ack = lib.ha.voice.acknowledgeAction;
@@ -160,12 +170,7 @@ in
         "Setze [die] Wiedergabe fort"
       ];
       script = {
-        action = [
-          {
-            action = "media_player.media_play";
-            target.entity_id = player;
-          }
-        ];
+        action = onPlayer "media_play" { };
         speech.text = "Wird fortgesetzt.";
       };
     });
@@ -177,12 +182,7 @@ in
         "Pause"
       ];
       script = {
-        action = [
-          {
-            action = "media_player.media_pause";
-            target.entity_id = player;
-          }
-        ];
+        action = onPlayer "media_pause" { };
         speech.text = "Pausiert.";
       };
     });
@@ -194,12 +194,7 @@ in
         "Weiter"
       ];
       script = {
-        action = [
-          {
-            action = "media_player.media_next_track";
-            target.entity_id = player;
-          }
-        ];
+        action = onPlayer "media_next_track" { };
         speech.text = "Nächster Titel.";
       };
     });
@@ -209,13 +204,7 @@ in
         "(Shuffle|Mischen|Zufallswiedergabe) [an|ein|aktivieren]"
       ];
       script = {
-        action = [
-          {
-            action = "media_player.shuffle_set";
-            target.entity_id = player;
-            data.shuffle = true;
-          }
-        ];
+        action = onPlayer "shuffle_set" { shuffle = true; };
         speech.text = "Shuffle aktiviert.";
       };
     });
@@ -225,13 +214,7 @@ in
         "(Shuffle|Mischen|Zufallswiedergabe) (aus|deaktivieren)"
       ];
       script = {
-        action = [
-          {
-            action = "media_player.shuffle_set";
-            target.entity_id = player;
-            data.shuffle = false;
-          }
-        ];
+        action = onPlayer "shuffle_set" { shuffle = false; };
         speech.text = "Shuffle deaktiviert.";
       };
     });
@@ -241,13 +224,7 @@ in
         "(Wiederholung|Wiederholen) [an|ein|aktivieren]"
       ];
       script = {
-        action = [
-          {
-            action = "media_player.repeat_set";
-            target.entity_id = player;
-            data.repeat = "all";
-          }
-        ];
+        action = onPlayer "repeat_set" { repeat = "all"; };
         speech.text = "Wiederholen aktiviert.";
       };
     });
@@ -257,13 +234,7 @@ in
         "(Wiederholung|Wiederholen) (aus|deaktivieren)"
       ];
       script = {
-        action = [
-          {
-            action = "media_player.repeat_set";
-            target.entity_id = player;
-            data.repeat = "off";
-          }
-        ];
+        action = onPlayer "repeat_set" { repeat = "off"; };
         speech.text = "Wiederholen deaktiviert.";
       };
     });
