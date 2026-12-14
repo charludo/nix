@@ -1,6 +1,6 @@
-{ config, lib, ... }:
+{ config, ... }:
 let
-  a = lib.mapAttrs (_: v: v.name) config.hass.entities.area;
+  a = config.hass.areaNames;
 in
 {
   hass.devices.bluetooth."Aranet4" = {
