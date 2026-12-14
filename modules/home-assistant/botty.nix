@@ -12,22 +12,17 @@ let
     target.entity_id = e.vacuum.botty;
   };
 
-  zonedCleanParams =
-    "["
-    + lib.concatStrings (
-      lib.mapAttrsToList (
-        slug: z:
-        "{% if is_state('${zoneBool slug}', 'on') %}[${
-          lib.concatMapStringsSep "," toString [
-            z.x1
-            z.y1
-            z.x2
-            z.y2
-          ]
-        },{{ states.input_number.botty_wiederholungen.state | int }}],{% endif %}"
-      ) cfg.zones
-    )
-    + "]";
+  repeats = "{{ states.input_number.botty_wiederholungen.state | int }}";
+  coords =
+    z:
+    lib.concatMapStringsSep "," toString [
+      z.x1
+      z.y1
+      z.x2
+      z.y2
+    ];
+  zoneParam = slug: z: "{% if is_state('${zoneBool slug}', 'on') %}[${coords z},${repeats}],{% endif %}";
+  zonedCleanParams = "[" + lib.concatStrings (lib.mapAttrsToList zoneParam cfg.zones) + "]";
 in
 {
   options.hass.botty = {
@@ -61,7 +56,7 @@ in
     rooms = lib.mkOption {
       type = lib.types.listOf lib.types.int;
       default = [ ];
-      description = "Room IDs";
+      description = "Vacuum segment IDs";
     };
 
     cleanRoom = lib.mkOption {
