@@ -43,6 +43,7 @@ in
                 type = lib.types.str;
                 readOnly = true;
                 default = lib.replaceStrings [ "ä" "ö" "ü" ] [ "ae" "oe" "ue" ] (lib.toLower config.name);
+                defaultText = lib.literalExpression "lib.replaceStrings [ \"ä\" \"ö\" \"ü\" ] [ \"ae\" \"oe\" \"ue\" ] (lib.toLower config.name)";
                 description = "Name without umlauts, for intent names and scheduled action ids";
               };
               said = lib.mkOption {
