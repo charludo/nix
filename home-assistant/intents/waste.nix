@@ -55,7 +55,6 @@ let
       {%- endfor -%}
       {{- ns.s | join(', ') -}}
     {%- endmacro -%}
-    {%- macro cap(s) -%}{{ s[:1] | upper }}{{ s[1:] }}{%- endmacro -%}
     {%- set ns = namespace(e=[]) -%}
     {%- for c in ${jinjaCollections} -%}
       {%- set d = strptime(states(c.sensor), '%Y-%m-%d', none) -%}

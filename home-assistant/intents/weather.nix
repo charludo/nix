@@ -86,7 +86,7 @@ let
       }
     ];
   # As the answer starts: what was said ("Heute Nacht war es …").
-  wannText = "{%- set W = wann | default('heute', true) | trim -%}{%- set W = W[:1] | upper ~ W[1:] -%}";
+  wannText = "{%- set W = cap(wann | default('heute', true) | trim) -%}";
 
   # What the weather station measures, as the recorder's statistics have it
   # (clouds: the forecast entity's; the station has no sensor for them).
@@ -241,9 +241,9 @@ let
         punkt = "{{ W }} waren es ${num "means.t[0]"} Grad.";
         range = ''
           {%- if temperatur_art | default("") == 'min' -%}
-            Die Tiefsttemperatur {{ W[:1] | lower ~ W[1:] }} war ${num "ex.lo"} Grad {{ wann_genau(ex.lo_at, dauer > 86400) }}.
+            Die Tiefsttemperatur {{ uncap(W) }} war ${num "ex.lo"} Grad {{ wann_genau(ex.lo_at, dauer > 86400) }}.
           {%- elif temperatur_art | default("") == 'max' -%}
-            Die Höchsttemperatur {{ W[:1] | lower ~ W[1:] }} war ${num "ex.hi"} Grad {{ wann_genau(ex.hi_at, dauer > 86400) }}.
+            Die Höchsttemperatur {{ uncap(W) }} war ${num "ex.hi"} Grad {{ wann_genau(ex.hi_at, dauer > 86400) }}.
           {%- else -%}
             {{ W }} lag die Temperatur zwischen ${num "ex.lo"} und ${num "ex.hi"} Grad.
           {%- endif -%}

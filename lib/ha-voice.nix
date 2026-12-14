@@ -63,6 +63,13 @@ let
       {{- (x | round(1) | string).replace('.', ',') -}}
     {%- endmacro -%}
   '';
+  # "Heute" from "heute", and back
+  cap = ''
+    {%- macro cap(s) -%}{{ s[:1] | upper ~ s[1:] }}{%- endmacro -%}
+  '';
+  uncap = ''
+    {%- macro uncap(s) -%}{{ s[:1] | lower ~ s[1:] }}{%- endmacro -%}
+  '';
   # "7 Uhr", "13:30 Uhr"
   uhrzeit = ''
     {%- macro uhrzeit(dt) -%}
@@ -223,6 +230,8 @@ rec {
     wochentag
     monat
     komma
+    cap
+    uncap
     uhrzeit
     datum
     zeitpunkt

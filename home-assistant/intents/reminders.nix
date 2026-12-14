@@ -96,8 +96,7 @@ in
           {%- set items = res['items'] -%}
           {%- if res.status == 'ok' -%}
             {%- set one_day = (as_datetime(res.to) - as_datetime(res['from'])).total_seconds() <= 86400 -%}
-            {%- set tag = datum(res['from']) -%}
-            {%- set tag = tag[:1] | upper ~ tag[1:] -%}
+            {%- set tag = cap(datum(res['from'])) -%}
             {%- if not items -%}{{ tag if one_day else 'Da' }} steht nichts an.
             {%- elif one_day -%}
               {{ tag }}:
