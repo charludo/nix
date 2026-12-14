@@ -127,7 +127,7 @@
 
   # Continuous living room recording (10-minute FLAC files) as training and
   # test material for our own wake word models. Runs until it's removed or
-  # the SD card runs low: ~1.2 GB a day, stops with under 2 GB free. Move the
+  # the SD card runs low: ~1.2 GB a day. Move the
   # files to hub now and then, then delete them here. Named -nix so it can
   # take over from a transient unit of the same name: the conflict stops that
   # one.
