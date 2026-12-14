@@ -23,7 +23,7 @@
     ./music-assistant.nix
     ./news.nix
     ./oidc.nix
-    ./remembrance.nix
+    ./remembrance
     ./shopping.nix
     ./sonos.nix
     ./voice.nix

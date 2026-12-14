@@ -17,6 +17,8 @@ let
   };
 in
 {
+  imports = [ ./ring.nix ];
+
   hass.remembrance = {
     enable = true;
     settings = {

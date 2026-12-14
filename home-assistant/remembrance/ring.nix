@@ -189,7 +189,7 @@ let
                 };
               }
               {
-                # This soon after the round started, a reminder can only have left by a dismissal (limit: remembrance.nix).
+                # This soon after the round started, a reminder can only have left by a dismissal (limit: default.nix).
                 "if" = [
                   {
                     condition = "template";
