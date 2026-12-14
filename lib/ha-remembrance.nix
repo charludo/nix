@@ -230,15 +230,11 @@ rec {
   ];
 
   # Up to three repeats: "montags und donnerstags". They never reach Duckling.
-  repeatSlots = lib.foldr (
-    tag: rest: "{${tag}}${lib.optionalString (rest != "") "[ und ${rest}]"}"
-  ) "" repeatTags;
+  repeatSlots = "{wecker_tag1}[ und {wecker_tag2}[ und {wecker_tag3}]]";
   repeatLists = lib.genAttrs repeatTags (_: {
     values = dayValues;
   });
-  repeatDays = "{{ (${
-    lib.concatMapStringsSep " + " (tag: "(${tag} | default([]))") repeatTags
-  }) | unique | list }}";
+  repeatDays = "{{ ((wecker_tag1 | default([])) + (wecker_tag2 | default([])) + (wecker_tag3 | default([]))) | unique | list }}";
 
   # An intent_script `reprompt` asking for the answer set `set` (closest_intent)
   # when the action found several matching items.
