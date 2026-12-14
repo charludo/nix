@@ -77,7 +77,7 @@ in
             notify = if p.phone == null then null else "notify.mobile_app_${mkSlug p.phone}";
             device_tracker = if p.phone == null then null else "device_tracker.${mkSlug p.phone}";
           }
-        ) (cfg.persons or { });
+        ) cfg.persons;
       }
     ]
   );
