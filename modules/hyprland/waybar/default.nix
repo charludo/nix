@@ -23,9 +23,6 @@ in
   programs.waybar = {
     enable = true;
     systemd.enable = true;
-    package = pkgs.waybar.overrideAttrs (oa: {
-      mesonFlag = (oa.mesonFlag or [ ]) ++ [ "-Dexperimental=true" ];
-    });
     settings = {
       # Not nice, but simple.
       # Make all modules available to all bars in use.

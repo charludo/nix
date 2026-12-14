@@ -35,7 +35,7 @@ in
         pciutils
         clinfo
         libva-utils
-        nvtopPackages.intel
+        nvtop
       ];
 
       image.modules.proxmox.proxmox.qemuExtraConf = {

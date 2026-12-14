@@ -41,7 +41,6 @@
 
     nix-colors.url = "github:misterio77/nix-colors";
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=v0.4.1";
-    musnix.url = "github:musnix/musnix";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
     eso-reshade.url = "github:charludo/eso-reshade";
@@ -82,7 +81,7 @@
             inputs.nix-flatpak.nixosModules.nix-flatpak
           ])
 
-          (lib.mkConfigs.nixos "drone" true [ inputs.musnix.nixosModules.default ])
+          (lib.mkConfigs.nixos "drone" true [ ])
           (lib.mkConfigs.nixos "eschaton" true [
             inputs.nixos-hardware.nixosModules.asus-battery
             inputs.nixos-hardware.nixosModules.common-pc-ssd

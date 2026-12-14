@@ -21,6 +21,5 @@ in
     };
     accounts = loginAccounts;
     inherit forwards;
-    localDnsResolver = false;
   };
 }

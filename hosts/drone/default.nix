@@ -54,20 +54,6 @@
     };
   };
 
-  # musnix = {
-  #   alsaSeq.enable = false;
-  #
-  #   rtcqs.enable = true;
-  #   kernel.realtime = false; # currently broken
-  #
-  #   rtirq = {
-  #     resetAll = 1;
-  #     prioLow = 0;
-  #     enable = true;
-  #     nameList = "rtc0 snd";
-  #   };
-  # };
-
   snow = {
     useRemoteSudo = true;
     useSubstitutes = true;

@@ -1,16 +1,7 @@
 { lib, pkgs, ... }:
 let
-  python3 = pkgs.python313.override {
-    # Build without any X86_V2+ baseline (not available on our VMs)
-    packageOverrides = _: super: {
-      numpy = super.numpy.overridePythonAttrs (old: {
-        mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dcpu-baseline=none" ];
-      });
-    };
-  };
   lgtv =
-    pkgs.writers.makePythonWriter python3 python3.pkgs python3.pkgs "/bin/lgtv"
-      { libraries = [ python3.pkgs.flask ]; } # python
+    pkgs.writers.writePython3Bin "lgtv" { libraries = [ pkgs.python3Packages.flask ]; } # python
       ''
         # flake8: noqa
         from flask import Flask
@@ -19,7 +10,7 @@ let
 
 
         app = Flask(__name__)
-        cmd = "${lib.getExe' python3.pkgs.aiopylgtv "aiopylgtvcommand"}"
+        cmd = "${lib.getExe' pkgs.python3Packages.aiopylgtv "aiopylgtvcommand"}"
 
 
         def run_command(args):
@@ -104,7 +95,7 @@ in
   };
 
   environment.systemPackages = [
-    python3.pkgs.aiopylgtv
+    pkgs.python3Packages.aiopylgtv
     lgtv
   ];
 

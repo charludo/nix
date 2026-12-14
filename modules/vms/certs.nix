@@ -144,8 +144,6 @@ in
       passwordFile = config.age.secrets.dns-update-pw.path;
       server = private-settings.ad.dnsServer;
       zone = private-settings.domains.ad;
-      # Has to be used until https://github.com/NixOS/nixpkgs/pull/468051 is merged
-      # configFile = "/var/lib/ddclient/changed-conf.conf";
     };
     age.secrets.dns-update-pw = {
       rekeyFile = secrets.dns-update-pw;

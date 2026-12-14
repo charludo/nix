@@ -1,4 +1,9 @@
-{ pkgs, private-settings, ... }:
+{
+  lib,
+  pkgs,
+  private-settings,
+  ...
+}:
 {
   imports = [
     ./hardware-configuration.nix
@@ -33,6 +38,14 @@
     };
     steamos.useSteamOSConfig = true;
   };
+
+  # jovian's pipewire 1.6.12 already contains nixpkgs' libcamera-0.8-compat patch, which then fails to apply.
+  # Drop once nixpkgs' pipewire is at 1.6.12 or jovian filters the patch.
+  services.pipewire.package = lib.mkForce (
+    pkgs.jovianPackages.pipewire.overrideAttrs (old: {
+      patches = builtins.filter (p: !lib.hasSuffix "libcamera-0.8-compat.patch" (toString p)) old.patches;
+    })
+  );
 
   users.users.charlotte.extraGroups = [ "steamos" ];
   security.sudo.extraRules = [
