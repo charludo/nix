@@ -127,7 +127,7 @@ rec {
 
         ../hosts/common
         ../users/paki/user.nix
-        ../home-assistant/satellite
+        ../home-assistant/satellite/${hostname}.nix
       ]
       ++ (builtins.attrValues outputs.nixosModules);
       inherit specialArgs;
