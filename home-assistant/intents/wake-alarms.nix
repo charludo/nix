@@ -139,7 +139,7 @@ let
           ${r.jinja}
           {%- set res = action_response -%}
           {%- set um = ' um ' ~ uhrzeit(as_datetime('2000-01-01T' ~ res.time)) if res.status == 'ok' and res.time else "" -%}
-          {%- if res.status == 'ok' and res.series -%}Die ganze Serie um {{ uhrzeit(as_datetime('2000-01-01T' ~ res.time)) }} gelöscht.
+          {%- if res.status == 'ok' and res.series -%}Die ganze Serie{{ um }} gelöscht.
           {%- elif res.status == 'ok' and res.days -%}Alle Wecker {{ tage(res.days) }}{{ um }} gelöscht.
           {%- elif res.status == 'ok' and res.time -%}Wecker für {{ datum(res.date ~ 'T00:00:00') }}{{ um }} gelöscht.
           {%- elif res.status == 'ok' -%}Alle Wecker für {{ datum(res.date ~ 'T00:00:00') }} gelöscht.
