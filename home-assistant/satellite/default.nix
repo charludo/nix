@@ -101,7 +101,7 @@
     enable = true;
     name = "satellite-wohnzimmer";
     audioInputDevice = "ReSpeaker";
-    audioOutputDevice = "alsa/plughw:CARD=Dummy";
+    audioOutputDevice = "alsa/sysdefault:CARD=Dummy";
     # Never heard (tts_relay plays the replies); a buffer only delays it.
     audioBuffer = 0;
     wakeModel = "computer_wohnzimmer";

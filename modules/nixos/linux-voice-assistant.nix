@@ -66,7 +66,7 @@ in
     audioOutputDevice = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "alsa/plughw:CARD=Dummy";
+      example = "alsa/sysdefault:CARD=Dummy";
       description = "mpv audio device for responses and sounds. `null` uses the default sink.";
     };
 
