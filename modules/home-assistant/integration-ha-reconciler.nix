@@ -92,7 +92,7 @@ in
           SupplementaryGroups = [ "hass" ];
           LoadCredential = [ "token:${config.age.secrets.hass-reconciler-token.path}" ];
         };
-        # `|| true`: the next start retries, a failed reconcile must not fail the unit.
+        # The reconciler retries itself; after giving up, the unit must not fail.
         script = ''
           ${lib.getExe pkgs.ours.home-assistant.ha-reconciler} \
             --url ${lib.escapeShellArg cfg.url} \
