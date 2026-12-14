@@ -1,12 +1,6 @@
 { config, ... }:
 let
-  e = config.hass.entities;
-
-  vacuumCmd = data: {
-    action = "vacuum.send_command";
-    inherit data;
-    target.entity_id = e.vacuum.botty;
-  };
+  inherit (config.hass.botty) vacuumCmd;
 
   mkResetScript =
     { alias, consumable }:
@@ -68,35 +62,6 @@ in
   };
 
   hass.scripts = {
-    botty_wiederholungen = {
-      alias = "Botty Wiederholungen";
-      icon = "mdi:repeat";
-      sequence = [
-        {
-          "if" = [
-            {
-              condition = "numeric_state";
-              entity_id = e.input_number.botty_wiederholungen;
-              below = 3;
-            }
-          ];
-          "then" = [
-            {
-              action = "input_number.increment";
-              target.entity_id = e.input_number.botty_wiederholungen;
-            }
-          ];
-          "else" = [
-            {
-              action = "input_number.set_value";
-              data.value = 1;
-              target.entity_id = e.input_number.botty_wiederholungen;
-            }
-          ];
-        }
-      ];
-    };
-
     botty_zurueckkehren = {
       alias = "Botty Zurückkehren";
       icon = "mdi:robot-vacuum";

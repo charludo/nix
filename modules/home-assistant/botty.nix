@@ -12,6 +12,8 @@ let
     target.entity_id = e.vacuum.botty;
   };
 
+  maxRepeats = 3;
+
   repeats = "{{ states.input_number.botty_wiederholungen.state | int }}";
   coords =
     z:
@@ -64,6 +66,12 @@ in
       description = "Vacuum segment IDs";
     };
 
+    vacuumCmd = lib.mkOption {
+      type = lib.types.functionTo (lib.types.attrsOf lib.types.anything);
+      readOnly = true;
+      description = "Step that sends a command to the vacuum, given its data";
+    };
+
     cleanRoom = lib.mkOption {
       type = lib.types.attrsOf (lib.types.listOf lib.types.anything);
       readOnly = true;
@@ -83,12 +91,14 @@ in
     botty_wiederholungen = {
       name = "Botty: Wiederholungen";
       min = 1;
-      max = 3;
+      max = maxRepeats;
       step = 1;
       initial = 1;
       area = config.hass.areaNames.wohnzimmer;
     };
   };
+
+  config.hass.botty.vacuumCmd = vacuumCmd;
 
   config.hass.botty.cleanRoom = lib.mapAttrs (slug: _: [
     {
@@ -101,6 +111,35 @@ in
     }
     { action = e.script.botty_reinigung; }
   ]) cfg.zones;
+
+  config.hass.scripts.botty_wiederholungen = lib.mkIf (cfg.zones != { }) {
+    alias = "Botty Wiederholungen";
+    icon = "mdi:repeat";
+    sequence = [
+      {
+        "if" = [
+          {
+            condition = "numeric_state";
+            entity_id = e.input_number.botty_wiederholungen;
+            below = maxRepeats;
+          }
+        ];
+        "then" = [
+          {
+            action = "input_number.increment";
+            target.entity_id = e.input_number.botty_wiederholungen;
+          }
+        ];
+        "else" = [
+          {
+            action = "input_number.set_value";
+            data.value = 1;
+            target.entity_id = e.input_number.botty_wiederholungen;
+          }
+        ];
+      }
+    ];
+  };
 
   config.hass.scripts.botty_reinigung = lib.mkIf (cfg.zones != { }) {
     alias = "Botty Reinigung";
