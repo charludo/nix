@@ -169,7 +169,10 @@ let
         repeat.sequence = [
           (playSound "reminder" volume)
           # A breather between the chime and the text.
-          { delay.milliseconds = lib.ha.soundDurationMs pkgs sounds.reminder + 950; }
+          {
+            delay.milliseconds =
+              lib.ha.soundDurationMs pkgs sounds.reminder + 1000 - lib.ha.voice.playbackStartMs;
+          }
           {
             action = "tts_relay.speak";
             data = {

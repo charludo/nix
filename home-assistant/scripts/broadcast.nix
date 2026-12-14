@@ -65,8 +65,7 @@ in
     sequence =
       lib.optionals (reminderUrl != null) [
         (playOnAll reminderUrl)
-        # The speech takes about 50 ms to start.
-        { delay.milliseconds = reminderDurationMs - 50; }
+        { delay.milliseconds = reminderDurationMs - lib.ha.voice.playbackStartMs; }
       ]
       ++ [
         {

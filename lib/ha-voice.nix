@@ -164,6 +164,10 @@ rec {
     in
     "{{ ((${builtins.toJSON routeVolumes}.get(${expr}) or ${toString config.hass.voice.ttsVolume}) * 100) | round | int }}";
 
+  # A sound or speech starts about this long after its action is called:
+  # a delay that ends together with a sound is shortened by it.
+  playbackStartMs = 50;
+
   respondWith = name: {
     stop = "";
     response_variable = name;
