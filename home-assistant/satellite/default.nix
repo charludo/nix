@@ -104,13 +104,10 @@
     audioOutputDevice = "alsa/plughw:CARD=Dummy";
     # Never heard (tts_relay plays the replies); a buffer only delays it.
     audioBuffer = 0;
-    wakeModel = "okay_computer";
-    # Community "computer" models, to compare with okay_nabu (voice ToDo, 4).
-    # Own models trained on this room (Nov 12), to replace the stock ones.
-    wakeWordDirs = [
-      pkgs.ours.computer-wake-words
-      pkgs.ours.wohnzimmer-wake-words
-    ];
+    wakeModel = "computer_wohnzimmer";
+    # Own models trained on this room, instead of the bundled ones.
+    wakeWordDirs = [ pkgs.ours.wohnzimmer-wake-words ];
+    internalWakeWords = [ ];
     peripheralApi = true; # for the LED ring and the activation log
     # Send the wake word along: commands said straight after it ("AlexaStrahler
     # an") start before the detection fires (0.12-0.2 s after the word) and
