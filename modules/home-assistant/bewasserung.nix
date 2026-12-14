@@ -212,8 +212,6 @@ in
           {
             "if" = [
               {
-                # Only auto-disable a heat slot that was auto-enabled by the heat
-                # override; a slot the user enabled manually stays on.
                 condition = "template";
                 value_template = "{{ is_state(${autoEntity}, 'on') }}";
               }
@@ -241,8 +239,6 @@ in
           {
             "if" = [
               {
-                # Heat threshold exceeded AND the slot is still off — if the user
-                # already manually enabled it, do nothing so it is not marked auto.
                 condition = "template";
                 value_template = ''
                   {% set thr = ${heatThresholds}[trigger.id] %}
