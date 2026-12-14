@@ -1,37 +1,5 @@
 { lib }:
 let
-  # tts_relay plays the sound `title` (a template, or "acknowledge", "silent")
-  # instead of the speech; HA's chat ignores the unknown card type.
-  replyEffect =
-    title: body:
-    body
-    // {
-      script = (body.script or { }) // {
-        card = {
-          type = "tts_relay";
-          inherit title;
-          content = "";
-        };
-      };
-    };
-
-  # area_slug → media_player target of each satellite's speaker, for the
-  # routes of `hass.ttsRelay` whose media_player has an area.
-  satelliteAreaToTarget =
-    config:
-    lib.listToAttrs (
-      lib.filter (p: p != null) (
-        map (
-          r:
-          let
-            slug = lib.removePrefix "media_player." r.target;
-            area = config.hass.devices.media_players.${slug}.area or null;
-          in
-          if area == null then null else lib.nameValuePair (lib.ha.mkSlug area) r.target
-        ) (config.hass.ttsRelay or [ ])
-      )
-    );
-
   areaExpr = "preferred_area_id | default('')";
 
   weekdays = [
@@ -133,7 +101,37 @@ let
   };
 in
 rec {
-  inherit satelliteAreaToTarget replyEffect;
+  # tts_relay plays the sound `title` (a template, or "acknowledge", "silent")
+  # instead of the speech; HA's chat ignores the unknown card type.
+  replyEffect =
+    title: body:
+    body
+    // {
+      script = (body.script or { }) // {
+        card = {
+          type = "tts_relay";
+          inherit title;
+          content = "";
+        };
+      };
+    };
+
+  # area_slug → media_player target of each satellite's speaker, for the
+  # routes of `hass.ttsRelay` whose media_player has an area.
+  satelliteAreaToTarget =
+    config:
+    lib.listToAttrs (
+      lib.filter (p: p != null) (
+        map (
+          r:
+          let
+            slug = lib.removePrefix "media_player." r.target;
+            area = config.hass.devices.media_players.${slug}.area or null;
+          in
+          if area == null then null else lib.nameValuePair (lib.ha.mkSlug area) r.target
+        ) (config.hass.ttsRelay or [ ])
+      )
+    );
 
   inherit weekdays;
 
