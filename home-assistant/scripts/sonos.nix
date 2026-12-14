@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   e = config.hass.entities;
 
@@ -13,9 +13,18 @@ let
       }
     ];
   };
+
+  toggles = lib.listToAttrs (
+    map (
+      speaker:
+      lib.nameValuePair "sonos_${lib.ha.mkSlug speaker.name}_toggle" (
+        mkVolumeToggle speaker.name speaker.sonos
+      )
+    ) config.hass.speakers
+  );
 in
 {
-  hass.scripts = {
+  hass.scripts = toggles // {
     sonos_play_pause = {
       alias = "Sonos play pause";
       icon = "mdi:music-note";
@@ -26,9 +35,6 @@ in
         }
       ];
     };
-
-    sonos_wohnzimmer_toggle = mkVolumeToggle "Wohnzimmer" e.media_player.living_room;
-    sonos_buro_toggle = mkVolumeToggle "Büro" e.media_player.office;
 
     sonos_reset = {
       alias = "Sonos reset";
