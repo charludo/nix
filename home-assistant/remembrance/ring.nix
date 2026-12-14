@@ -22,8 +22,7 @@ let
   # playlist) instead of the chime, on the Sonos's Music Assistant player.
   musicPlayer = lib.listToAttrs (map (s: lib.nameValuePair s.sonos s.player) config.hass.speakers);
   playlistOf = "${lib.ha.remembrance.jinja}{{ wake_playlist(description | default(\"\", true)) }}";
-  # "Sanft" alarms (set as "Weck mich …") get louder; others
-  # ring at one volume from the start.
+  # "Sanft" alarms: set as "Weck mich …".
   gentleOf = "${lib.ha.remembrance.jinja}{{ wake_gentle(description | default(\"\", true)) }}";
   # Timers and reminders play at the speaker's TTS announcement volume
   # (tts_relay), whatever it is set to now; music ducks under it.
