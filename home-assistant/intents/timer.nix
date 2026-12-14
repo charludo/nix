@@ -62,78 +62,81 @@ let
   # um <duration>"; any duration Duckling reads, `delta` the signed change.
   # The timer keeps its name: "the 20 minute timer" stays that. Several timers:
   # asks which one (answer set `set`).
-  adjust = verbs: imperatives: delta: participle: set: {
-    sentences = [
-      "{timer_label:label} Timer um {remembrance_text:text} (${verbs})"
-      "Timer um {remembrance_text:text} (${verbs})"
-      "(${imperatives}) den {timer_label:label} Timer um {remembrance_text:text}"
-      "(${imperatives}) den Timer um {remembrance_text:text}"
-    ];
-    inherit lists;
-    script = {
-      action =
-        readDuration
-        ++ readTimerName
-        ++ callService "timer_adjust" (timer // { inherit delta; }) {
-          change = "{{ seconds }}";
-        };
-      speech.text = speak "{{ timer_name(t) }} um {{ dauer(res.change) }} ${participle}, noch {{ dauer(t.remaining) }}.";
-      reprompt = r.askWhich set "Welchen Timer meinst du?";
+  adjust =
+    {
+      verbs,
+      imperatives,
+      delta,
+      participle,
+      set,
+    }:
+    {
+      sentences = [
+        "{timer_label:label} Timer um {remembrance_text:text} (${verbs})"
+        "Timer um {remembrance_text:text} (${verbs})"
+        "(${imperatives}) den {timer_label:label} Timer um {remembrance_text:text}"
+        "(${imperatives}) den Timer um {remembrance_text:text}"
+      ];
+      inherit lists;
+      script = {
+        action =
+          readDuration
+          ++ readTimerName
+          ++ callService "timer_adjust" (timer // { inherit delta; }) {
+            change = "{{ seconds }}";
+          };
+        speech.text = speak "{{ timer_name(t) }} um {{ dauer(res.change) }} ${participle}, noch {{ dauer(t.remaining) }}.";
+        reprompt = r.askWhich set "Welchen Timer meinst du?";
+      };
+      answers.${set} = [
+        {
+          sentences = whichTimer;
+          command = "${lib.head (lib.splitString "|" imperatives)} den {label} Timer um {text}";
+        }
+      ];
     };
-    answers.${set} = [
-      {
-        sentences = whichTimer;
-        command = "${lib.head (lib.splitString "|" imperatives)} den {label} Timer um {text}";
-      }
-    ];
-  };
-
-  # Without a name, the only timer (several: asks which one, answer set `set`,
-  # running `command` with the `{label}` said).
-  onTimer = sentences: service: ok: set: command: {
-    inherit sentences lists;
-    script = {
-      action = readTimerName ++ callService service timer { };
-      speech.text = speak ok;
-      reprompt = r.askWhich set "Welchen Timer meinst du?";
-    };
-    answers.${set} = [
-      {
-        sentences = whichTimer;
-        inherit command;
-      }
-    ];
-  };
 
   # "Stelle einen Timer": asks `question` (answer set `set`), then runs `command`
   # with the duration said.
-  askDuration = question: sentences: set: command: {
-    inherit sentences lists;
-    script = {
-      speech.text = question;
-      reprompt = {
-        type = set;
-        text = question;
+  askDuration =
+    {
+      question,
+      sentences,
+      set,
+      command,
+    }:
+    {
+      inherit sentences lists;
+      script = {
+        speech.text = question;
+        reprompt = {
+          type = set;
+          text = question;
+        };
       };
+      answers.${set} = [
+        {
+          sentences = [
+            # Without "für|auf": an optional or second pattern read "Fünf" as
+            # "für" and kept only "Minuten". Duckling skips a leading "für".
+            "{remembrance_text:text}"
+          ];
+          inherit command;
+        }
+      ];
     };
-    answers.${set} = [
-      {
-        sentences = [
-          # Without "für|auf": an optional or second pattern read "Fünf" as
-          # "für" and kept only "Minuten". Duckling skips a leading "für".
-          "{remembrance_text:text}"
-        ];
-        inherit command;
-      }
-    ];
-  };
 in
 {
   hass.voice.intents = {
-    TimerOhneDauer = askDuration "Für wie lange?" [
-      "(Stelle|Setze|Mach) [einen] Timer"
-      "Timer starten"
-    ] "timer_dauer" "Timer auf {text}";
+    TimerOhneDauer = askDuration {
+      question = "Für wie lange?";
+      sentences = [
+        "(Stelle|Setze|Mach) [einen] Timer"
+        "Timer starten"
+      ];
+      set = "timer_dauer";
+      command = "Timer auf {text}";
+    };
 
     # "10 Minuten Timer[, ab jetzt]", "10 Minuten, ab jetzt", "Stelle einen
     # Timer auf 10 Minuten", "[Nudel] Timer (auf|für) 10 Minuten [starten]":
@@ -197,30 +200,63 @@ in
       ];
     };
 
-    TimerVerlaengern =
-      adjust "verlängern" "Verlängere" "{{ seconds }}" "verlängert"
-        "timer_verlaengern";
-    TimerVerkuerzen =
-      adjust "verkürzen|reduzieren" "Verkürze|Reduziere" "{{ -seconds }}" "verkürzt"
-        "timer_verkuerzen";
+    TimerVerlaengern = adjust {
+      verbs = "verlängern";
+      imperatives = "Verlängere";
+      delta = "{{ seconds }}";
+      participle = "verlängert";
+      set = "timer_verlaengern";
+    };
+    TimerVerkuerzen = adjust {
+      verbs = "verkürzen|reduzieren";
+      imperatives = "Verkürze|Reduziere";
+      delta = "{{ -seconds }}";
+      participle = "verkürzt";
+      set = "timer_verkuerzen";
+    };
 
-    TimerVerlaengernOhneMenge = askDuration "Um wie viel?" [
-      "(Verlängere|Verlänger) den Timer"
-      "(Verlängere|Verlänger) den {timer_label:label} Timer"
-      "Timer verlängern"
-      "{timer_label:label} Timer verlängern"
-    ] "timer_verlaengern_menge" "Verlängere den {label?} Timer um {text}";
-    TimerVerkuerzenOhneMenge = askDuration "Um wie viel?" [
-      "(Verkürze|Verkürz) den Timer"
-      "(Verkürze|Verkürz) den {timer_label:label} Timer"
-      "Timer verkürzen"
-      "{timer_label:label} Timer verkürzen"
-    ] "timer_verkuerzen_menge" "Verkürze den {label?} Timer um {text}";
+    TimerVerlaengernOhneMenge = askDuration {
+      question = "Um wie viel?";
+      sentences = [
+        "(Verlängere|Verlänger) den Timer"
+        "(Verlängere|Verlänger) den {timer_label:label} Timer"
+        "Timer verlängern"
+        "{timer_label:label} Timer verlängern"
+      ];
+      set = "timer_verlaengern_menge";
+      command = "Verlängere den {label?} Timer um {text}";
+    };
+    TimerVerkuerzenOhneMenge = askDuration {
+      question = "Um wie viel?";
+      sentences = [
+        "(Verkürze|Verkürz) den Timer"
+        "(Verkürze|Verkürz) den {timer_label:label} Timer"
+        "Timer verkürzen"
+        "{timer_label:label} Timer verkürzen"
+      ];
+      set = "timer_verkuerzen_menge";
+      command = "Verkürze den {label?} Timer um {text}";
+    };
 
-    TimerLoeschen = onTimer [
-      "{timer_label:label} Timer (löschen|abbrechen|beenden)"
-      "Timer (löschen|abbrechen|beenden)"
-    ] "timer_cancel" "{{ timer_name(t) }} gelöscht." "timer_loeschen" "{label} Timer löschen";
+    # Without a name, the only timer (several: asks which one).
+    TimerLoeschen = {
+      sentences = [
+        "{timer_label:label} Timer (löschen|abbrechen|beenden)"
+        "Timer (löschen|abbrechen|beenden)"
+      ];
+      inherit lists;
+      script = {
+        action = readTimerName ++ callService "timer_cancel" timer { };
+        speech.text = speak "{{ timer_name(t) }} gelöscht.";
+        reprompt = r.askWhich "timer_loeschen" "Welchen Timer meinst du?";
+      };
+      answers.timer_loeschen = [
+        {
+          sentences = whichTimer;
+          command = "{label} Timer löschen";
+        }
+      ];
+    };
 
     TimerAlleLoeschen = {
       sentences = [ "Alle Timer (löschen|abbrechen|beenden)" ];
