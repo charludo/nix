@@ -231,9 +231,8 @@ in
           ${r.jinja}
           {%- set res = action_response -%}
           {%- if res.status == 'ok' -%}
-            {%- set i = res['items'][0] -%}
             {%- set sanft = 'Sanfter ' if wecker_sanft is defined else "" -%}
-            {{ sanft }}Wecker {{ wann_geplant(res, i) }} gestellt
+            {{ sanft }}Wecker {{ wann_geplant(res) }} gestellt
             {{- ', mit der Playlist ' ~ wecker_wunsch if wecker_wunsch is defined else (', mit Musik' if wecker_musik is defined else "") -}}.
           {%- elif res.reason == 'no time' -%}Für wann?
           ${r.notUnderstood}

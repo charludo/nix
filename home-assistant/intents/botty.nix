@@ -99,8 +99,7 @@ in
             ${r.jinja}
             {%- set res = action_response -%}
             {%- if res.status == 'ok' -%}
-              {%- set i = res['items'][0] -%}
-              Okay, {{ botty_aktion }} {{ wann_geplant(res, i) }} geplant.
+              Okay, {{ botty_aktion }} {{ wann_geplant(res) }} geplant.
             ${r.notUnderstood}
             ${r.failed}
             {%- else -%}Das hat nicht geklappt.

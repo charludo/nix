@@ -115,9 +115,10 @@ let
     {%- endmacro -%}
   '';
   # "werktags um 7 Uhr" for a repeat, "morgen um 7 Uhr" for a single time:
-  # `res` is the response, `i` its first item; a repeat is what has `res.days`.
+  # `res` is the response, its first item is the one said; a repeat has `res.days`.
   wannGeplant = ''
-    {%- macro wann_geplant(res, i) -%}
+    {%- macro wann_geplant(res) -%}
+      {%- set i = res['items'][0] -%}
       {%- if res.days -%}{{ tage(res.days) }} um {{ uhrzeit(as_local(as_datetime(i.start))) }}
       {%- else -%}{{ zeitpunkt(i.start) }}
       {%- endif -%}
