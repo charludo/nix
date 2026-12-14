@@ -163,7 +163,7 @@ let
   # Statistics rows of the first of `ids` that has any.
   rowsOf = ids: "(${lib.concatMapStringsSep " or " (id: "S.get('${id}')") ids} or [])";
 
-  # Said the same for wetter and temperatur:
+  # Said the same for wetter and temperatur (`stunde`, `tag`, `aktuell`).
   stunde = "{{ zeit }} wird es ${cond "m.condition"} bei ${num "m.temperature"} Grad, Niederschlag ${num "m.precipitation | default(0)"} Millimeter mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
 
   tag = ''
