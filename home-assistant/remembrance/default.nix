@@ -68,8 +68,7 @@ in
           interval = 60;
           limit = 30;
         };
-        # "Sanft" ones get louder with time (see the ring script); up to ten
-        # minutes.
+        # Up to ten minutes.
         alarm = {
           interval = every sounds.alarmclock;
           limit = 600;
