@@ -15,7 +15,6 @@ in
 
   config = lib.mkIf cfg.enable {
     services.home-assistant.customComponents = [ pkgs.ours.hass-echo-wall-clock ];
-    services.home-assistant.config.logger.logs."custom_components.echo_wall_clock" = "debug";
 
     # The clock is Classic Bluetooth, through BlueZ over the system D-Bus
     # (whose policy lets any user talk to it, and BlueZ call back into HA).

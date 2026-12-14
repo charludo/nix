@@ -135,6 +135,5 @@ in
     // lib.optionalAttrs (answerSets != { }) { answer_sets = answerSets; }
     // lib.optionalAttrs (continuations != { }) { inherit continuations; };
 
-    services.home-assistant.config.logger.logs."custom_components.closest_intent" = "debug";
   };
 }

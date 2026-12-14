@@ -40,6 +40,5 @@ in
       // lib.optionalAttrs (cfg.settings ? calendars) {
         calendars = map (c: removeAttrs c [ "readLocation" ]) cfg.settings.calendars;
       };
-    services.home-assistant.config.logger.logs."custom_components.remembrance" = "debug";
   };
 }

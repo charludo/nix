@@ -64,7 +64,15 @@
         longitude = "!secret longitude";
       };
 
-      logger.default = "warn";
+      logger = {
+        default = "warn";
+        logs = {
+          "custom_components.closest_intent" = "debug";
+          "custom_components.echo_wall_clock" = "debug";
+          "custom_components.remembrance" = "debug";
+          "custom_components.tts_relay" = "debug";
+        };
+      };
       mobile_app = { };
       history = { };
     };

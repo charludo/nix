@@ -63,6 +63,5 @@ in
     # Named sounds for the reply rules (`intent_sounds`, `chime_on_success`, `chime_on_error`, `chime_on_no_answer`).
     services.home-assistant.config.tts_relay.sounds = config.hass.voice.soundUrls;
 
-    services.home-assistant.config.logger.logs."custom_components.tts_relay" = "debug";
   };
 }
