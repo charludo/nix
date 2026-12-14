@@ -5,6 +5,7 @@
       sentences = [
         "Wie (spät|viel Uhr) ist es"
         "Uhrzeit"
+        # Parakeet's version of "Uhrzeit".
         "Woodland"
         # Parakeet's versions of "Uhrzeit" / "Wie spät": "Website" went to
         # MusikNaechster ("Weiter") and started the music, the others to
