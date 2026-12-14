@@ -163,31 +163,13 @@ let
   # Statistics rows of the first of `ids` that has any.
   rowsOf = ids: "(${lib.concatMapStringsSep " or " (id: "S.get('${id}')") ids} or [])";
 
-  # Said the same for wetter and temperatur (`stunde`, `tag`, `aktuell`).
-  stunde = "{{ zeit }} wird es ${cond "m.condition"} bei ${num "m.temperature"} Grad, Niederschlag ${num "m.precipitation | default(0)"} Millimeter mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
-
-  tag = ''
-    {%- if tag == now().date() -%}
-      {{ W }} werden es bis zu ${num "f.temperature"} Grad bei einer Tiefsttemperatur von ${num "f.templow"} Grad.
-    {%- else -%}
-      {{ W }} wird es ${cond "f.condition"} mit ${num "f.temperature"} Grad und einer Tiefsttemperatur von ${num "f.templow"} Grad. Niederschlag: ${num "f.precipitation"} Millimeter.
-    {%- endif -%}
-  '';
-
-  aktuell = ''
-    {%- if t is none -%}Dafür habe ich keine Messwerte.
-    {%- else -%}Aktuell ist es ${cond "states('${w}')"} bei ${num "t"} Grad
-    {%- if gefuehlt is not none %}, gefühlt ${num "gefuehlt"} Grad{% endif %}.
-    {%- endif -%}
-  '';
-
   # What each aspect (wetter, temperatur, regen, wind) of a weather answer
   # says, as Jinja for the speech skeletons below: `measured` is the series of
   # the past without which there are no measurements, `past` how it was at a
   # point in time (`punkt`) or over a stretch (`range`), `future` how it will
   # be, `current` how it is now. `temperatur_art` (min / max) says what a
   # temperature question is after.
-  aspects = {
+  aspects = rec {
     wetter = {
       measured = "means.t";
       past = {
@@ -206,7 +188,14 @@ let
         '';
       };
       future = {
-        inherit stunde tag;
+        stunde = "{{ zeit }} wird es ${cond "m.condition"} bei ${num "m.temperature"} Grad, Niederschlag ${num "m.precipitation | default(0)"} Millimeter mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
+        tag = ''
+          {%- if tag == now().date() -%}
+            {{ W }} werden es bis zu ${num "f.temperature"} Grad bei einer Tiefsttemperatur von ${num "f.templow"} Grad.
+          {%- else -%}
+            {{ W }} wird es ${cond "f.condition"} mit ${num "f.temperature"} Grad und einer Tiefsttemperatur von ${num "f.templow"} Grad. Niederschlag: ${num "f.precipitation"} Millimeter.
+          {%- endif -%}
+        '';
         stunden = "{{ W }} wird es ${cond "meist.c"} mit ${num "temps | max"} Grad und einer Tiefsttemperatur von ${num "temps | min"} Grad. Niederschlag: ${num "p"} Millimeter.";
         tage = ''
           {% for d in fc.ds -%}
@@ -214,7 +203,12 @@ let
           {% endfor %}
         '';
       };
-      current = aktuell;
+      current = ''
+        {%- if t is none -%}Dafür habe ich keine Messwerte.
+        {%- else -%}Aktuell ist es ${cond "states('${w}')"} bei ${num "t"} Grad
+        {%- if gefuehlt is not none %}, gefühlt ${num "gefuehlt"} Grad{% endif %}.
+        {%- endif -%}
+      '';
     };
 
     temperatur = {
@@ -232,7 +226,7 @@ let
         '';
       };
       future = {
-        inherit stunde tag;
+        inherit (wetter.future) stunde tag;
         stunden = "{{ W }} werden es bis zu ${num "temps | max"} Grad bei einer Tiefsttemperatur von ${num "temps | min"} Grad.";
         tage = ''
           {% for d in fc.ds -%}
@@ -240,7 +234,7 @@ let
           {% endfor %}
         '';
       };
-      current = aktuell;
+      inherit (wetter) current;
     };
 
     regen = {
