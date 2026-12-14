@@ -162,6 +162,19 @@ rec {
     in
     "{{ ((${builtins.toJSON routeVolumes}.get(${expr}) or ${toString config.hass.voice.ttsVolume}) * 100) | round | int }}";
 
+  # Step: announce the sound `url` on the speaker `target` (a template) at
+  # `volume` (a template).
+  playSound = target: url: volume: {
+    action = "media_player.play_media";
+    target.entity_id = target;
+    data = {
+      announce = true;
+      media_content_id = url;
+      media_content_type = "music";
+      extra.volume = volume;
+    };
+  };
+
   # A sound or speech starts about this long after its action is called:
   # a delay that ends together with a sound is shortened by it.
   playbackStartMs = 50;

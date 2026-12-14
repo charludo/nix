@@ -139,16 +139,7 @@ let
     {%- endif -%}
   '';
 
-  playSound = kind: volume: {
-    action = "media_player.play_media";
-    target.entity_id = "{{ target }}";
-    data = {
-      announce = true;
-      media_content_id = soundUrls.${kind};
-      media_content_type = "music";
-      extra.volume = volume;
-    };
-  };
+  playSound = kind: volume: lib.ha.voice.playSound "{{ target }}" soundUrls.${kind} volume;
 
   # Reminders: chime, the text; 5 s after the text has been said the same
   # again, then when it comes next. Stops early once all of them were dismissed

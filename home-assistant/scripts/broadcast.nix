@@ -14,17 +14,10 @@ let
     repeat = {
       for_each = speakers;
       sequence = [
-        {
-          action = "media_player.play_media";
-          target.entity_id = "{{ repeat.item }}";
-          data = {
-            announce = true;
-            media_content_id = mediaUrl;
-            media_content_type = "music";
-            # As loud as the speech after it (tts_relay.speak).
-            extra.volume = lib.ha.voice.announceVolume config "repeat.item";
-          };
-        }
+        # As loud as the speech after it (tts_relay.speak).
+        (lib.ha.voice.playSound "{{ repeat.item }}" mediaUrl (
+          lib.ha.voice.announceVolume config "repeat.item"
+        ))
       ];
     };
   };
