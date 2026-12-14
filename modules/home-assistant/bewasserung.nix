@@ -15,12 +15,12 @@ let
     "${lib.fixedWidthNumber 2 (wrapped / 60)}:${lib.fixedWidthNumber 2 (lib.mod wrapped 60)}:00";
 
   slotTriggers =
-    offset: slots:
+    offset: forSlots:
     map (s: {
       at = shiftTime s.time offset;
       trigger = "time";
       id = timeSlug s.time;
-    }) slots;
+    }) forSlots;
 
   slotEntity = "'input_boolean.bewasserung_zeit_' ~ trigger.id";
   autoEntity = "${slotEntity} ~ '_auto'";
