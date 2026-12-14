@@ -8,12 +8,11 @@ let
   cfg = config.hass.voice;
   yamlFormat = pkgs.formats.yaml { };
 
-  langOf = i: if i.language != null then i.language else cfg.defaultLanguage;
-  languages = lib.unique (lib.mapAttrsToList (_: langOf) cfg.intents);
+  languages = lib.unique (lib.mapAttrsToList (_: i: i.language) cfg.intents);
   yamlByLang = lib.genAttrs languages (
     lang:
     let
-      forLang = lib.filterAttrs (_: i: langOf i == lang) cfg.intents;
+      forLang = lib.filterAttrs (_: i: i.language == lang) cfg.intents;
       intents = lib.mapAttrs (_: i: { data = [ { inherit (i) sentences; } ]; }) (
         lib.filterAttrs (_: i: i.sentences != [ ]) forLang
       );
@@ -64,7 +63,7 @@ in
               description = "intent_script body for this intent, usually `{ speech.text = ...; action = [ ... ]; }`";
             };
             language = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
+              type = lib.types.str;
               default = config.hass.voice.defaultLanguage;
               defaultText = lib.literalExpression "config.hass.voice.defaultLanguage";
               description = "Language code to use";

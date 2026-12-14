@@ -23,13 +23,11 @@ let
     };
   };
 
-  langOf = i: if i.language != null then i.language else voice.defaultLanguage;
-
   intentSets = lib.concatMapAttrs (
     name: i:
     lib.mapAttrs (_: answers: {
       intent = name;
-      language = langOf i;
+      inherit (i) language;
       inherit answers;
     }) i.answers
   ) voice.intents;
