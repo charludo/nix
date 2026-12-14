@@ -6,14 +6,7 @@
 }:
 {
   networking = {
-    # This is a bit awkward. When generating the SD card, use this instead of the stuff below.
-    # wireless = {
-    # enable = true;
-    # interfaces = [ "wlan0" ];
-    # networks."Anatidae Quaki".psk = "...";
-    # };
-
-    # After getting the correct pubkey and agenix rekeying, enable this instead.
+    # First boot has no agenix key: build the SD image with a plain `networking.wireless` network.
     networkmanager.enable = true;
     networkmanager.ensureProfiles = {
       environmentFiles = [ config.age.secrets.anatidae-quaki-psk.path ];
