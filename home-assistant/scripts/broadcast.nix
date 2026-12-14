@@ -7,8 +7,6 @@
 let
   e = config.hass.entities;
 
-  reminderDurationMs = lib.ha.soundDurationMs pkgs config.hass.voice.sounds.reminder;
-
   speakers = map (s: s.sonos) config.hass.speakers;
   playOnAll = mediaUrl: {
     repeat = {
@@ -52,7 +50,10 @@ in
     };
     sequence = [
       (playOnAll config.hass.voice.soundUrls.reminder)
-      { delay.milliseconds = reminderDurationMs - lib.ha.voice.playbackStartMs; }
+      {
+        delay.milliseconds =
+          lib.ha.soundDurationMs pkgs config.hass.voice.sounds.reminder - lib.ha.voice.playbackStartMs;
+      }
       {
         action = "tts_relay.speak";
         data = {
