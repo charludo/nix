@@ -46,7 +46,7 @@ let
   ];
 
   relativeVolume = op: ''
-    {%- set t = area_to_target[preferred_area_id] -%}
+    {%- set t = ${lib.ha.voice.satelliteTargetExpr} -%}
     {%- set cur = (state_attr(t, 'volume_level') or 0.5) | float -%}
     {{ ${op} }}
   '';
