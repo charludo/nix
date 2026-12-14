@@ -7,20 +7,25 @@ let
 
   wird = c: if c.plural then "werden" else "wird";
 
+  jinjaCollections = builtins.toJSON (
+    map (c: {
+      inherit (c)
+        slug
+        sensor
+        calendar
+        until
+        ;
+      subj = c.subject;
+      muss = if c.plural then "müssen" else "muss";
+      wird = wird c;
+    }) collections
+  );
+
   # Bags go out the evening before: a day is a Mülltag for a collection that is
-  # on it (abgeholt) or on the next day (muss raus). Entries with `raus` are
-  # shown on the day before their `d`.
-  jinjaCollection =
-    c:
-    "{'slug': '${c.slug}', 'sensor': '${c.sensor}', 'calendar': '${c.calendar}', "
-    + "'until': '${c.until}', "
-    + "'subj': '${c.subject}', 'muss': '${if c.plural then "müssen" else "muss"}', "
-    + "'wird': '${wird c}'}";
-
-  jinjaCollections = "[${lib.concatMapStringsSep ", " jinjaCollection collections}]";
-
-  # Defines `e`: known collections sorted by date, each with `d` (date) and `n`
-  # (days from today), plus the macros used to phrase them.
+  # on it (abgeholt) or on the next day (muss raus). Defines `e`: known
+  # collections sorted by date, each with `d` (date), `n` (days from today) and
+  # `raus` (it is shown on the day before its `d`), plus the macros used to
+  # phrase them.
   prelude = ''
     ${lib.ha.voice.jinja}
     {%- macro wann(d) -%}

@@ -56,9 +56,6 @@ let
     };
   };
 
-  # What the player plays, said by mallard: `rules` names one of its rule
-  # sets ("what", "who"), `options` its options (each on, off or left to
-  # the rule set's default; the rest come from integration-mallard.nix).
   # Everything mallard can say about a track, for "genau".
   everything = {
     key = true;
@@ -86,6 +83,9 @@ let
     set = true;
   };
 
+  # What the player plays, said by mallard: `rules` names one of its rule
+  # sets ("what", "who"), `options` its options (each on, off or left to
+  # the rule set's default; the rest come from integration-mallard.nix).
   describe = rules: options: sentences: {
     inherit sentences;
     continuations = describeFollowUps;
