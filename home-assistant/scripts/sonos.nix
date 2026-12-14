@@ -67,8 +67,10 @@ in
           condition = "template";
           value_template = "{{ (state_attr(media_player, 'media_position')) != none }}";
         }
+        { variables.was_playing = "{{ is_state(media_player, 'playing') }}"; }
+        # media_position only updates on a state change, so pause before reading it.
         {
-          action = "media_player.media_play_pause";
+          action = "media_player.media_pause";
           target.entity_id = "{{ media_player }}";
         }
         { delay.milliseconds = 500; }
@@ -76,6 +78,15 @@ in
           action = "media_player.media_seek";
           target.entity_id = "{{ media_player }}";
           data.seek_position = ''{{ state_attr(media_player, "media_position")|int + seek_amount }}'';
+        }
+        {
+          "if" = "{{ was_playing }}";
+          "then" = [
+            {
+              action = "media_player.media_play";
+              target.entity_id = "{{ media_player }}";
+            }
+          ];
         }
       ];
     };
