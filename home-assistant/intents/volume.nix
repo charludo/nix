@@ -34,12 +34,7 @@ let
 
   setVolume = computeVolume: [
     {
-      "if" = [
-        {
-          condition = "template";
-          value_template = lib.ha.voice.hasSatelliteTarget;
-        }
-      ];
+      "if" = lib.ha.voice.hasSatelliteTarget;
       "then" = [
         {
           action = "media_player.volume_set";

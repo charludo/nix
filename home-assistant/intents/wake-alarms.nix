@@ -77,12 +77,7 @@ let
           response_variable = "found";
         }
         {
-          "if" = [
-            {
-              condition = "template";
-              value_template = "{{ found['items'] | selectattr('recurring') | list | count > 0 }}";
-            }
-          ];
+          "if" = "{{ found['items'] | selectattr('recurring') | list | count > 0 }}";
           "then" = respond {
             status = "invalid";
             reason = "series";
@@ -102,12 +97,7 @@ let
             };
           }
           {
-            "if" = [
-              {
-                condition = "template";
-                value_template = "{{ text is defined }}";
-              }
-            ];
+            "if" = "{{ text is defined }}";
             "then" = r.readTime "{{ text }}";
           }
           (r.stopIf "{{ zeit is none and not days }}" "no time")
@@ -121,12 +111,7 @@ let
         ) (r.stopIf "{{ time == '' }}" "no clock")
         ++ [
           {
-            "if" = [
-              {
-                condition = "template";
-                value_template = "{{ days != [] }}";
-              }
-            ];
+            "if" = "{{ days != [] }}";
             "then" = callService "alarm_delete" {
               days = "{{ days }}";
               time = "{{ time }}";
@@ -141,12 +126,7 @@ let
                 else if mode == "every" then
                   [
                     {
-                      "if" = [
-                        {
-                          condition = "template";
-                          value_template = "{{ time != '' }}";
-                        }
-                      ];
+                      "if" = "{{ time != '' }}";
                       "then" = deleteSeries;
                       "else" = skipAll;
                     }

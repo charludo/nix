@@ -110,22 +110,12 @@ let
     parseWann past
     ++ [
       {
-        "if" = [
-          {
-            condition = "template";
-            value_template = ''
-              {{ geraten or jetzt or w.status != 'ok' or as_datetime(w['from']) >= now()
-                 or (${lib.boolToString (!past)} and as_datetime(w['to']) > now()) }}'';
-          }
-        ];
+        "if" = ''
+          {{ geraten or jetzt or w.status != 'ok' or as_datetime(w['from']) >= now()
+             or (${lib.boolToString (!past)} and as_datetime(w['to']) > now()) }}'';
         "then" = [
           {
-            "if" = [
-              {
-                condition = "template";
-                value_template = "{{ w.status == 'ok' and not jetzt }}";
-              }
-            ];
+            "if" = "{{ w.status == 'ok' and not jetzt }}";
             "then" = getForecasts [
               "hourly"
               "daily"

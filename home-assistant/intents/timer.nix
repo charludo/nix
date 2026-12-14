@@ -21,12 +21,7 @@ let
       };
     }
     {
-      "if" = [
-        {
-          condition = "template";
-          value_template = "{{ timer_label != '' }}";
-        }
-      ];
+      "if" = "{{ timer_label != '' }}";
       "then" = r.read "name" [ "duration" ] "{{ timer_label }}" ++ [
         { variables.timer_duration = r.seconds "name"; }
         { variables.timer_label = "{{ timer_label if timer_duration is none else '' }}"; }
