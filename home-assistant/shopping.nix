@@ -120,4 +120,15 @@
       };
     };
   };
+
+  services.home-assistant.config.input_text.einkauf_diktat = {
+    name = "Einkaufsliste diktieren";
+    max = 255;
+  };
+  services.home-assistant.config.counter.einkauf_diktat.name = "Einkaufsliste diktiert";
+
+  hass.closestIntent.answerTimeouts = {
+    einkauf_diktat_start = 30;
+    einkauf_diktat = 30;
+  };
 }
