@@ -1,43 +1,36 @@
 { config, lib, ... }:
 let
-  e = config.hass.entities;
-
   silent = lib.ha.voice.silentAction;
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
 
-  sonosByRoom = {
-    "Wohnzimmer" = e.media_player.living_room;
-    "Büro" = e.media_player.office;
+  speakerIntent =
+    {
+      muted,
+      words,
+      text,
+    }:
+    speaker:
+    silent {
+      sentences = [
+        "(Lautsprecher|Sonos) im ${speaker.name} ${words}"
+        "${speaker.name} (Lautsprecher|Sonos) ${words}"
+      ];
+      script = {
+        action = lib.ha.voice.muteAction speaker.sonos muted;
+        speech.text = text;
+      };
+    };
+
+  muteIntent = speakerIntent {
+    muted = true;
+    words = "(stumm|aus)";
+    text = "Stummgeschaltet.";
   };
-
-  mkMuteSentences = room: [
-    "(Lautsprecher|Sonos) im ${room} (stumm|aus)"
-    "${room} (Lautsprecher|Sonos) (stumm|aus)"
-  ];
-  mkUnmuteSentences = room: [
-    "(Lautsprecher|Sonos) im ${room} (an|laut)"
-    "${room} (Lautsprecher|Sonos) (an|laut)"
-  ];
-
-  mkMuteIntent =
-    entity: sentences:
-    silent {
-      inherit sentences;
-      script = {
-        action = lib.ha.voice.muteAction entity true;
-        speech.text = "Stummgeschaltet.";
-      };
-    };
-
-  mkUnmuteIntent =
-    entity: sentences:
-    silent {
-      inherit sentences;
-      script = {
-        action = lib.ha.voice.muteAction entity false;
-        speech.text = "Wieder laut.";
-      };
-    };
+  unmuteIntent = speakerIntent {
+    muted = false;
+    words = "(an|laut)";
+    text = "Wieder laut.";
+  };
 
   setVolume = computeVolume: [
     {
@@ -65,14 +58,12 @@ let
 in
 {
   hass.voice.intents =
-    (lib.foldlAttrs (
-      acc: room: sonos:
-      acc
-      // {
-        "Lautsprecher${lib.ha.mkTitleSlug room}Aus" = mkMuteIntent sonos (mkMuteSentences room);
-        "Lautsprecher${lib.ha.mkTitleSlug room}An" = mkUnmuteIntent sonos (mkUnmuteSentences room);
-      }
-    ) { } sonosByRoom)
+    lib.mergeAttrsList (
+      map (speaker: {
+        "Lautsprecher${lib.ha.mkTitleSlug speaker.name}Aus" = muteIntent speaker;
+        "Lautsprecher${lib.ha.mkTitleSlug speaker.name}An" = unmuteIntent speaker;
+      }) config.hass.speakers
+    )
     // {
       MusikLautstaerke = silent (unmute {
         sentences = [ "Lautstärke {level}" ];
