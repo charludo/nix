@@ -44,6 +44,8 @@ python3Packages.buildPythonApplication (finalAttrs: {
     ./wake-word-scores.patch
     # --stt-pre-roll: send the audio before the wake word ahead of the STT stream.
     ./stt-pre-roll.patch
+    # pipeline_error peripheral event: the reason (Home Assistant error code or message) the API docs promise.
+    ./pipeline-error-reason.patch
   ];
 
   build-system = with python3Packages; [

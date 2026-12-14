@@ -1,0 +1,50 @@
+diff --git a/linux_voice_assistant/pipeline/standard.py b/linux_voice_assistant/pipeline/standard.py
+index 0c2b717..00fd4e7 100644
+--- a/linux_voice_assistant/pipeline/standard.py
++++ b/linux_voice_assistant/pipeline/standard.py
+@@ -248,7 +248,7 @@ class StandardPipeline:  # pylint: disable=too-many-instance-attributes
+             self._stt_text_received = False
+ 
+         elif event_type == VoiceAssistantEventType.VOICE_ASSISTANT_ERROR:
+-            self._emit(LVAEvent.PIPELINE_ERROR)
++            self._emit(LVAEvent.PIPELINE_ERROR, {"reason": data.get("code") or data.get("message")})
+             if data.get("code") == _DUPLICATE_WAKE_UP_CODE:
+                 self._run_taken_by_other = True
+ 
+diff --git a/linux_voice_assistant/pipeline/wake_word_verification.py b/linux_voice_assistant/pipeline/wake_word_verification.py
+index 42725bd..f7c0c22 100644
+--- a/linux_voice_assistant/pipeline/wake_word_verification.py
++++ b/linux_voice_assistant/pipeline/wake_word_verification.py
+@@ -218,7 +218,7 @@ class WakeWordVerificationPipeline:  # pylint: disable=too-many-instance-attribu
+ 
+         elif event_type == VoiceAssistantEventType.VOICE_ASSISTANT_ERROR:
+             self._stop_waiting_for_verdict("error")
+-            self._emit(LVAEvent.PIPELINE_ERROR)
++            self._emit(LVAEvent.PIPELINE_ERROR, {"reason": data.get("code") or data.get("message")})
+             if data.get("code") == _DUPLICATE_WAKE_UP_CODE:
+                 self._run_taken_by_other = True
+ 
+diff --git a/tests/unit/test_pipeline_standard.py b/tests/unit/test_pipeline_standard.py
+index 2d13ce1..af5fee8 100644
+--- a/tests/unit/test_pipeline_standard.py
++++ b/tests/unit/test_pipeline_standard.py
+@@ -107,6 +107,19 @@ def test_peripheral_events_go_to_the_peripheral_api(tmp_path):
+     pipeline.state.peripheral_api.emit_event_sync.assert_called_once_with(LVAEvent.SPEECH_DETECTED, None)
+ 
+ 
++def test_pipeline_error_event_carries_the_error_code_or_message(tmp_path):
++    pipeline, _ = _pipeline(tmp_path)
++    pipeline.state.peripheral_api = MagicMock()
++
++    pipeline.handle_voice_event(VoiceAssistantEventType.VOICE_ASSISTANT_ERROR, {"code": "stt-no-text-recognized", "message": "No text"})
++    pipeline.handle_voice_event(VoiceAssistantEventType.VOICE_ASSISTANT_ERROR, {"message": "Broken"})
++
++    assert pipeline.state.peripheral_api.emit_event_sync.call_args_list == [
++        call(LVAEvent.PIPELINE_ERROR, {"reason": "stt-no-text-recognized"}),
++        call(LVAEvent.PIPELINE_ERROR, {"reason": "Broken"}),
++    ]
++
++
+ def test_mute_stops_streaming_and_playback(tmp_path):
+     pipeline, _ = _pipeline(tmp_path)
+     pipeline._is_streaming_audio = True
