@@ -81,17 +81,15 @@ in
       script = {
         action =
           r.readSpan "{{ text | default('heute') }}"
-          ++
-            callService "query"
-              {
-                kind = "reminder";
-                from = "{{ wann['from'] }}";
-                to = "{{ wann['to'] }}";
-              }
-              {
+          ++ (
+            let
+              span = {
                 from = "{{ wann['from'] }}";
                 to = "{{ wann['to'] }}";
               };
+            in
+            callService "query" ({ kind = "reminder"; } // span) span
+          );
         speech.text = ''
           ${r.jinja}
           {%- set res = action_response -%}
