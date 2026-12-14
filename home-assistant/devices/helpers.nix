@@ -21,12 +21,6 @@ in
         area = a.gewachshaus;
       };
 
-      pumpe_uebersprungen = {
-        name = "Pumpe übersprungen (Regen)";
-        icon = "mdi:weather-rainy";
-        area = a.gewachshaus;
-      };
-
       turalarm = {
         name = "Türalarm";
         area = a.wohnzimmer;

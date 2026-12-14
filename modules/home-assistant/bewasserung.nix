@@ -99,6 +99,12 @@ in
           icon = "mdi:weather-pouring";
           area = e.area.terrasse.name;
         };
+
+        pumpe_uebersprungen = {
+          name = "Pumpe übersprungen (Regen)";
+          icon = "mdi:weather-rainy";
+          area = e.area.gewachshaus.name;
+        };
       };
 
     hass.automations = {
