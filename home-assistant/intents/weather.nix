@@ -659,7 +659,7 @@ in
       sentences = [
         # "ist" and "sieben": "Wie ist das Wetter in den nächsten sieben
         # Tagen?" went to WeckerStellen, "Sieben Tage Wetter?" to a 168-hour
-        # timer (Nov 19; "{text} Timer" and "Wecker {text}" take anything).
+        # timer ("{text} Timer" and "Wecker {text}" take anything).
         "Wie (wird|ist) das Wetter (diese Woche|in den nächsten [sieben|7] Tagen|die nächste Woche)"
         "Wettervorhersage [für die nächsten [sieben|7] Tage]"
         "(Sieben|7) Tage[s] Wetter[vorhersage]"
@@ -710,7 +710,7 @@ in
 
     # Any time Duckling reads: "morgen", "um 18 Uhr", "in drei Stunden",
     # "am Wochenende", "heute Nacht". ("Wie ist das Wetter in dreieinhalb
-    # Stunden" once set an alarm, Nov 17.) Now and without a time: the
+    # Stunden" once set an alarm.) Now and without a time: the
     # sensors (WetterHeute, WetterWindAktuell, RegenAktuell), but "Wie wird
     # das Wetter": today's forecast.
     Wetter = weatherIntent {

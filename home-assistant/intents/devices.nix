@@ -125,7 +125,7 @@ in
       };
     };
 
-    # "Licht an" went to the Pflanzlicht (DeviceTurnOn, Nov 13).
+    # "Licht an" went to the Pflanzlicht (DeviceTurnOn).
     LichtAn = ack {
       sentences = [
         "[das|alle] Licht[er] an[schalten|machen]"
@@ -142,7 +142,7 @@ in
       };
     };
 
-    # "Strahler auf 50 %" switched it off (DeviceTurnOff, Nov 15).
+    # "Strahler auf 50 %" switched it off (DeviceTurnOff).
     LichtHelligkeit = ack {
       sentences = [
         "[den |die |das ]{licht} auf {helligkeit} [Prozent]"

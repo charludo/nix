@@ -5,10 +5,10 @@
       sentences = [
         "Wie (spät|viel Uhr) ist es"
         "Uhrzeit"
-        "Woodland" # ok, sure thing buddy whisper
+        "Woodland"
         # Parakeet's versions of "Uhrzeit" / "Wie spät": "Website" went to
         # MusikNaechster ("Weiter") and started the music, the others to
-        # TimerStellen / WeckerStellen (Nov 20).
+        # TimerStellen / WeckerStellen.
         "Website"
         "Wie (später|schlägt)"
       ];

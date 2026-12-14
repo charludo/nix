@@ -149,7 +149,7 @@ in
         # any sentence containing "Timer" ("Verlängere den Timer um …"
         # started a timer).
         "{timer_label:label} Timer (auf|für) {remembrance_text:text} [starten]"
-        # "Setze einen Timer auf drei Minuten" named the timer "setze 1" (Nov 12).
+        # "Setze einen Timer auf drei Minuten" named the timer "setze 1".
         "(Stelle|Setze) [einen] Timer (auf|für) {remembrance_text:text}"
         "Mach [einen] Timer (auf|für) {remembrance_text:text}"
         "Timer (auf|für) {remembrance_text:text} [starten]"
@@ -280,7 +280,7 @@ in
         # "Wie lang ist mein Timer?" went to TimerStellen ("{text} Timer").
         "Wie lang[e] (ist|läuft) [noch] (mein|der) Timer"
         "Wie lang[e] läuft (mein|der) Timer noch"
-        # "Wie lange geht der Timer?" went to TimerStellen as well (Nov 19).
+        # "Wie lange geht der Timer?" went to TimerStellen as well.
         "Wie lang[e] geht (mein|der) Timer [noch]"
       ];
       inherit lists;
