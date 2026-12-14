@@ -136,6 +136,16 @@ rec {
     }
   ];
 
+  # Step: stop here when `condition` (a template) holds, with
+  # `{status: invalid, reason}` as the response the speech reads.
+  stopIf = condition: reason: {
+    "if" = condition;
+    "then" = respond {
+      status = "invalid";
+      inherit reason;
+    };
+  };
+
   # area_slug → media_player target of each satellite's speaker, for the
   # routes of `hass.ttsRelay` whose media_player has an area.
   satelliteAreaToTarget =
@@ -303,6 +313,7 @@ rec {
     ]) (lib.range from to);
 
   # Reading what was said with Duckling (`duckling.parse`, `duckling.time`).
+
   # Duckling's answer to `action`, in `variable`. Without an answer
   # (Duckling unreachable) the script stops.
   readWith = action: variable: data: [
@@ -313,16 +324,6 @@ rec {
     }
     (stopIf "{{ ${variable} is not defined }}" "duckling unavailable")
   ];
-
-  # Step: stop here when `condition` (a template) holds, with
-  # `{status: invalid, reason}` as the response the speech reads.
-  stopIf = condition: reason: {
-    "if" = condition;
-    "then" = respond {
-      status = "invalid";
-      inherit reason;
-    };
-  };
 
   # Answers to something Duckling couldn't read, as Jinja `elif` branches on
   # `res`: the reasons of `duckling.time`, which the reading steps below
