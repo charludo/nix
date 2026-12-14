@@ -1,15 +1,11 @@
 { config, lib, ... }:
 let
   silent = lib.ha.voice.silentAction;
-  unmute = lib.ha.voice.unmuteSatellite {
-    inherit config;
-    fallback = config.hass.news.fallbackTarget;
-  };
   actions = config.hass.news.actions;
 in
 {
   hass.voice.intents = {
-    NewsTagesschau = silent (unmute {
+    NewsTagesschau = silent {
       sentences = [
         "[Spiele|Spiel|Starte] [die] Tagesschau"
         "[Spiele|Spiel|Starte] [die] Tagesschau in (hundert|100) Sekunden"
@@ -18,9 +14,9 @@ in
         action = actions.tagesschau;
         speech.text = "Von der Tagesschau.";
       };
-    });
+    };
 
-    NewsWDRAktuell = silent (unmute {
+    NewsWDRAktuell = silent {
       sentences = [
         "[Spiele|Spiel|Starte] WDR (Aktuell|aktuell)"
       ];
@@ -28,9 +24,9 @@ in
         action = actions.wdrAktuell;
         speech.text = "Von WDR Aktuell.";
       };
-    });
+    };
 
-    NewsTaeglicheZusammenfassung = silent (unmute {
+    NewsTaeglicheZusammenfassung = silent {
       sentences = [
         "[Spiele|Spiel|Starte] [die|meine] Nachrichten"
         "[Spiele|Spiel|Starte] [die|meine] tägliche Zusammenfassung"
@@ -39,6 +35,6 @@ in
         action = actions.summary;
         speech.text = "Hier ist deine tägliche Zusammenfassung.";
       };
-    });
+    };
   };
 }

@@ -74,10 +74,16 @@ in
             };
           }
         ];
+        unmuteAndPlay =
+          file:
+          (lib.ha.voice.unmuteSatellite {
+            inherit config;
+            fallback = cfg.fallbackTarget;
+          } { sequence = mkPlay file; }).sequence;
       in
-      lib.mapAttrs (name: _: mkPlay (filename name)) cfg.feeds
+      lib.mapAttrs (name: _: unmuteAndPlay (filename name)) cfg.feeds
       // {
-        summary = mkPlay summaryFile;
+        summary = unmuteAndPlay summaryFile;
       };
 
     systemd.services.fetch-news-podcasts = {
