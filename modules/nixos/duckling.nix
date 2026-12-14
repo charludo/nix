@@ -21,12 +21,7 @@ in
       description = "Port Duckling listens on.";
     };
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = pkgs.ours.duckling;
-      defaultText = lib.literalExpression "pkgs.ours.duckling";
-      description = "Duckling, with its HTTP server `duckling-example-exe`.";
-    };
+    package = lib.mkPackageOption pkgs.ours "duckling" { };
 
     address = lib.mkOption {
       type = lib.types.str;
