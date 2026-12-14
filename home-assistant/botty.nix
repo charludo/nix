@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  a = config.hass.areaNames;
+in
 {
   # Re-doing the setup after a re-map (all values are in vacuum map space, mm):
   # - rooms: Developer Tools -> States -> image.botty_live_map, attribute
@@ -61,5 +65,19 @@
       2 # Wohnzimmer
       1 # Büro
     ];
+  };
+
+  hass.devices = {
+    vacuums.botty.area = a.wohnzimmer;
+    images.botty_live_map.area = a.wohnzimmer;
+    sensors = {
+      botty_current_clean_area.area = a.wohnzimmer;
+      botty_aktuelle_reinigungsdauer.area = a.wohnzimmer;
+      botty_aktueller_reinigungsbereich.area = a.wohnzimmer;
+      botty_restkapazitat_der_hauptburste.area = a.wohnzimmer;
+      botty_restkapazitat_der_seitenburste.area = a.wohnzimmer;
+      botty_filter_restkapazitat.area = a.wohnzimmer;
+      botty_bis_sensorreinigung_verbleibend.area = a.wohnzimmer;
+    };
   };
 }

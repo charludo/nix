@@ -14,9 +14,7 @@ in
       office_2.area = a.buro;
     };
 
-    vacuums.botty.area = a.wohnzimmer;
     fans.xiaomi_smart_fan.area = a.wohnzimmer;
-    images.botty_live_map.area = a.wohnzimmer;
     suns.sun = { };
     weathers = {
       openweathermap = { };
@@ -24,13 +22,6 @@ in
     };
 
     sensors = {
-      botty_current_clean_area.area = a.wohnzimmer;
-      botty_aktuelle_reinigungsdauer.area = a.wohnzimmer;
-      botty_aktueller_reinigungsbereich.area = a.wohnzimmer;
-      botty_restkapazitat_der_hauptburste.area = a.wohnzimmer;
-      botty_restkapazitat_der_seitenburste.area = a.wohnzimmer;
-      botty_filter_restkapazitat.area = a.wohnzimmer;
-      botty_bis_sensorreinigung_verbleibend.area = a.wohnzimmer;
       sun_next_dawn = { };
       sun_next_dusk = { };
     };
