@@ -14,22 +14,6 @@ in
     type = lib.types.attrsOf (
       lib.types.submodule {
         options = {
-          trackers = lib.mkOption {
-            type = lib.types.listOf (lib.types.strMatching "^device_tracker\\..+");
-            default = [ ];
-            example = lib.literalExpression "[ e.person.charlotte.device_tracker ]";
-            description = "device_tracker entity_ids linked to this person";
-          };
-          picture = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "Picture URL (e.g. /local/foo.jpg)";
-          };
-          userId = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "HA user UUID to associate with";
-          };
           phone = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
@@ -49,12 +33,12 @@ in
             version = 2;
             minor_version = 1;
             key = "person";
-            data.items = lib.mapAttrsToList (name: person: {
+            data.items = lib.mapAttrsToList (name: _: {
               id = lib.ha.mkSlug name;
               inherit name;
-              user_id = person.userId;
-              device_trackers = person.trackers;
-              picture = person.picture;
+              user_id = null;
+              device_trackers = [ ];
+              picture = null;
             }) cfg.persons;
           }
         );
