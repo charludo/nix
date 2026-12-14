@@ -28,8 +28,8 @@ let
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
   inherit (lib.ha.voice) replyEffect respondWith;
 
-  # `said`: the answer once it played (Jinja, `r` is mallard's answer).
-  enqueue = mode: said: sentences: {
+  # `answer`: what is said once it played (Jinja, `r` is mallard's answer).
+  enqueue = mode: answer: sentences: {
     inherit sentences;
     lists.musik.wildcard = true;
     continuations = queueFollowUps;
@@ -50,7 +50,7 @@ let
         {%- set r = action_response -%}
         {%- if not r.found -%}Dazu habe ich nichts gefunden.
         {%- elif not r.played -%}{{ r.name }} kann ich nicht abspielen.
-        {%- else -%}${said}
+        {%- else -%}${answer}
         {%- endif -%}
       '';
     };
