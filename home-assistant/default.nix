@@ -77,10 +77,7 @@
     group = "hass";
   };
 
-  hass.reconciler = {
-    enable = true;
-    tokenPath = config.age.secrets.hass-reconciler-token.path;
-  };
+  hass.reconciler.enable = true;
   hass.bambu.enable = true;
   hass.mallard.enable = true;
   hass.closestIntent.enable = true;

@@ -17,11 +17,6 @@ in
       default = "http://127.0.0.1:8123";
       description = "Base URL of the local Home Assistant instance";
     };
-
-    tokenPath = lib.mkOption {
-      type = lib.types.path;
-      description = "Path to a file containing a HA long-lived access token";
-    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -99,8 +94,9 @@ in
           Type = "simple";
           DynamicUser = true;
           SupplementaryGroups = [ "hass" ];
-          LoadCredential = [ "token:${cfg.tokenPath}" ];
+          LoadCredential = [ "token:${config.age.secrets.hass-reconciler-token.path}" ];
         };
+        # `|| true`: the next start retries, a failed reconcile must not fail the unit.
         script = ''
           ${lib.getExe pkgs.ours.home-assistant.ha-reconciler} \
             --url ${lib.escapeShellArg cfg.url} \
