@@ -116,6 +116,22 @@ rec {
       };
     };
 
+  # tts_relay plays this sound instead of the speech (confirmations).
+  acknowledgeAction = replyEffect "acknowledge";
+
+  # tts_relay plays nothing (the action itself is audible feedback).
+  silentAction = replyEffect "silent";
+
+  respond = vars: [
+    { variables.r = vars; }
+    (respondWith "r")
+  ];
+
+  respondWith = name: {
+    stop = "";
+    response_variable = name;
+  };
+
   # area_slug → media_player target of each satellite's speaker, for the
   # routes of `hass.ttsRelay` whose media_player has an area.
   satelliteAreaToTarget =
@@ -132,19 +148,6 @@ rec {
         ) (config.hass.ttsRelay or [ ])
       )
     );
-
-  inherit weekdays;
-
-  jinja = lib.concatStrings [
-    und
-    dauer
-    wochentag
-    monat
-    komma
-    uhrzeit
-    datum
-    zeitpunkt
-  ];
 
   area = "{{ ${areaExpr} }}";
   hasSatelliteTarget = "{{ area_to_target.get(${areaExpr}) is not none }}";
@@ -166,20 +169,58 @@ rec {
   # a delay that ends together with a sound is shortened by it.
   playbackStartMs = 50;
 
-  respondWith = name: {
-    stop = "";
-    response_variable = name;
-  };
-  respond = vars: [
-    { variables.r = vars; }
-    (respondWith "r")
+  muteAction = entity: muted: [ (muteStep entity muted) ];
+
+  # Prepends steps that set `area_to_target` (see `satelliteAreaToTarget`) and
+  # unmute the satellite's speaker, to a voice intent's `script.action` or an
+  # HA script's `sequence`. With a `fallback` entity it always unmutes.
+  unmuteSatellite =
+    {
+      config,
+      fallback ? null,
+    }:
+    body:
+    let
+      unmute =
+        if fallback == null then
+          {
+            "if" = [
+              {
+                condition = "template";
+                value_template = hasSatelliteTarget;
+              }
+            ];
+            "then" = [ (muteStep satelliteTarget false) ];
+          }
+        else
+          muteStep (satelliteTargetOr fallback) false;
+      steps = [
+        { variables.area_to_target = satelliteAreaToTarget config; }
+        unmute
+      ];
+    in
+    if body ? sequence then
+      body // { sequence = steps ++ body.sequence; }
+    else
+      body
+      // {
+        script = (body.script or { }) // {
+          action = steps ++ ((body.script or { }).action or [ ]);
+        };
+      };
+
+  inherit weekdays;
+
+  jinja = lib.concatStrings [
+    und
+    dauer
+    wochentag
+    monat
+    komma
+    uhrzeit
+    datum
+    zeitpunkt
   ];
-
-  # tts_relay plays this sound instead of the speech (confirmations).
-  acknowledgeAction = replyEffect "acknowledge";
-
-  # tts_relay plays nothing (the action itself is audible feedback).
-  silentAction = replyEffect "silent";
 
   # A slot list of the numbers `from`–`to` (≤ 100), each as digits and
   # as a German word ("21", "einundzwanzig"), both out as digits:
@@ -244,44 +285,4 @@ rec {
         out = toString n;
       }
     ]) (lib.range from to);
-
-  muteAction = entity: muted: [ (muteStep entity muted) ];
-
-  # Prepends steps that set `area_to_target` (see `satelliteAreaToTarget`) and
-  # unmute the satellite's speaker, to a voice intent's `script.action` or an
-  # HA script's `sequence`. With a `fallback` entity it always unmutes.
-  unmuteSatellite =
-    {
-      config,
-      fallback ? null,
-    }:
-    body:
-    let
-      unmute =
-        if fallback == null then
-          {
-            "if" = [
-              {
-                condition = "template";
-                value_template = hasSatelliteTarget;
-              }
-            ];
-            "then" = [ (muteStep satelliteTarget false) ];
-          }
-        else
-          muteStep (satelliteTargetOr fallback) false;
-      steps = [
-        { variables.area_to_target = satelliteAreaToTarget config; }
-        unmute
-      ];
-    in
-    if body ? sequence then
-      body // { sequence = steps ++ body.sequence; }
-    else
-      body
-      // {
-        script = (body.script or { }) // {
-          action = steps ++ ((body.script or { }).action or [ ]);
-        };
-      };
 }
