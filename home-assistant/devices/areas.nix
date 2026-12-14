@@ -24,10 +24,6 @@ in
     };
 
     sensors = {
-      rain_rate.area = a.terrasse;
-      cumulative_rain_8h.area = a.terrasse;
-      cumulative_rain_24h.area = a.terrasse;
-      max_temp_90min.area = a.terrasse;
       zigbee_min_battery = { };
       botty_current_clean_area.area = a.wohnzimmer;
       botty_aktuelle_reinigungsdauer.area = a.wohnzimmer;
@@ -37,9 +33,6 @@ in
       botty_filter_restkapazitat.area = a.wohnzimmer;
       botty_bis_sensorreinigung_verbleibend.area = a.wohnzimmer;
       tursensor_last_changed.area = a.wohnzimmer;
-      gefuhlte_temperatur = { };
-      bewolkung = { };
-      forecast_peak_wind_12h = { };
       sun_next_dawn = { };
       sun_next_dusk = { };
     };
