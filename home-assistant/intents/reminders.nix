@@ -1,6 +1,7 @@
 { lib, ... }:
 let
   r = lib.ha.remembrance;
+  inherit (lib.ha) voice;
   inherit (r) area callService;
 
   # `text`: what about and when, as said.
@@ -24,12 +25,12 @@ in
         action =
           r.readTime "{{ text }}"
           ++ [
-            (r.stopIf "{{ zeit is none }}" "no time")
+            (voice.stopIf "{{ zeit is none }}" "no time")
             {
               variables.at = "{{ as_datetime(zeit.value.value).date() ~ ' 09:00' if zeit.value.grain == 'day' else zeit.value.value }}";
             }
             { variables.about = r.withoutTime; }
-            (r.stopIf "{{ about == '' }}" "no summary")
+            (voice.stopIf "{{ about == '' }}" "no summary")
           ]
           ++ callService "reminder_create" {
             label = "{{ about }}";
@@ -44,7 +45,7 @@ in
             Okay, Erinnerung {{ zeitpunkt(i.start) }}: {{ i.label }}.
           {%- elif res.reason == 'no summary' -%}Woran soll ich dich erinnern?
           {%- elif res.reason == 'no time' -%}Wann?
-          ${r.notUnderstood}
+          ${voice.notUnderstood}
           ${r.failed}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
@@ -80,7 +81,7 @@ in
       ];
       script = {
         action =
-          r.readSpan "{{ text | default('heute') }}"
+          voice.readSpan "{{ text | default('heute') }}"
           ++ (
             let
               span = {
@@ -107,7 +108,7 @@ in
               {%- for i in items %} {{ zeitpunkt(i.start) }} {{ i.label }}{{ ',' if not loop.last else '.' }}
               {%- endfor -%}
             {%- endif -%}
-          ${r.notUnderstood}
+          ${voice.notUnderstood}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
@@ -148,7 +149,7 @@ in
             Erinnerung {{ zeitpunkt(i.start) }} an {{ i.label }} gelöscht.
           {%- elif res.status == 'ambiguous' -%}{{ erinnerung_choices(res.candidates) }} Welche meinst du?
           {%- elif res.status == 'no_match' -%}Diese Erinnerung gibt es nicht.
-          ${r.notUnderstood}
+          ${voice.notUnderstood}
           ${r.failed}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}

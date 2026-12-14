@@ -1,7 +1,11 @@
 { config, lib, ... }:
 let
-  inherit (lib.ha) remembrance;
-  inherit (lib.ha.voice) jinja respond respondWith;
+  inherit (lib.ha.voice)
+    jinja
+    notUnderstood
+    respond
+    respondWith
+    ;
   e = config.hass.entities;
   s = e.sensor;
   w = e.weather.zuhause_forecast;
@@ -573,7 +577,7 @@ let
             {%- else -%}
               ${futureSpeech aspect}
             {%- endif -%}
-          ${remembrance.notUnderstood}
+          ${notUnderstood}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
@@ -645,7 +649,7 @@ let
             {%- else -%}
               Die Sonne ist {{ datum(t.isoformat()) }} um {{ t.strftime('%H:%M') }} Uhr ${done}.
             {%- endif -%}
-          ${remembrance.notUnderstood}
+          ${notUnderstood}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';

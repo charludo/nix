@@ -1,6 +1,7 @@
 { lib, config, ... }:
 let
   r = lib.ha.remembrance;
+  inherit (lib.ha) voice;
   inherit (r) area callService;
   e = config.hass.entities;
   inherit (config.hass.botty) cleanRoom zones;
@@ -99,7 +100,7 @@ in
             {%- set res = action_response -%}
             {%- if res.status == 'ok' -%}
               Okay, {{ botty_aktion }} {{ wann_geplant(res) }} geplant.
-            ${r.notUnderstood}
+            ${voice.notUnderstood}
             ${r.failed}
             {%- else -%}Das hat nicht geklappt.
             {%- endif -%}

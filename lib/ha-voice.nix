@@ -301,4 +301,60 @@ rec {
         out = toString n;
       }
     ]) (lib.range from to);
+
+  # Reading what was said with Duckling (`duckling.parse`, `duckling.time`).
+  # Duckling's answer to `action`, in `variable`. Without an answer
+  # (Duckling unreachable) the script stops.
+  readWith = action: variable: data: [
+    {
+      inherit action data;
+      response_variable = variable;
+      continue_on_error = true;
+    }
+    (stopIf "{{ ${variable} is not defined }}" "duckling unavailable")
+  ];
+
+  # Step: stop here when `condition` (a template) holds, with
+  # `{status: invalid, reason}` as the response the speech reads.
+  stopIf = condition: reason: {
+    "if" = condition;
+    "then" = respond {
+      status = "invalid";
+      inherit reason;
+    };
+  };
+
+  # Answers to something Duckling couldn't read, as Jinja `elif` branches on
+  # `res`: the reasons of `duckling.time`, which the reading steps below
+  # answer with too.
+  notUnderstood = ''
+    {%- elif res.reason == 'vague time' -%}Bitte sag mir eine genaue Uhrzeit.
+    {%- elif res.reason == 'no time' -%}Ich habe keine Uhrzeit verstanden.
+    {%- elif res.reason == 'duckling unavailable' -%}Ich kann gerade keine Zeitangaben lesen.
+  '';
+
+  # Steps: Duckling reads `text` (a template) for the dimensions `dims`
+  # (`duckling.parse`), its answer in `variable`.
+  read =
+    variable: dims: text:
+    readWith "duckling.parse" variable { inherit text dims; };
+
+  # Steps: Duckling reads the stretch of time in `text` (a template) into
+  # `wann` (`from`, `to`); the script stops with the reason when it can't.
+  readSpan =
+    text:
+    readWith "duckling.time" "wann" { inherit text; }
+    ++ [ (stopIf "{{ wann.status != 'ok' }}" "{{ wann.reason }}") ];
+
+  # The first duration in Duckling's answer `d`, in seconds; none without one.
+  seconds =
+    d:
+    "{{ ${d}.entities | selectattr('dim', 'eq', 'duration') | map(attribute='value.normalized.value') | first | default(none) }}";
+
+  # The first time in Duckling's answer `d` that is one moment or one day,
+  # as a Duckling entity (none without one): `value.value` is when,
+  # `value.grain` `day` a day without a time.
+  moment =
+    d:
+    "{{ ${d}.entities | selectattr('dim', 'eq', 'time') | selectattr('value.type', 'eq', 'value') | selectattr('value.grain', 'in', ['day', 'hour', 'minute', 'second']) | first | default(none) }}";
 }

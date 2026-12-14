@@ -1,6 +1,6 @@
 { config, lib, ... }:
 let
-  r = lib.ha.remembrance;
+  inherit (lib.ha) voice;
   collections = lib.attrValues config.hass.wasteCollection.collections;
 
   latest = lib.last (lib.sort (a: b: a < b) (map (c: c.until) collections));
@@ -90,7 +90,7 @@ let
   lists.muell_wann.wildcard = true;
 
   readDays =
-    r.readSpan "{{ text }}"
+    voice.readSpan "{{ text }}"
     ++ [
       {
         variables = {
@@ -171,7 +171,7 @@ let
         {% else %}
           ${body}
         {% endif %}
-      ${r.notUnderstood}
+      ${voice.notUnderstood}
       {%- else -%}Das hat nicht geklappt.
       {%- endif -%}
     '';

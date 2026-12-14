@@ -1,6 +1,7 @@
 { lib, ... }:
 let
   r = lib.ha.remembrance;
+  inherit (lib.ha) voice;
   inherit (r) area callService;
 
   fuerWieLange = "Für wie lange?";
@@ -24,8 +25,8 @@ let
     }
     {
       "if" = "{{ timer_label != '' }}";
-      "then" = r.read "name" [ "duration" ] "{{ timer_label }}" ++ [
-        { variables.timer_duration = r.seconds "name"; }
+      "then" = voice.read "name" [ "duration" ] "{{ timer_label }}" ++ [
+        { variables.timer_duration = voice.seconds "name"; }
         { variables.timer_label = "{{ timer_label if timer_duration is none else '' }}"; }
       ];
     }
@@ -40,9 +41,9 @@ let
   };
 
   # Steps: the duration in `text` into `seconds`; none: stop.
-  readDuration = r.read "duckling" [ "duration" ] "{{ text }}" ++ [
-    { variables.seconds = r.seconds "duckling"; }
-    (r.stopIf "{{ seconds is none }}" "no duration")
+  readDuration = voice.read "duckling" [ "duration" ] "{{ text }}" ++ [
+    { variables.seconds = voice.seconds "duckling"; }
+    (voice.stopIf "{{ seconds is none }}" "no duration")
   ];
 
   # Speech for a timer action: `ok` (Jinja; `t` is the timer) on success,
@@ -55,7 +56,7 @@ let
     {%- elif res.status == 'ambiguous' -%}{{ timer_choices(res.candidates) }} Welchen meinst du?
     {%- elif res.status == 'no_match' -%}Diesen Timer gibt es nicht.
     {%- elif res.reason == 'no duration' -%}Ich habe nicht verstanden, um wie viel.
-    ${r.notUnderstood}
+    ${voice.notUnderstood}
     {%- else -%}Das geht bei {{ 'dem ' ~ timer_name(t) if t else 'diesem Timer' }} gerade nicht.
     {%- endif -%}
   '';
@@ -185,7 +186,7 @@ in
           {%- if res.status == 'ok' -%}
             {{ timer_name(t) }}{{ ' auf ' ~ dauer(t.duration) if t.label else "" }} - ab jetzt.
           {%- elif res.reason == 'no duration' -%}${fuerWieLange}
-          ${r.notUnderstood}
+          ${voice.notUnderstood}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';
@@ -294,7 +295,7 @@ in
             {%- for t in items -%}
               {{ timer_name(t) }}: {{ 'pausiert, ' if t.state == 'paused' else "" }}noch {{ dauer(t.remaining) }}.{{ ' ' if not loop.last }}
             {%- endfor -%}
-          ${r.notUnderstood}
+          ${voice.notUnderstood}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';

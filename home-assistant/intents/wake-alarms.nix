@@ -1,6 +1,7 @@
 { lib, ... }:
 let
   r = lib.ha.remembrance;
+  inherit (lib.ha) voice;
   inherit (r) area callService;
   inherit (lib.ha.voice) respond;
 
@@ -61,7 +62,7 @@ let
           response_variable = "found";
         }
         { variables.ids = "{{ found['items'] | selectattr('recurring') | map(attribute='id') | list }}"; }
-        (r.stopIf "{{ ids == [] }}" "no series")
+        (voice.stopIf "{{ ids == [] }}" "no series")
       ]
       ++ callService "alarm_delete" { id = "{{ ids }}"; } said;
       ask = [
@@ -99,7 +100,7 @@ let
             "if" = "{{ text is defined }}";
             "then" = r.readTime "{{ text }}";
           }
-          (r.stopIf "{{ zeit is none and not days }}" "no time")
+          (voice.stopIf "{{ zeit is none and not days }}" "no time")
         ]
         ++ r.readClock
         ++ lib.optional (
@@ -107,7 +108,7 @@ let
             "all"
             "every"
           ]
-        ) (r.stopIf "{{ time == '' }}" "no clock")
+        ) (voice.stopIf "{{ time == '' }}" "no clock")
         ++ [
           {
             "if" = "{{ days != [] }}";
@@ -147,7 +148,7 @@ let
           {%- elif res.reason == 'no series' -%}Da ist kein Wecker mit Wiederholung.
           {%- elif res.reason == 'no clock' -%}Welche Uhrzeit? Oder sag „alle Wecker“.
           {%- elif res.reason == 'series' -%}Nur {{ zeitpunkt(res['items'][0].start) }}, oder die ganze Serie?
-          ${r.notUnderstood}
+          ${voice.notUnderstood}
           ${r.failed}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
@@ -234,7 +235,7 @@ in
             {{ sanft }}Wecker {{ wann_geplant(res) }} gestellt
             {{- ', mit der Playlist ' ~ wecker_wunsch if wecker_wunsch is defined else (', mit Musik' if wecker_musik is defined else "") -}}.
           {%- elif res.reason == 'no time' -%}${fuerWann}
-          ${r.notUnderstood}
+          ${voice.notUnderstood}
           ${r.failed}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}

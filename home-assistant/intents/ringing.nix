@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   r = lib.ha.remembrance;
+  inherit (lib.ha) voice;
   inherit (r) area callService;
   e = config.hass.entities;
   inherit (lib.ha.voice) replyEffect respondWith;
@@ -30,15 +31,15 @@ let
       ];
       script = {
         action =
-          r.read "duckling" [ "time" "duration" ] "{{ text }}"
+          voice.read "duckling" [ "time" "duration" ] "{{ text }}"
           ++ [
             {
               variables = {
-                delay = r.seconds "duckling";
-                zeit = r.moment "duckling";
+                delay = voice.seconds "duckling";
+                zeit = voice.moment "duckling";
               };
             }
-            (r.stopIf "{{ delay is none and zeit is none }}" "no time")
+            (voice.stopIf "{{ delay is none and zeit is none }}" "no time")
           ]
           ++ callService "snooze" {
             inherit kind area;
@@ -54,7 +55,7 @@ let
           {%- elif res.reason == 'in_the_past' -%}Dieser Zeitpunkt ist schon vorbei.
           {%- elif res.status == 'no_match' -%}${noneText}
           {%- elif res.reason == 'no time' -%}${wieLange}
-          ${r.notUnderstood}
+          ${voice.notUnderstood}
           {%- else -%}Das hat nicht geklappt.
           {%- endif -%}
         '';

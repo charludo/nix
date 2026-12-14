@@ -1,8 +1,7 @@
 { lib, ... }:
-# Building blocks for voice intents on top of hass-remembrance (timers,
-# reminders, alarms): Duckling reads what was said (`duckling.parse`), one
-# remembrance action acts on it, and Jinja macros speak the answer. German
-# only.
+# Building blocks for the timer, reminder and alarm intents on top of
+# hass-remembrance: what Duckling read (`lib.ha.voice`) goes to one
+# remembrance action, and Jinja macros speak the answer. German only.
 let
   inherit (lib.ha) voice;
 
@@ -52,27 +51,6 @@ let
     2
     3
   ];
-
-  # Duckling's answer to `action`, in `variable`. Without an answer
-  # (Duckling unreachable) the script stops.
-  readWith = action: variable: data: [
-    {
-      inherit action data;
-      response_variable = variable;
-      continue_on_error = true;
-    }
-    (stopIf "{{ ${variable} is not defined }}" "duckling unavailable")
-  ];
-
-  # Step: stop here when `condition` (a template) holds, with
-  # `{status: invalid, reason}` as the response the speech reads.
-  stopIf = condition: reason: {
-    "if" = condition;
-    "then" = voice.respond {
-      status = "invalid";
-      inherit reason;
-    };
-  };
 
   # Of `zeit`'s readings, the one with the earliest hour, 0:00 last: "um 7"
   # is 7:00, not 19:00. Its date too: "um 7" at 8:00 is tomorrow. none for a
@@ -211,7 +189,7 @@ let
   '';
 in
 rec {
-  inherit defaultWakePlaylist actionKey stopIf;
+  inherit defaultWakePlaylist actionKey;
   inherit (voice) area;
 
   # Jinja macros, prepended to a template that uses them: the general ones
@@ -259,40 +237,6 @@ rec {
     {%- elif res.reason == 'calendar_error' -%}Ich komme gerade nicht an den Kalender.
   '';
 
-  # Answers to something Duckling couldn't read, as Jinja `elif` branches on
-  # `res`: the reasons of `duckling.time`, which the reading steps below
-  # answer with too.
-  notUnderstood = ''
-    {%- elif res.reason == 'vague time' -%}Bitte sag mir eine genaue Uhrzeit.
-    {%- elif res.reason == 'no time' -%}Ich habe keine Uhrzeit verstanden.
-    {%- elif res.reason == 'duckling unavailable' -%}Ich kann gerade keine Zeitangaben lesen.
-  '';
-
-  # Steps: Duckling reads `text` (a template) for the dimensions `dims`
-  # (`duckling.parse`), its answer in `variable`.
-  read =
-    variable: dims: text:
-    readWith "duckling.parse" variable { inherit text dims; };
-
-  # Steps: Duckling reads the stretch of time in `text` (a template) into
-  # `wann` (`from`, `to`); the script stops with the reason when it can't.
-  readSpan =
-    text:
-    readWith "duckling.time" "wann" { inherit text; }
-    ++ [ (stopIf "{{ wann.status != 'ok' }}" "{{ wann.reason }}") ];
-
-  # The first duration in Duckling's answer `d`, in seconds; none without one.
-  seconds =
-    d:
-    "{{ ${d}.entities | selectattr('dim', 'eq', 'duration') | map(attribute='value.normalized.value') | first | default(none) }}";
-
-  # The first time in Duckling's answer `d` that is one moment or one day,
-  # as a Duckling entity (none without one): `value.value` is when,
-  # `value.grain` `day` a day without a time.
-  moment =
-    d:
-    "{{ ${d}.entities | selectattr('dim', 'eq', 'time') | selectattr('value.type', 'eq', 'value') | selectattr('value.grain', 'in', ['day', 'hour', 'minute', 'second']) | first | default(none) }}";
-
   # Steps: the `time` ("HH:MM") and the `date` of the clock reading in `zeit`,
   # "" for what wasn't said.
   readClock = [
@@ -311,18 +255,18 @@ rec {
     text:
     [ { variables.days = repeatDays; } ]
     ++ readTime text
-    ++ [ (stopIf "{{ zeit is none }}" "no time") ]
+    ++ [ (voice.stopIf "{{ zeit is none }}" "no time") ]
     ++ readClock
-    ++ [ (stopIf "{{ time == '' }}" "vague time") ];
+    ++ [ (voice.stopIf "{{ time == '' }}" "vague time") ];
 
   # Steps: the moment in `text` into `zeit`. A time that is neither a moment
   # nor a day ("morgen früh", "nächste Woche") stops the script.
   readTime =
     text:
-    read "duckling" [ "time" ] text
+    voice.read "duckling" [ "time" ] text
     ++ [
-      { variables.zeit = moment "duckling"; }
-      (stopIf "{{ zeit is none and duckling.entities | selectattr('dim', 'eq', 'time') | list | count > 0 }}" "vague time")
+      { variables.zeit = voice.moment "duckling"; }
+      (voice.stopIf "{{ zeit is none and duckling.entities | selectattr('dim', 'eq', 'time') | list | count > 0 }}" "vague time")
     ];
 
   # `text` without the time in `zeit` and without a leading "an", "für",
