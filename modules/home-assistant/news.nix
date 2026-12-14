@@ -99,26 +99,21 @@ in
         set -u
         mkdir -p ${lib.escapeShellArg directory}
 
-        fetch_raw() {
-          local feed="$1"; local out="$2"
+        fetch() {
+          local feed="$1"; local out="$2"; local mult="''${3:-}"
           local url
           url=$(curl -fsSL --max-time 15 "$feed" | grep -oE 'https?://[^"]+\.mp3' | head -1)
           [ -n "$url" ] || { echo "No MP3 URL found in $feed" >&2; return 1; }
           echo "Fetching $url -> $out"
-          curl -fsSL --retry 3 --max-time 60 -o "$out.tmp.mp3" "$url" && mv "$out.tmp.mp3" "$out"
-        }
-
-        fetch_adjusted() {
-          local feed="$1"; local out="$2"; local mult="$3"
-          local url
-          url=$(curl -fsSL --max-time 15 "$feed" | grep -oE 'https?://[^"]+\.mp3' | head -1)
-          [ -n "$url" ] || { echo "No MP3 URL found in $feed" >&2; return 1; }
-          echo "Fetching $url -> $out (volume × $mult)"
-          curl -fsSL --retry 3 --max-time 60 -o "$out.dl" "$url" \
-            && ffmpeg -y -loglevel error -i "$out.dl" \
-                 -filter:a "volume=$mult" -c:a libmp3lame -b:a 128k "$out.tmp.mp3" \
-            && mv "$out.tmp.mp3" "$out" \
-            && rm -f "$out.dl"
+          curl -fsSL --retry 3 --max-time 60 -o "$out.dl" "$url" || return 1
+          if [ -n "$mult" ]; then
+            ffmpeg -y -loglevel error -i "$out.dl" \
+              -filter:a "volume=$mult" -c:a libmp3lame -b:a 128k "$out.tmp.mp3" \
+              && mv "$out.tmp.mp3" "$out" \
+              && rm -f "$out.dl"
+          else
+            mv "$out.dl" "$out"
+          fi
         }
 
         ${lib.concatStringsSep "\n" (
@@ -129,9 +124,9 @@ in
               url = lib.escapeShellArg feed.url;
             in
             if feed.volumeAdjust == 0 then
-              "fetch_raw ${url} ${out} || true"
+              "fetch ${url} ${out} || true"
             else
-              "fetch_adjusted ${url} ${out} ${toString (1.0 + feed.volumeAdjust)} || true"
+              "fetch ${url} ${out} ${toString (1.0 + feed.volumeAdjust)} || true"
           ) cfg.feeds
         )}
 
