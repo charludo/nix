@@ -47,14 +47,21 @@ in
     wmsBaseUrl = "https://map-cache.${private-settings.domains.home}";
   };
 
-  hass.devices.sensors = {
-    rain_rate.area = a.terrasse;
-    cumulative_rain_8h.area = a.terrasse;
-    cumulative_rain_24h.area = a.terrasse;
-    max_temp_90min.area = a.terrasse;
-    gefuhlte_temperatur = { };
-    bewolkung = { };
-    forecast_peak_wind_12h = { };
+  hass.devices = {
+    weathers = {
+      openweathermap = { };
+      zuhause_forecast = { };
+    };
+
+    sensors = {
+      rain_rate.area = a.terrasse;
+      cumulative_rain_8h.area = a.terrasse;
+      cumulative_rain_24h.area = a.terrasse;
+      max_temp_90min.area = a.terrasse;
+      gefuhlte_temperatur = { };
+      bewolkung = { };
+      forecast_peak_wind_12h = { };
+    };
   };
 
   services.home-assistant.customComponents = [

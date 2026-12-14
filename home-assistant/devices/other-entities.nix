@@ -15,10 +15,6 @@ in
 
     fans.xiaomi_smart_fan.area = a.wohnzimmer;
     suns.sun = { };
-    weathers = {
-      openweathermap = { };
-      zuhause_forecast = { };
-    };
 
     sensors = {
       sun_next_dawn = { };
