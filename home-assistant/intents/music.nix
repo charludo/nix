@@ -14,9 +14,9 @@ let
   playPlaylist = name: [ (playMA "playlist" name) ];
 
   silent = lib.ha.voice.silentAction;
-  inherit (lib.ha.voice) replyEffect respondWith;
   ack = lib.ha.voice.acknowledgeAction;
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
+  inherit (lib.ha.voice) replyEffect respondWith;
 
   # Unlike MusikSpielen, says what it queued: queuing is otherwise silent.
   enqueue = mode: queued: sentences: {
