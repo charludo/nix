@@ -14,6 +14,7 @@ let
   playPlaylist = name: [ (playMA "playlist" name) ];
 
   silent = lib.ha.voice.silentAction;
+  inherit (lib.ha.voice) respondWith;
   ack = lib.ha.voice.acknowledgeAction;
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
 
@@ -33,10 +34,7 @@ let
           };
           response_variable = "r";
         }
-        {
-          stop = "";
-          response_variable = "r";
-        }
+        (respondWith "r")
       ];
       speech.text = ''
         {%- set r = action_response -%}
@@ -89,10 +87,7 @@ let
           data = { inherit rules options; };
           response_variable = "r";
         }
-        {
-          stop = "";
-          response_variable = "r";
-        }
+        (respondWith "r")
       ];
       # An empty sentence: nothing asked is known about this track.
       speech.text = "{{ action_response[${builtins.toJSON player}].sentence or 'Das weiß ich nicht.' }}";
@@ -352,10 +347,7 @@ in
             };
             response_variable = "r";
           }
-          {
-            stop = "";
-            response_variable = "r";
-          }
+          (respondWith "r")
         ];
         card = {
           type = "tts_relay";

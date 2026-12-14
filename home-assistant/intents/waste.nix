@@ -86,47 +86,43 @@ let
   # the collections' calendars say what is collected then.
   lists.muell_wann.wildcard = true;
 
-  readDays = r.readSpan "{{ text }}" ++ [
-    {
-      variables = {
-        von = "{{ as_datetime(wann['from']).date().isoformat() }}";
-        bis = "{{ (as_datetime(wann['to']) - timedelta(seconds=1)).date().isoformat() }}";
-      };
-    }
-    {
-      variables = {
-        heute = "{{ von == bis and von == now().date().isoformat() }}";
-        kalender = { };
-      };
-    }
-    {
-      "if" = "{{ not heute }}";
-      "then" = [
-        {
-          action = "calendar.get_events";
-          target.entity_id = map (c: c.calendar) collections;
-          data = {
-            start_date_time = "{{ wann['from'] }}";
-            end_date_time = "{{ (as_datetime(wann['to']) + timedelta(days=1)).isoformat() }}";
-          };
-          response_variable = "kalender";
-        }
-      ];
-    }
-    {
-      variables.r = {
-        status = "ok";
-        von = "{{ von }}";
-        bis = "{{ bis }}";
-        heute = "{{ heute }}";
-        kalender = "{{ kalender }}";
-      };
-    }
-    {
-      stop = "";
-      response_variable = "r";
-    }
-  ];
+  readDays =
+    r.readSpan "{{ text }}"
+    ++ [
+      {
+        variables = {
+          von = "{{ as_datetime(wann['from']).date().isoformat() }}";
+          bis = "{{ (as_datetime(wann['to']) - timedelta(seconds=1)).date().isoformat() }}";
+        };
+      }
+      {
+        variables = {
+          heute = "{{ von == bis and von == now().date().isoformat() }}";
+          kalender = { };
+        };
+      }
+      {
+        "if" = "{{ not heute }}";
+        "then" = [
+          {
+            action = "calendar.get_events";
+            target.entity_id = map (c: c.calendar) collections;
+            data = {
+              start_date_time = "{{ wann['from'] }}";
+              end_date_time = "{{ (as_datetime(wann['to']) + timedelta(days=1)).isoformat() }}";
+            };
+            response_variable = "kalender";
+          }
+        ];
+      }
+    ]
+    ++ lib.ha.voice.respond {
+      status = "ok";
+      von = "{{ von }}";
+      bis = "{{ bis }}";
+      heute = "{{ heute }}";
+      kalender = "{{ kalender }}";
+    };
 
   # Defines `von`/`bis` (first and last day asked for), `heute` (just today,
   # answered from the sensors), `fehlt` (a collection's calendar is not there),

@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   ack = lib.ha.voice.acknowledgeAction;
+  inherit (lib.ha.voice) respondWith;
   diktat = "input_text.einkauf_diktat";
   diktatCount = "counter.einkauf_diktat";
 
@@ -136,10 +137,7 @@ in
             action = "counter.reset";
             target.entity_id = diktatCount;
           }
-          {
-            stop = "";
-            response_variable = "summary";
-          }
+          (respondWith "summary")
         ];
         speech.text = ''
           {% set items = action_response.text.split('|') | select | list %}

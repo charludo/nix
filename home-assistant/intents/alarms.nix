@@ -2,6 +2,7 @@
 let
   r = lib.ha.remembrance;
   inherit (r) area callService;
+  inherit (lib.ha.voice) respond;
 
   tage = r.repeatSlots;
   days = r.repeatDays;
@@ -82,19 +83,11 @@ let
               value_template = "{{ found['items'] | selectattr('recurring') | list | count > 0 }}";
             }
           ];
-          "then" = [
-            {
-              variables.r = {
-                status = "invalid";
-                reason = "series";
-                items = "{{ found['items'] | selectattr('recurring') | list }}";
-              };
-            }
-            {
-              stop = "";
-              response_variable = "r";
-            }
-          ];
+          "then" = respond {
+            status = "invalid";
+            reason = "series";
+            items = "{{ found['items'] | selectattr('recurring') | list }}";
+          };
         }
       ];
     in

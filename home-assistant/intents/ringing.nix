@@ -3,6 +3,7 @@ let
   e = config.hass.entities;
   r = lib.ha.remembrance;
   inherit (r) area callService;
+  inherit (lib.ha.voice) respondWith;
 
   # Snooze what rings (or rang) of `kind` for the duration said ("10
   # Minuten"), or until the time said ("um 7"); `verb`: "Okay, ich <verb>
@@ -107,10 +108,7 @@ in
               e.media_player.office
             ];
           }
-          {
-            stop = "";
-            response_variable = "res";
-          }
+          (respondWith "res")
         ];
         # tts_relay's intent_sounds rule: "silent" drops the reply; a dismissed
         # timer gets the acknowledge chime.

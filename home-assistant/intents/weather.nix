@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   inherit (lib.ha) remembrance;
+  inherit (lib.ha.voice) respond respondWith;
   e = config.hass.entities;
   s = e.sensor;
   w = e.weather.zuhause_forecast;
@@ -130,20 +131,14 @@ let
               "daily"
             ];
           }
-          {
-            variables.r = {
-              w = "{{ w }}";
-              geraten = "{{ geraten }}";
-              jetzt = "{{ jetzt }}";
-              hourly = "{{ hourly | default([]) }}";
-              daily = "{{ daily | default([]) }}";
-            };
-          }
-          {
-            stop = "";
-            response_variable = "r";
-          }
-        ];
+        ]
+        ++ respond {
+          w = "{{ w }}";
+          geraten = "{{ geraten }}";
+          jetzt = "{{ jetzt }}";
+          hourly = "{{ hourly | default([]) }}";
+          daily = "{{ daily | default([]) }}";
+        };
       }
       {
         variables = {
@@ -167,19 +162,13 @@ let
         };
         response_variable = "s";
       }
-      {
-        variables.r = {
-          w = "{{ w }}";
-          geraten = "{{ geraten }}";
-          jetzt = "{{ jetzt }}";
-          s = "{{ s.statistics }}";
-        };
-      }
-      {
-        stop = "";
-        response_variable = "r";
-      }
-    ];
+    ]
+    ++ respond {
+      w = "{{ w }}";
+      geraten = "{{ geraten }}";
+      jetzt = "{{ jetzt }}";
+      s = "{{ s.statistics }}";
+    };
 
   # Statistics rows of the first of `ids` that has any.
   rowsOf = ids: "(${lib.concatMapStringsSep " or " (id: "S.get('${id}')") ids} or [])";
@@ -636,12 +625,7 @@ let
       inherit sentences;
       lists = wannSlot;
       script = {
-        action = readWann past "r" ++ [
-          {
-            stop = "";
-            response_variable = "r";
-          }
-        ];
+        action = readWann past "r" ++ [ (respondWith "r") ];
         speech.text = ''
           ${remembrance.jinja}
           ${sunJinja}
@@ -698,15 +682,7 @@ in
         current = true;
       };
       script = {
-        action = getForecasts [ "daily" ] ++ [
-          {
-            variables.r.daily = "{{ daily | default([]) }}";
-          }
-          {
-            stop = "";
-            response_variable = "r";
-          }
-        ];
+        action = getForecasts [ "daily" ] ++ respond { daily = "{{ daily | default([]) }}"; };
         speech.text = ''
           ${remembrance.jinja}
           {% for d in action_response.daily if as_local(as_datetime(d.datetime)).date() > now().date() -%}
