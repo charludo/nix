@@ -131,8 +131,8 @@
       # cut off the start of commands said straight after the wake word
       # ("Voice pipeline — trace Nov 20.md").
       "--listen-during-wake-sound"
-      # Mic after a question (default 0.5 s): "finished" now means heard
-      # (tts-finished-when-heard.patch), so less margin is needed.
+      # Mic after a question (default 0.5 s): "finished" means heard, so less
+      # margin is needed.
       "--continue-conversation-delay"
       "0.25"
     ];
