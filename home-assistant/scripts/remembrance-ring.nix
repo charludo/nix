@@ -6,7 +6,7 @@
 }:
 let
   e = config.hass.entities;
-  inherit (config.hass.voice) sounds ttsVolume;
+  inherit (config.hass.voice) sounds soundUrls ttsVolume;
 
   known = builtins.toJSON (lib.mapAttrsToList (_: action: action.name) config.hass.scheduledActions);
 
@@ -17,8 +17,6 @@ let
       lib.filter (c: c.readLocation or false) (config.hass.remembrance.settings.calendars or [ ])
     )
   );
-
-  soundUrl = path: "/local/sounds/${baseNameOf path}";
 
   # Alarms with a "Musik: <request>" line in their description wake up to
   # what mallard plays for it (`wake_playlist`; just "Musik": the default
@@ -95,12 +93,6 @@ let
       ];
     }
   ];
-  sound = {
-    inherit (sounds) timer;
-    inherit (sounds) reminder;
-    alarm = sounds.alarmclock;
-  };
-
   # Reminders that name a scheduled action are not read as reminders: the
   # action is announced instead (the automation runs it).
   remindersOf = ''
@@ -157,7 +149,7 @@ let
     target.entity_id = "{{ target }}";
     data = {
       announce = true;
-      media_content_id = soundUrl sound.${kind};
+      media_content_id = soundUrls.${kind};
       media_content_type = "music";
     }
     // lib.optionalAttrs (extra != { }) { inherit extra; };
@@ -177,7 +169,7 @@ let
         repeat.sequence = [
           (playSound "reminder" volume)
           # A breather between the chime and the text.
-          { delay.milliseconds = lib.ha.soundDurationMs pkgs sound.reminder + 950; }
+          { delay.milliseconds = lib.ha.soundDurationMs pkgs sounds.reminder + 950; }
           {
             action = "tts_relay.speak";
             data = {
@@ -392,7 +384,7 @@ in
                 sequence = musicRound;
               }
             ];
-            default = [ (playSound "alarm" { volume = chimeVolume; }) ];
+            default = [ (playSound "alarmclock" { volume = chimeVolume; }) ];
           }
         ];
       }

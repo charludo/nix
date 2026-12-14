@@ -114,36 +114,35 @@ in
 
     sounds = lib.mkOption {
       type = lib.types.submodule {
-        options = {
-          acknowledge = lib.mkOption {
-            type = lib.types.nullOr lib.types.path;
-            default = null;
-            description = "Path to the acknowledge sound file played on the satellite's target Sonos";
-          };
-          error = lib.mkOption {
-            type = lib.types.nullOr lib.types.path;
-            default = null;
-            description = "Path to the error sound file played on the satellite's target Sonos";
-          };
-          timer = lib.mkOption {
-            type = lib.types.nullOr lib.types.path;
-            default = null;
-            description = "Path to the timer finished sound file played on the satellite's target Sonos";
-          };
-          reminder = lib.mkOption {
-            type = lib.types.nullOr lib.types.path;
-            default = null;
-            description = "Path to the reminder sound file played on the satellite's target Sonos";
-          };
-          alarmclock = lib.mkOption {
-            type = lib.types.nullOr lib.types.path;
-            default = null;
-            description = "Path to the alarmclock sound file played on the satellite's target Sonos";
-          };
-        };
+        options =
+          lib.genAttrs
+            [
+              "acknowledge"
+              "error"
+              "timer"
+              "reminder"
+              "alarmclock"
+            ]
+            (
+              sound:
+              lib.mkOption {
+                type = lib.types.nullOr lib.types.path;
+                default = null;
+                description = "Path to the ${sound} sound file played on the satellite's target Sonos";
+              }
+            );
       };
       default = { };
       description = "Sound files played on the satellite's target Sonos";
+    };
+
+    soundUrls = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      readOnly = true;
+      default = lib.mapAttrs (_: path: "/local/sounds/${baseNameOf path}") (
+        lib.filterAttrs (_: path: path != null) cfg.sounds
+      );
+      description = "URLs Home Assistant serves the set `sounds` under; the files have to be linked into www/sounds (home-assistant/assets.nix)";
     };
   };
 

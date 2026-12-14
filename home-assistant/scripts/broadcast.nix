@@ -8,7 +8,7 @@ let
   e = config.hass.entities;
 
   reminderPath = config.hass.voice.sounds.reminder;
-  reminderUrl = if reminderPath == null then null else "/local/sounds/${baseNameOf reminderPath}";
+  reminderUrl = config.hass.voice.soundUrls.reminder or null;
   reminderDurationMs = lib.ha.soundDurationMs pkgs reminderPath;
 
   speakers = [
