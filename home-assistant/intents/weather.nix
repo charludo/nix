@@ -649,9 +649,9 @@ let
               {%- set t = ha if ha.date() == d else as_datetime(sonne(d, ${lib.boolToString rising})) -%}
             {%- endif -%}
             {%- if t > now() -%}
-              Die Sonne geht {{ datum(t.isoformat()) }} um {{ t.strftime('%H:%M') }} Uhr ${particle}.
+              Die Sonne geht {{ zeitpunkt(t.isoformat()) }} ${particle}.
             {%- else -%}
-              Die Sonne ist {{ datum(t.isoformat()) }} um {{ t.strftime('%H:%M') }} Uhr ${done}.
+              Die Sonne ist {{ zeitpunkt(t.isoformat()) }} ${done}.
             {%- endif -%}
           ${notUnderstood}
           {%- else -%}Das hat nicht geklappt.
