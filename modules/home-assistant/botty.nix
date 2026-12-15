@@ -94,7 +94,21 @@ in
   };
 
   config = lib.mkMerge [
-    { hass.botty.vacuumCmd = vacuumCmd; }
+    {
+      hass.botty.vacuumCmd = vacuumCmd;
+
+      hass.botty.cleanRoom = lib.mapAttrs (slug: _: [
+        {
+          action = "input_boolean.turn_off";
+          target.entity_id = zoneToggles;
+        }
+        {
+          action = "input_boolean.turn_on";
+          target.entity_id = zoneBool slug;
+        }
+        { action = e.script.botty_reinigung; }
+      ]) cfg.zones;
+    }
     (lib.mkIf (cfg.zones != { }) {
       hass.devices.input_booleans = lib.mapAttrs' (
         slug: z:
@@ -123,18 +137,6 @@ in
           steps = cfg.cleanRoom.${slug};
         }
       ) cfg.zones;
-
-      hass.botty.cleanRoom = lib.mapAttrs (slug: _: [
-        {
-          action = "input_boolean.turn_off";
-          target.entity_id = zoneToggles;
-        }
-        {
-          action = "input_boolean.turn_on";
-          target.entity_id = zoneBool slug;
-        }
-        { action = e.script.botty_reinigung; }
-      ]) cfg.zones;
 
       hass.scripts.botty_wiederholungen = {
         alias = "Botty Wiederholungen";
