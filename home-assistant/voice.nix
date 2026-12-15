@@ -66,6 +66,8 @@ in
       name = "Wohnzimmer";
       satellites = [ "satellite-wohnzimmer" ];
       target = e.media_player.living_room;
+      requestWav = true;
+      liveDuck = true;
     }
   ];
 }
