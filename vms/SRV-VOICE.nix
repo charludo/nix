@@ -73,8 +73,7 @@ let
       db = "6";
       hz = "3000";
     };
-    # Leading silence is dropped up to the first sample above this level (dBFS).
-    trimSilenceDb = "-35";
+    trimSilenceDb = "-35"; # dBFS
     dataDir = "/var/lib/pocket-tts";
   };
 in
