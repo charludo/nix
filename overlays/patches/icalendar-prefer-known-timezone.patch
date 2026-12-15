@@ -1,9 +1,9 @@
 diff --git a/src/icalendar/tests/test_windows_tzid_cache_order.py b/src/icalendar/tests/test_windows_tzid_cache_order.py
 new file mode 100644
-index 00000000..193cc148
+index 00000000..4a9f3ade
 --- /dev/null
 +++ b/src/icalendar/tests/test_windows_tzid_cache_order.py
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,101 @@
 +"""A known timezone wins over a VTIMEZONE with the same TZID.
 +
 +Outlook writes Windows timezone names such as ``W. Europe Standard Time`` and
@@ -12,6 +12,7 @@ index 00000000..193cc148
 +"""
 +
 +import warnings
++from unittest import mock
 +from zoneinfo import ZoneInfo
 +
 +from icalendar import Calendar
@@ -96,11 +97,19 @@ index 00000000..193cc148
 +        event = Calendar.from_ical(WINDOWS_TZID_ICS).walk("VEVENT")[2]
 +        start = event["DTSTART"].dt
 +    assert start.utcoffset().total_seconds() == 3 * 3600
++
++
++def test_windows_tzid_does_not_ask_zoneinfo_for_the_windows_name(tzp, zoneinfo_only):
++    """Zoneinfo does not cache misses, so the Windows name must not be tried."""
++    with mock.patch("zoneinfo.ZoneInfo", wraps=ZoneInfo) as zone_info:
++        tz = tzp.timezone("W. Europe Standard Time")
++    assert tz.key == "Europe/Berlin"
++    zone_info.assert_called_once_with("Europe/Berlin")
 diff --git a/src/icalendar/timezone/tzp.py b/src/icalendar/timezone/tzp.py
-index d56cff24..f7aab961 100644
+index d56cff24..cd655ccb 100644
 --- a/src/icalendar/timezone/tzp.py
 +++ b/src/icalendar/timezone/tzp.py
-@@ -178,19 +178,35 @@ class TZP:
+@@ -178,19 +178,36 @@ class TZP:
          timezone name, or a "globally unique" identifier
          (:rfc:`5545#section-3.2.19`) such as
          ``/freeassociation.sourceforge.net/Europe/Berlin``. We try the
@@ -111,9 +120,10 @@ index d56cff24..f7aab961 100644
 +        match under the primary ID.
 +
 +        1.  The provider, for the cleaned ID, the Olson name of a Windows
-+            timezone and the unmodified ID. A timezone the provider knows
-+            therefore wins over a ``VTIMEZONE`` that merely shares one of its
-+            names, such as ``W. Europe Standard Time``.
++            timezone and the unmodified ID, but only for IDs it knows. A
++            timezone the provider knows therefore wins over a ``VTIMEZONE``
++            that merely shares one of its names, such as
++            ``W. Europe Standard Time``.
 +        2.  Every candidate again, the cache before the provider. This adds
 +            the timezones cached from ``VTIMEZONE`` components and the
 +            guessed Olson suffixes of a globally unique TZID. The cleaned ID
@@ -133,7 +143,7 @@ index d56cff24..f7aab961 100644
 +        steps = [
 +            (lookup_id, False, False)
 +            for lookup_id, is_global_guess in lookups
-+            if not is_global_guess
++            if not is_global_guess and self.__provider.knows_timezone_id(lookup_id)
 +        ] + [
 +            (lookup_id, is_global_guess, True) for lookup_id, is_global_guess in lookups
 +        ]
