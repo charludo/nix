@@ -15,7 +15,11 @@ let
   directory = "${config.services.home-assistant.configDir}/www/${folder}";
 
   filename = name: "${name}.mp3";
-  summaryFile = filename "zusammenfassung";
+  summaryFile =
+    if lib.length sortedFeedNames > 1 then
+      filename "zusammenfassung"
+    else
+      filename (lib.head sortedFeedNames);
 in
 {
   options.hass.news = {
