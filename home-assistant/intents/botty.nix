@@ -67,10 +67,6 @@ in
         };
       };
 
-      # "Lass Botty werktags um 11 Uhr das Wohnzimmer reinigen", "Lass Botty
-      # morgen um 9 die Küche reinigen": a reminder whose description names the
-      # action (`hass.scheduledActions`); the automation for it runs when the
-      # reminder rings. Repeating with days, else once.
       AktionPlanen = {
         sentences = [
           "Lass Botty {remembrance_text:text} {botty_aktion} (reinigen|saugen)"

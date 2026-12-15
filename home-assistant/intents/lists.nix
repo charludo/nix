@@ -130,7 +130,7 @@ in
 
     ToDoAdd = {
       sentences = [
-        # One per verb: as one pattern "tu …" and "schreib …" were cut off.
+        # One pattern per verb: merged, "tu …" and "schreib …" get cut off.
         "setze {item} auf (die|meine) (ToDo|To-Do|To Do)-Liste"
         "setz {item} auf (die|meine) (ToDo|To-Do|To Do)-Liste"
         "pack {item} auf (die|meine) (ToDo|To-Do|To Do)-Liste"

@@ -41,9 +41,7 @@ let
 
   spokenName = "state_attr(geraet, 'friendly_name') or 'Gerät'";
 
-  # The room lights: the lights declared in this config. HA's light domain
-  # also holds the printer's chamber light and the satellite's LED ring, and
-  # the Pflanzlicht is a switch (wall socket).
+  # Not the whole light domain: it has the printer and satellite LEDs.
   roomLights = map (l: l.light) (lib.attrValues e.light);
 
   lichtSlotValues = lib.filter (v: lib.hasPrefix "light." v.out) geraetSlotValues;
@@ -125,7 +123,6 @@ in
       };
     };
 
-    # "Licht an" went to the Pflanzlicht (DeviceTurnOn).
     LichtAn = ack {
       sentences = [
         "[das|alle] Licht[er] an[schalten|machen]"
@@ -142,7 +139,6 @@ in
       };
     };
 
-    # "Strahler auf 50 %" switched it off (DeviceTurnOff).
     LichtHelligkeit = ack {
       sentences = [
         "[den |die |das ]{licht} auf {helligkeit} [Prozent]"

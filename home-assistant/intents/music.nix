@@ -28,7 +28,6 @@ let
   unmute = lib.ha.voice.unmuteSatellite { inherit config; };
   inherit (lib.ha.voice) replyEffect respondWith;
 
-  # `answer`: what is said once it played (Jinja, `r` is mallard's answer).
   enqueue = mode: answer: sentences: {
     inherit sentences;
     lists.musik.wildcard = true;
@@ -56,7 +55,6 @@ let
     };
   };
 
-  # Everything mallard can say about a track, for "genau".
   everything = {
     key = true;
     catalog = true;
@@ -78,14 +76,10 @@ let
     versions = true;
     album = true;
   };
-  # "who" has no `set` option; "what" does.
   everythingWhat = everything // {
     set = true;
   };
 
-  # What the player plays, said by mallard: `rules` names one of its rule
-  # sets ("what", "who"), `options` its options (each on, off or left to
-  # the rule set's default; the rest come from integration-mallard.nix).
   describe = rules: options: sentences: {
     inherit sentences;
     continuations = describeFollowUps;
@@ -99,12 +93,11 @@ let
         }
       ]
       ++ respondWith "r";
-      # An empty sentence: nothing asked is known about this track.
       speech.text = "{{ action_response[${builtins.toJSON player}].sentence or 'Das weiß ich nicht.' }}";
     };
   };
 
-  # "Und danach …" always queues at the end: "next" would put each one before the last.
+  # "Und danach …" queues at the end: "next" would put each before the last.
   queueFollowUps = [
     {
       sentences = [
@@ -295,9 +288,6 @@ in
       };
     });
 
-    # Everything else said after "Spiele …" goes to mallard as one request:
-    # tracks, albums, artists, works, genres, playlists, themes. Silent when
-    # music starts; only a miss is said.
     MusikSpielen = unmute (
       replyEffect "{{ 'silent' if action_response.played else '' }}" (
         enqueue "replace" "Spiele {{ r.name }}" [
@@ -324,7 +314,7 @@ in
     MusikWasIstDas = describe "what" { } [
       "Was ist das"
       "Was (läuft|spielt) [da|hier|gerade|jetzt]"
-      # Split: as one pattern "Was für ein Titel ist das" was cut off.
+      # Split: as one pattern "Was für ein Titel ist das" gets cut off.
       "Was [für ein|ein] (Lied|Song|Titel|Stück) ist das"
       "Was [für ein|ein] (Lied|Song|Titel|Stück) läuft"
       "Was für ein (Lied|Song|Titel|Stück) läuft (da|hier|gerade|jetzt)"
@@ -339,7 +329,6 @@ in
       "Wer ist das"
     ];
 
-    # "Von wem": the people with the composer, „Edward Elgar, gespielt von …".
     MusikVonWemIstDas = describe "who" { composers = true; } [ "Von wem ist das" ];
 
     MusikWasGenau = describe "what" everythingWhat [

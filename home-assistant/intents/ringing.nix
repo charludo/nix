@@ -8,9 +8,6 @@ let
 
   wieLange = "Wie lange?";
 
-  # Snooze what rings (or rang) of `kind` for the duration said ("10
-  # Minuten"), or until the time said ("um 7"); `verb`: "Okay, ich <verb>
-  # dich …", `noneText`: the answer when nothing of that kind rang.
   snooze =
     {
       kind,
@@ -65,11 +62,6 @@ let
 in
 {
   hass.voice.intents = {
-    # The one "off", for everything at once: whatever rings (timer,
-    # reminder, alarm) is dismissed, a ring round already playing is cut off
-    # (else its chime and text play to the end, a few seconds after the
-    # "Aus"), playback stops (music, wake-up music too, news), and the
-    # speakers go quiet (announcements, TTS). Silent: the quiet is the answer.
     Stopp =
       replyEffect
         "{{ 'acknowledge' if action_response['items'] | default([]) | selectattr('kind', 'eq', 'timer') | list else 'silent' }}"
@@ -79,7 +71,6 @@ in
             "Stop"
             "Ist gut"
             "(Timer|Wecker) aus"
-            # "Wecker abbrechen" set an alarm at "abbrechen".
             "Wecker (abbrechen|beenden|stoppen|ausmachen)"
             "Alle Wecker (löschen|abbrechen|beenden|stoppen)"
             "Ruhe"
@@ -102,9 +93,7 @@ in
                   e.script.remembrance_ring_speaker
                 ];
               }
-              # Playback itself: Music Assistant's players (music, wake-up
-              # music), which a stop on the Sonos alone may only pause. News
-              # plays on the Sonos, which the silence below stops.
+              # Music Assistant's players: stopping the Sonos alone may only pause.
               {
                 action = "media_player.media_stop";
                 target.entity_id = map (s: s.player) config.hass.speakers;
@@ -120,9 +109,6 @@ in
           };
         };
 
-    # Ring again, by kind (timers don't snooze): what is ringing, else what
-    # rang last. When as said, read with Duckling ("10 Minuten", "in 10
-    # Minuten", "morgen um 17 Uhr"); the answer says when it rings again.
     WeckerSchlummern = snooze {
       kind = "alarm";
       verb = "wecke";
