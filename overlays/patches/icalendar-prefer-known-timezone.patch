@@ -1,0 +1,146 @@
+diff --git a/src/icalendar/tests/test_windows_tzid_cache_order.py b/src/icalendar/tests/test_windows_tzid_cache_order.py
+new file mode 100644
+index 00000000..193cc148
+--- /dev/null
++++ b/src/icalendar/tests/test_windows_tzid_cache_order.py
+@@ -0,0 +1,92 @@
++"""A known timezone wins over a VTIMEZONE with the same TZID.
++
++Outlook writes Windows timezone names such as ``W. Europe Standard Time`` and
++adds a ``VTIMEZONE`` for them. The timezone provider knows the Olson name of
++these, so the ``VTIMEZONE`` must not shadow it.
++"""
++
++import warnings
++from zoneinfo import ZoneInfo
++
++from icalendar import Calendar
++from icalendar.error import GloballyUniqueTZIDGuessed
++
++WINDOWS_TZID_ICS = b"""\
++BEGIN:VCALENDAR
++VERSION:2.0
++PRODID:-//test//EN
++BEGIN:VTIMEZONE
++TZID:W. Europe Standard Time
++BEGIN:STANDARD
++DTSTART:16011028T030000
++RRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=10
++TZOFFSETFROM:+0200
++TZOFFSETTO:+0100
++END:STANDARD
++BEGIN:DAYLIGHT
++DTSTART:16010325T020000
++RRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3
++TZOFFSETFROM:+0100
++TZOFFSETTO:+0200
++END:DAYLIGHT
++END:VTIMEZONE
++BEGIN:VTIMEZONE
++TZID:Custom Only Time
++BEGIN:STANDARD
++DTSTART:19700101T000000
++TZOFFSETFROM:+0300
++TZOFFSETTO:+0300
++END:STANDARD
++END:VTIMEZONE
++BEGIN:VTIMEZONE
++TZID:/freeassociation.sourceforge.net/Europe/Berlin
++BEGIN:STANDARD
++DTSTART:19700101T000000
++TZOFFSETFROM:+0300
++TZOFFSETTO:+0300
++END:STANDARD
++END:VTIMEZONE
++BEGIN:VEVENT
++UID:windows@example.com
++DTSTAMP:20260101T000000Z
++DTSTART;TZID=W. Europe Standard Time:20260701T120000
++END:VEVENT
++BEGIN:VEVENT
++UID:custom@example.com
++DTSTAMP:20260101T000000Z
++DTSTART;TZID=Custom Only Time:20260701T120000
++END:VEVENT
++BEGIN:VEVENT
++UID:global@example.com
++DTSTAMP:20260101T000000Z
++DTSTART;TZID=/freeassociation.sourceforge.net/Europe/Berlin:20260701T120000
++END:VEVENT
++END:VCALENDAR
++"""
++
++
++def test_windows_tzid_resolves_to_zoneinfo_not_vtimezone(zoneinfo_only):
++    """The Windows name maps to Europe/Berlin although a VTIMEZONE defines it."""
++    event = Calendar.from_ical(WINDOWS_TZID_ICS).walk("VEVENT")[0]
++    tzinfo = event["DTSTART"].dt.tzinfo
++    assert isinstance(tzinfo, ZoneInfo)
++    assert tzinfo.key == "Europe/Berlin"
++
++
++def test_vtimezone_only_tzid_still_uses_the_vtimezone(tzp):
++    """A TZID unknown to the provider still resolves to its VTIMEZONE."""
++    event = Calendar.from_ical(WINDOWS_TZID_ICS).walk("VEVENT")[1]
++    start = event["DTSTART"].dt
++    assert not isinstance(start.tzinfo, ZoneInfo)
++    assert start.utcoffset().total_seconds() == 3 * 3600
++
++
++def test_vtimezone_with_globally_unique_tzid_is_not_overridden_by_a_guess(
++    zoneinfo_only,
++):
++    """An explicit VTIMEZONE wins over guessing the Olson name from its TZID."""
++    with warnings.catch_warnings():
++        warnings.simplefilter("error", GloballyUniqueTZIDGuessed)
++        event = Calendar.from_ical(WINDOWS_TZID_ICS).walk("VEVENT")[2]
++        start = event["DTSTART"].dt
++    assert start.utcoffset().total_seconds() == 3 * 3600
+diff --git a/src/icalendar/timezone/tzp.py b/src/icalendar/timezone/tzp.py
+index d56cff24..f7aab961 100644
+--- a/src/icalendar/timezone/tzp.py
++++ b/src/icalendar/timezone/tzp.py
+@@ -178,19 +178,35 @@ class TZP:
+         timezone name, or a "globally unique" identifier
+         (:rfc:`5545#section-3.2.19`) such as
+         ``/freeassociation.sourceforge.net/Europe/Berlin``. We try the
+-        candidate IDs from :meth:`_lookup_ids` in order, checking the cache
+-        before the provider for each one, and cache the first match under the
+-        primary ID so the next lookup is fast.
++        candidate IDs from ``_lookup_ids`` in two passes and cache the first
++        match under the primary ID.
++
++        1.  The provider, for the cleaned ID, the Olson name of a Windows
++            timezone and the unmodified ID. A timezone the provider knows
++            therefore wins over a ``VTIMEZONE`` that merely shares one of its
++            names, such as ``W. Europe Standard Time``.
++        2.  Every candidate again, the cache before the provider. This adds
++            the timezones cached from ``VTIMEZONE`` components and the
++            guessed Olson suffixes of a globally unique TZID. The cleaned ID
++            comes first, so a cached ``VTIMEZONE`` for it wins over a guess.
+ 
+         A lookup that is resolved by guessing the trailing Olson identifier
+         emits :class:`~icalendar.error.GloballyUniqueTZIDGuessed` on every
+         call, including when the result is served from the cache.
+         """
+-        primary = None
+-        for lookup_id, is_global_guess in self._lookup_ids(tz_id):
+-            if primary is None:
+-                primary = lookup_id
+-            tz = self.__tz_cache.get(lookup_id) or self.__provider.timezone(lookup_id)
++        lookups = list(self._lookup_ids(tz_id))
++        primary = lookups[0][0]
++        steps = [
++            (lookup_id, False, False)
++            for lookup_id, is_global_guess in lookups
++            if not is_global_guess
++        ] + [
++            (lookup_id, is_global_guess, True) for lookup_id, is_global_guess in lookups
++        ]
++        for lookup_id, is_global_guess, use_cache in steps:
++            tz = (
++                use_cache and self.__tz_cache.get(lookup_id)
++            ) or self.__provider.timezone(lookup_id)
+             if tz is not None:
+                 # Warn on every lookup that relies on a guess, including
+                 # cache hits: the cache key is the cleaned id, so remember

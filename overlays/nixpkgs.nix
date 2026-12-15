@@ -34,5 +34,13 @@ _: prev: {
       };
     });
   };
-}
 
+  # The VTIMEZONE built from a Windows TZID shadowed the fast zoneinfo zone, which made every datetime conversion slow.
+  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+    (_: pyprev: {
+      icalendar = pyprev.icalendar.overridePythonAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./patches/icalendar-prefer-known-timezone.patch ];
+      });
+    })
+  ];
+}
