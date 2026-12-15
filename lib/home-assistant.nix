@@ -1,6 +1,5 @@
 { lib }:
 rec {
-  # Measured with ffprobe at evaluation time (import from derivation).
   soundDurationMs =
     pkgs: path:
     if path == null then
@@ -21,8 +20,7 @@ rec {
         )
       );
 
-  # Mirrors hass-custom-integrations' `ha_reconciler.slugify()` (Home Assistant's
-  # `slugify`); keep them in sync.
+  # Keep in sync with hass-custom-integrations' `ha_reconciler.slugify()`.
   mkSlug =
     name:
     let
@@ -52,8 +50,6 @@ rec {
     in
     lib.concatStringsSep "_" pieces;
 
-  # CamelCase version of `mkSlug` for places (intent names, etc.) that
-  # use no underscores and want each piece capitalised.
   mkTitleSlug =
     name:
     lib.concatMapStrings (p: lib.toUpper (builtins.substring 0 1 p) + builtins.substring 1 (-1) p) (

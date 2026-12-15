@@ -26,13 +26,11 @@ let
     "Dezember"
   ];
 
-  # "A, B und C"
   und = ''
     {%- macro und(names) -%}
       {{- (names[:-1] | join(', ') ~ ' und ' ~ names[-1]) if names | length > 1 else names[0] -}}
     {%- endmacro -%}
   '';
-  # "1 Minute und 30 Sekunden"; whole minutes from 10 min
   dauer = ''
     {%- macro dauer(sec) -%}
       {%- set t = sec | float(0) | round(0) | int -%}
@@ -45,39 +43,33 @@ let
       {{- und(ns.p) -}}
     {%- endmacro -%}
   '';
-  # "Montag", of a date or datetime
   wochentag = ''
     {%- macro wochentag(d) -%}
       {{- ${builtins.toJSON weekdays}[d.weekday()] -}}
     {%- endmacro -%}
   '';
-  # "März", of a date or datetime
   monat = ''
     {%- macro monat(d) -%}
       {{- ${builtins.toJSON months}[d.month - 1] -}}
     {%- endmacro -%}
   '';
-  # "3,5", of a number
   komma = ''
     {%- macro komma(x) -%}
       {{- (x | round(1) | string).replace('.', ',') -}}
     {%- endmacro -%}
   '';
-  # "Heute" from "heute", and back
   cap = ''
     {%- macro cap(s) -%}{{ s[:1] | upper ~ s[1:] }}{%- endmacro -%}
   '';
   uncap = ''
     {%- macro uncap(s) -%}{{ s[:1] | lower ~ s[1:] }}{%- endmacro -%}
   '';
-  # "7 Uhr", "13:30 Uhr"
   uhrzeit = ''
     {%- macro uhrzeit(dt) -%}
       {{- dt.hour ~ (' Uhr' if dt.minute == 0 else ':' ~ '%02d' | format(dt.minute) ~ ' Uhr') -}}
     {%- endmacro -%}
   '';
-  # "heute", "morgen", "gestern", "am Samstag" (the coming or the last),
-  # "am 3.11."; a naive ISO string ("2026-11-15T00:00:00") is a local date
+  # A naive ISO string is a local date.
   datum = ''
     {%- macro datum(iso) -%}
       {%- set dt = as_datetime(iso) -%}
@@ -93,7 +85,6 @@ let
       {%- endif -%}
     {%- endmacro -%}
   '';
-  # "heute um 13 Uhr", "morgen um 7:30 Uhr", "am Samstag um 9 Uhr", "am 3.11. um 9 Uhr"
   zeitpunkt = ''
     {%- macro zeitpunkt(iso) -%}
       {%- set dt = as_local(as_datetime(iso)) -%}
@@ -108,9 +99,6 @@ let
   };
 in
 rec {
-  # tts_relay plays the sound `title` instead of the speech: a template,
-  # "acknowledge" (confirmation) or "silent" (nothing). HA's chat ignores the
-  # unknown card type.
   replyEffect =
     title: body:
     body
@@ -136,8 +124,6 @@ rec {
     }
   ];
 
-  # Step: stop here when `condition` (a template) holds, with
-  # `{status: invalid, reason}` as the response the speech reads.
   stopIf = condition: reason: {
     "if" = condition;
     "then" = respond {
@@ -146,8 +132,6 @@ rec {
     };
   };
 
-  # area_slug → media_player target of each satellite's speaker, for the
-  # routes of `hass.ttsRelay` whose media_player has an area.
   satelliteAreaToTarget =
     config:
     lib.listToAttrs (
@@ -169,8 +153,6 @@ rec {
   satelliteTarget = "{{ ${satelliteTargetExpr} }}";
   satelliteTargetOr = fallback: ''{{ area_to_target.get(${areaExpr}) or "${fallback}" }}'';
 
-  # `expr` (a Jinja expression) is a speaker; the volume tts_relay speaks at
-  # on it: the route's, else `hass.voice.ttsVolume`.
   announceVolume =
     config: expr:
     let
@@ -180,8 +162,6 @@ rec {
     in
     "{{ ((${builtins.toJSON routeVolumes}.get(${expr}) or ${toString config.hass.voice.ttsVolume}) * 100) | round | int }}";
 
-  # Step: announce the sound `url` on the speaker `target` (a template) at
-  # `volume` (a template).
   playSound = target: url: volume: {
     action = "media_player.play_media";
     target.entity_id = target;
@@ -193,14 +173,11 @@ rec {
     };
   };
 
-  # A sound or speech starts about this long after its action is called:
-  # a delay that ends together with a sound is shortened by it.
+  # Playback lags its action by this long; delays ending with a sound subtract it.
   playbackStartMs = 50;
 
   muteAction = entity: muted: [ (muteStep entity muted) ];
 
-  # Steps that set `area_to_target` (see `satelliteAreaToTarget`) and unmute
-  # the satellite's speaker. With a `fallback` entity they always unmute.
   unmuteSteps =
     {
       config,
@@ -219,8 +196,6 @@ rec {
       )
     ];
 
-  # Prepends `unmuteSteps` to a voice intent's `script.action` or an HA
-  # script's `sequence`.
   unmuteSatellite =
     args: body:
     if body ? sequence then
@@ -248,9 +223,7 @@ rec {
     zeitpunkt
   ];
 
-  # A slot list of the numbers `from`–`to` (≤ 100), each as digits and
-  # as a German word ("21", "einundzwanzig"), both out as digits:
-  # closest_intent scores a spoken "achtzehn" against the list.
+  # Digits and words both map to digits: closest_intent scores a spoken "achtzehn".
   numberSlotValues =
     from: to:
     let
@@ -312,10 +285,6 @@ rec {
       }
     ]) (lib.range from to);
 
-  # Reading what was said with Duckling (`duckling.parse`, `duckling.time`).
-
-  # Duckling's answer to `action`, in `variable`. Without an answer
-  # (Duckling unreachable) the script stops.
   readWith = action: variable: data: [
     {
       inherit action data;
@@ -325,36 +294,25 @@ rec {
     (stopIf "{{ ${variable} is not defined }}" "duckling unavailable")
   ];
 
-  # Answers to something Duckling couldn't read, as Jinja `elif` branches on
-  # `res`: the reasons of `duckling.time`, which `lib.ha.remembrance`'s
-  # `readTime` and `readRepeatingTime` answer with too.
   notUnderstood = ''
     {%- elif res.reason == 'vague time' -%}Bitte sag mir eine genaue Uhrzeit.
     {%- elif res.reason == 'no time' -%}Ich habe keine Uhrzeit verstanden.
     {%- elif res.reason == 'duckling unavailable' -%}Ich kann gerade keine Zeitangaben lesen.
   '';
 
-  # Steps: Duckling reads `text` (a template) for the dimensions `dims`
-  # (`duckling.parse`), its answer in `variable`.
   read =
     variable: dims: text:
     readWith "duckling.parse" variable { inherit text dims; };
 
-  # Steps: Duckling reads the stretch of time in `text` (a template) into
-  # `wann` (`from`, `to`); the script stops with the reason when it can't.
   readSpan =
     text:
     readWith "duckling.time" "wann" { inherit text; }
     ++ [ (stopIf "{{ wann.status != 'ok' }}" "{{ wann.reason }}") ];
 
-  # The first duration in Duckling's answer `d`, in seconds; none without one.
   seconds =
     d:
     "{{ ${d}.entities | selectattr('dim', 'eq', 'duration') | map(attribute='value.normalized.value') | first | default(none) }}";
 
-  # The first time in Duckling's answer `d` that is one moment or one day,
-  # as a Duckling entity (none without one): `value.value` is when,
-  # `value.grain` `day` a day without a time.
   moment =
     d:
     "{{ ${d}.entities | selectattr('dim', 'eq', 'time') | selectattr('value.type', 'eq', 'value') | selectattr('value.grain', 'in', ['day', 'hour', 'minute', 'second']) | first | default(none) }}";

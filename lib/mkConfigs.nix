@@ -119,7 +119,6 @@ rec {
         inputs.agenix-rekey.nixosModules.default
         inputs.snow.nixosModules.default
 
-        # Ensures we use pkgs.ours as well here, and for the correct architecture
         { nixpkgs.pkgs = pkgsFor."aarch64-linux"; }
         { networking.hostName = hostname; }
 
