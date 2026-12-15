@@ -38,6 +38,7 @@ in
       lib.nameValuePair "Botty${lib.ha.mkTitleSlug z.id}" {
         sentences = cleanSentences.${slug};
         script = {
+          async_action = true;
           action = cleanRoom.${slug};
           speech.text = "Reinige ${z.name}.";
         };
@@ -50,6 +51,7 @@ in
           "(Reinigung[svorgang]|Botty) starten"
         ];
         script = {
+          async_action = true;
           action = [ { action = e.script.botty_reinigung; } ];
           speech.text = "Starte Reinigung.";
         };
@@ -62,6 +64,7 @@ in
           "Botty ([zurück ]nach Hause|zur Basis|stoppen|anhalten)"
         ];
         script = {
+          async_action = true;
           action = [ { action = e.script.botty_zurueckkehren; } ];
           speech.text = "Reinigung beendet.";
         };

@@ -12,6 +12,7 @@ in
         "[Mach] [den|das] (Fernseher|Bild) heller"
       ];
       script = {
+        async_action = true;
         action = [ { action = "rest_command.lgtv_picture_day"; } ];
         speech.text = "Bild ist jetzt hell.";
       };
@@ -23,6 +24,7 @@ in
         "[Mach] [den|das] (Fernseher|Bild) dunkler"
       ];
       script = {
+        async_action = true;
         action = [ { action = "rest_command.lgtv_picture_night"; } ];
         speech.text = "Bild ist jetzt dunkel.";
       };
