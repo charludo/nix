@@ -73,6 +73,8 @@ let
       db = "6";
       hz = "3000";
     };
+    # Leading silence is dropped up to the first sample above this level (dBFS).
+    trimSilenceDb = "-35";
     dataDir = "/var/lib/pocket-tts";
   };
 in
@@ -121,6 +123,7 @@ in
       POCKET_TTS_SPEED = tts.speed;
       POCKET_TTS_TREBLE_DB = tts.treble.db;
       POCKET_TTS_TREBLE_HZ = tts.treble.hz;
+      POCKET_TTS_TRIM_SILENCE_DB = tts.trimSilenceDb;
       POCKET_TTS_THREADS = "4"; # upstream maximum
       # Upstream's default int8 weights suit the N100; on this CPU full
       # precision is far faster (first audio 0.12 s instead of 0.79 s).
