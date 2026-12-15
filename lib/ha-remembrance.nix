@@ -5,9 +5,7 @@
 let
   inherit (lib.ha) voice;
 
-  # Alarms with a "Musik: <request>" line in their description wake up to
-  # what mallard plays for the request (just "Musik": this playlist)
-  # instead of the chime.
+  # The playlist of a bare "Musik" line.
   defaultWakePlaylist = "500 random tracks (from library)";
 
   # Reminders with a "<actionKey>: <name>" line in their description are
@@ -173,7 +171,9 @@ let
       {%- for name in names -%}Führe geplante Aktion aus: {{ name }}.{{ ' ' if not loop.last else "" }}{%- endfor -%}
     {%- endmacro -%}
   '';
-  # The playlist an alarm wakes up to, "" if none
+  # The playlist an alarm wakes up to instead of the chime: what mallard plays
+  # for the request of its "Musik: <request>" line (just "Musik": the default
+  # playlist), "" if none.
   wakePlaylist = ''
     {%- macro wake_playlist(description) -%}
       {%- set m = (description or "") | regex_findall('(?im)^\s*musik\s*:?\s*(.*?)\s*$') -%}
