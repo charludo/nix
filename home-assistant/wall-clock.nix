@@ -3,8 +3,7 @@ let
   # Only alerts with this prefix are touched; the clock's own automations stay.
   prefix = "r-";
 
-  # Paused timers are absent (the clock can't pause). Ringing items are kept
-  # until dismissed, which cancels them. Items without areas ring everywhere.
+  # Paused timers are left out: the clock can't pause.
   want = ''
     {%- set room = integration_entities('echo_wall_clock') | map('area_id')
                    | select | first | default(none) -%}

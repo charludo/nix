@@ -22,7 +22,6 @@ let
   playlistOf = "${lib.ha.remembrance.jinja}{{ wake_playlist(description | default(\"\", true)) }}";
   gentleOf = "${lib.ha.remembrance.jinja}{{ wake_gentle(description | default(\"\", true)) }}";
   announceVolume = lib.ha.voice.announceVolume config "target";
-  # Seconds since the first round, so the ramp doesn't depend on the interval.
   elapsed = "((round | int(1)) - 1) * ${toString config.hass.remembrance.settings.ring.alarm.interval}";
   musicVolume = "{{ ([0.10 + 0.003 * ${elapsed}, 0.40] | min) if gentle else 0.30 }}";
   chimeVolume = "{{ ([20 + 0.5 * ${elapsed}, 50] | min) | round | int if gentle else 40 }}";
@@ -165,7 +164,7 @@ let
                 };
               }
               {
-                # Within this window a reminder can only be gone by dismissal.
+                # The limit can't have passed yet, so no ringing item means a dismissal.
                 "if" = [
                   {
                     condition = "template";

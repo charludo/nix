@@ -24,7 +24,6 @@ in
         url = "!secret remembrance_caldav_url";
         username = "!secret remembrance_caldav_username";
         password = "!secret remembrance_caldav_password";
-        # Read by the ring script only; stripped from the YAML.
         readLocation = true;
       };
       calendars = [
@@ -58,7 +57,7 @@ in
           interval = every sounds.timer;
           limit = 120;
         };
-        # One round, said twice: "stopp" within the limit skips the repeat.
+        # Said twice per round; "stopp" within the 30 s limit skips the repeat.
         reminder = {
           interval = 60;
           limit = 30;
