@@ -1,5 +1,6 @@
 { lib }:
 rec {
+  # Import from derivation: ffprobe runs during evaluation.
   soundDurationMs =
     pkgs: path:
     if path == null then

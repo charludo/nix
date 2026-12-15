@@ -173,7 +173,7 @@ rec {
     };
   };
 
-  # Playback lags its action by this long; delays ending with a sound subtract it.
+  # Playback starts this long after its action.
   playbackStartMs = 50;
 
   muteAction = entity: muted: [ (muteStep entity muted) ];

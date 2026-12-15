@@ -18,8 +18,7 @@ in
 
     hardware.bluetooth.enable = true;
 
-    # Sniff mode (raw HCI socket) spares the clock's batteries; the module
-    # allows only the Bluetooth sockets it knows of.
+    # Sniff mode needs a raw HCI socket; nixpkgs allows it only for known components.
     systemd.services.home-assistant.serviceConfig.RestrictAddressFamilies = [ "AF_BLUETOOTH" ];
   };
 }
