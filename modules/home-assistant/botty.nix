@@ -93,114 +93,117 @@ in
     };
   };
 
-  config.hass.devices.input_booleans = lib.mapAttrs' (
-    slug: z:
-    lib.nameValuePair "botty_${slug}_reinigen" {
-      name = "Botty: ${z.name} reinigen";
-      area = config.hass.areaNames.wohnzimmer;
-    }
-  ) cfg.zones;
+  config = lib.mkMerge [
+    { hass.botty.vacuumCmd = vacuumCmd; }
+    (lib.mkIf (cfg.zones != { }) {
+      hass.devices.input_booleans = lib.mapAttrs' (
+        slug: z:
+        lib.nameValuePair "botty_${slug}_reinigen" {
+          name = "Botty: ${z.name} reinigen";
+          area = config.hass.areaNames.wohnzimmer;
+        }
+      ) cfg.zones;
 
-  config.hass.devices.input_numbers = lib.mkIf (cfg.zones != { }) {
-    botty_wiederholungen = {
-      name = "Botty: Wiederholungen";
-      min = 1;
-      max = maxRepeats;
-      step = 1;
-      initial = 1;
-      area = config.hass.areaNames.wohnzimmer;
-    };
-  };
+      hass.devices.input_numbers = {
+        botty_wiederholungen = {
+          name = "Botty: Wiederholungen";
+          min = 1;
+          max = maxRepeats;
+          step = 1;
+          initial = 1;
+          area = config.hass.areaNames.wohnzimmer;
+        };
+      };
 
-  config.hass.scheduledActions = lib.mapAttrs' (
-    slug: z:
-    lib.nameValuePair z.id {
-      name = "${z.name} reinigen";
-      inherit (z) said;
-      steps = cfg.cleanRoom.${slug};
-    }
-  ) cfg.zones;
+      hass.scheduledActions = lib.mapAttrs' (
+        slug: z:
+        lib.nameValuePair z.id {
+          name = "${z.name} reinigen";
+          inherit (z) said;
+          steps = cfg.cleanRoom.${slug};
+        }
+      ) cfg.zones;
 
-  config.hass.botty.vacuumCmd = vacuumCmd;
+      hass.botty.cleanRoom = lib.mapAttrs (slug: _: [
+        {
+          action = "input_boolean.turn_off";
+          target.entity_id = zoneToggles;
+        }
+        {
+          action = "input_boolean.turn_on";
+          target.entity_id = zoneBool slug;
+        }
+        { action = e.script.botty_reinigung; }
+      ]) cfg.zones;
 
-  config.hass.botty.cleanRoom = lib.mapAttrs (slug: _: [
-    {
-      action = "input_boolean.turn_off";
-      target.entity_id = zoneToggles;
-    }
-    {
-      action = "input_boolean.turn_on";
-      target.entity_id = zoneBool slug;
-    }
-    { action = e.script.botty_reinigung; }
-  ]) cfg.zones;
-
-  config.hass.scripts.botty_wiederholungen = lib.mkIf (cfg.zones != { }) {
-    alias = "Botty Wiederholungen";
-    icon = "mdi:repeat";
-    sequence = [
-      {
-        "if" = [
+      hass.scripts.botty_wiederholungen = {
+        alias = "Botty Wiederholungen";
+        icon = "mdi:repeat";
+        sequence = [
           {
-            condition = "numeric_state";
-            entity_id = e.input_number.botty_wiederholungen;
-            below = maxRepeats;
+            "if" = [
+              {
+                condition = "numeric_state";
+                entity_id = e.input_number.botty_wiederholungen;
+                below = maxRepeats;
+              }
+            ];
+            "then" = [
+              {
+                action = "input_number.increment";
+                target.entity_id = e.input_number.botty_wiederholungen;
+              }
+            ];
+            "else" = [
+              {
+                action = "input_number.set_value";
+                data.value = 1;
+                target.entity_id = e.input_number.botty_wiederholungen;
+              }
+            ];
           }
         ];
-        "then" = [
+      };
+
+      hass.scripts.botty_reinigung = {
+        alias = "Botty Reinigung";
+        icon = "mdi:robot-vacuum";
+        sequence = [
           {
-            action = "input_number.increment";
-            target.entity_id = e.input_number.botty_wiederholungen;
+            "if" = [
+              {
+                condition = "and";
+                conditions = map (entity_id: {
+                  condition = "state";
+                  inherit entity_id;
+                  state = "off";
+                }) zoneToggles;
+              }
+            ];
+            "then" = [
+              (vacuumCmd {
+                command = "app_segment_clean";
+                params = [ { segments = cfg.rooms; } ];
+              })
+            ];
+            "else" = [
+              (vacuumCmd {
+                command = "app_zoned_clean";
+                params = zonedCleanParams;
+              })
+            ];
           }
-        ];
-        "else" = [
+          {
+            action = "input_boolean.turn_off";
+            target.entity_id = zoneToggles;
+          }
           {
             action = "input_number.set_value";
             data.value = 1;
             target.entity_id = e.input_number.botty_wiederholungen;
           }
         ];
-      }
-    ];
-  };
-
-  config.hass.scripts.botty_reinigung = lib.mkIf (cfg.zones != { }) {
-    alias = "Botty Reinigung";
-    icon = "mdi:robot-vacuum";
-    sequence = [
-      {
-        "if" = [
-          {
-            condition = "and";
-            conditions = map (entity_id: {
-              condition = "state";
-              inherit entity_id;
-              state = "off";
-            }) zoneToggles;
-          }
-        ];
-        "then" = [
-          (vacuumCmd {
-            command = "app_segment_clean";
-            params = [ { segments = cfg.rooms; } ];
-          })
-        ];
-        "else" = [
-          (vacuumCmd {
-            command = "app_zoned_clean";
-            params = zonedCleanParams;
-          })
-        ];
-      }
-      {
-        action = "input_boolean.turn_off";
-        target.entity_id = zoneToggles;
-      }
-      {
-        action = "input_number.set_value";
-        data.value = 1;
-        target.entity_id = e.input_number.botty_wiederholungen;
-      }
-    ];
-  };
+      };
+    })
+  ];
 }
