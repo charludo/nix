@@ -5,20 +5,14 @@ let
   inherit (voice) area;
   inherit (r) callService;
 
-  # `text`: what about and when, as said.
   lists.remembrance_text.wildcard = true;
 in
 {
   hass.voice.intents = {
-    # "Erinnere mich morgen um 10 Uhr vormittags an xyz", "Erinnerung an
-    # xyz am 17. April um 5 Uhr nachmittags", "Erinnerung für xyz in 10
-    # Minuten": the time Duckling reads, what about is the rest. A day
-    # without a time: 9:00 that day.
     ErinnerungStellen = {
       sentences = [
         "Erinnere mich {remembrance_text:text}"
         "Erinnerung {remembrance_text:text}"
-        # "Stelle eine Erinnerung für in drei Tagen mit <was>".
         "(Stelle|Erstelle) [mir] eine Erinnerung {remembrance_text:text}"
       ];
       inherit lists;
@@ -56,8 +50,6 @@ in
           text = "{{ {'no summary': 'Woran soll ich dich erinnern?', 'no time': 'Wann?'}[action_response.reason] | default('') }}";
         };
       };
-      # What is missing, said after what is there: "Erinnere mich morgen um 10
-      # Uhr" + "Zahnarzt", or "Erinnere mich an Zahnarzt" + "morgen um 10 Uhr".
       answers.erinnerung_was_wann = [
         {
           sentences = [ "{remembrance_text:antwort}" ];
@@ -66,8 +58,6 @@ in
       ];
     };
 
-    # "Was steht an" (today), "Was steht <wann> an": "morgen", "Dienstag",
-    # "nächsten Samstag", "am 17. April", "nächste Woche".
     ErinnerungenHeute = {
       sentences = [
         "Was steht an"
@@ -116,8 +106,6 @@ in
       };
     };
 
-    # "Erinnerung an <was/wann> löschen", "Lösche [die|meine] Erinnerung an
-    # <was/wann>": what about ("den Zahnarzt"), when ("morgen um 9"), or both.
     ErinnerungLoeschen = {
       sentences = [
         "Erinnerung an {remembrance_text:text} löschen"

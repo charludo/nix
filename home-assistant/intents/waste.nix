@@ -21,11 +21,6 @@ let
     }) collections
   );
 
-  # Bags go out the evening before: a day is a Mülltag for a collection that is
-  # on it (abgeholt) or on the next day (muss raus). Defines `e`: known
-  # collections sorted by date, each with `d` (date), `n` (days from today) and
-  # `raus` (it is shown on the day before its `d`), plus the macros used to
-  # phrase them.
   prelude = ''
     ${voice.jinja}
     {%- macro wann(d) -%}
@@ -36,13 +31,11 @@ let
       {%- else -%}am {{ wochentag(d) }}, den {{ d.day }}. {{ monat(d) }}
       {%- endif -%}
     {%- endmacro -%}
-    {#- "der Restmüll muss heute raus" / "Papier und Plastik werden am Montag abgeholt" -#}
     {%- macro status(x) -%}
       {%- if x.raus -%}{{ x.subj }} {{ x.muss }} {{ wann(x.d - timedelta(days=1)) }} raus
       {%- else -%}{{ x.subj }} {{ x.wird }} {{ wann(x.d) }} abgeholt
       {%- endif -%}
     {%- endmacro -%}
-    {#- Verb-second form after "Allerdings": "muss heute der Restmüll raus" -#}
     {%- macro statusInv(x) -%}
       {%- if x.raus -%}{{ x.muss }} heute {{ x.subj }} raus
       {%- else -%}{{ x.wird }} heute {{ x.subj }} abgeholt
@@ -70,8 +63,7 @@ let
   outdated = "Ich kenne keine Abholtermine mehr, der Müllkalender muss aktualisiert werden.";
   missing = "Ich finde den Müllkalender nicht, die Einrichtung muss geprüft werden.";
 
-  # One sentence per name of the collection: with all names in one pattern
-  # most of them were cut off.
+  # One sentence per alias: with all names in one pattern most get cut off.
   perAlias = c: patterns: lib.concatMap (alias: map (p: p alias) patterns) c.aliases;
 
   continuations = [
@@ -85,8 +77,6 @@ let
     command = "Wann ist ${lib.head c.aliases}";
   }) collections;
 
-  # "Ist [am 3. Januar|morgen|heute] Müll": what was said is read by Duckling,
-  # the collections' calendars say what is collected then.
   lists.muell_wann.wildcard = true;
 
   readDays =
@@ -127,13 +117,6 @@ let
       kalender = "{{ kalender }}";
     };
 
-  # Defines `von`/`bis` (first and last day asked for), `heute` (just today,
-  # answered from the sensors), `fehlt` (a collection's calendar is not there),
-  # `noetig` (last day a calendar has to know to rule out a collection) and
-  # `days`, shaped like `e`: the collections on the days of the range that are
-  # still to come. A single day also gets the collections of the next day, as
-  # `raus`; a longer range lists the collection dates only. A calendar lists
-  # the end day too, hence the filter.
   inRange = ''
     {%- set von = as_datetime(res.von).date() -%}
     {%- set bis = as_datetime(res.bis).date() -%}

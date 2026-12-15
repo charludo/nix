@@ -7,16 +7,11 @@ let
 
   fuerWieLange = "Für wie lange?";
 
-  # `label`: a timer's name as said ("Nudel", "60 Minuten", "Eine Stunde");
-  # `text`: a duration as said.
   lists = {
     timer_label.wildcard = true;
     remembrance_text.wildcard = true;
   };
 
-  # Steps: the timer as said in `label` ("Nudel", "5 Minuten"), into
-  # `timer_label` and `timer_duration`: a duration names it by its set
-  # duration, anything else by its label. Nothing said: the only timer.
   readTimerName = [
     {
       variables = {
@@ -32,7 +27,6 @@ let
       ];
     }
   ];
-  # The answer to "Welchen Timer meinst du?": "den Nudel-Timer", "den 5 Minuten".
   whichTimer = [ "[den|die|das] {timer_label:label} [Timer]" ];
 
   timer = {
@@ -41,14 +35,11 @@ let
     inherit area;
   };
 
-  # Steps: the duration in `text` into `seconds`; none: stop.
   readDuration = voice.read "duckling" [ "duration" ] "{{ text }}" ++ [
     { variables.seconds = voice.seconds "duckling"; }
     (voice.stopIf "{{ seconds is none }}" "no duration")
   ];
 
-  # Speech for a timer action: `ok` (Jinja; `t` is the timer) on success,
-  # the shared answers otherwise.
   speak = ok: ''
     ${r.jinja}
     {%- set res = action_response -%}
@@ -62,10 +53,6 @@ let
     {%- endif -%}
   '';
 
-  # "[<name>] Timer um <duration> <verb>", "<Imperative> den [<name>] Timer
-  # um <duration>"; any duration Duckling reads, `delta` the signed change.
-  # The timer keeps its name: "the 20 minute timer" stays that. Several timers:
-  # asks which one (answer set `set`).
   adjust =
     {
       verbs,
@@ -100,8 +87,6 @@ let
       ];
     };
 
-  # "Stelle einen Timer": asks `question` (answer set `set`), then runs `command`
-  # with the duration said.
   askDuration =
     {
       question,
@@ -121,8 +106,7 @@ let
       answers.${set} = [
         {
           sentences = [
-            # Without "für|auf": an optional or second pattern read "Fünf" as
-            # "für" and kept only "Minuten". Duckling skips a leading "für".
+            # No "für|auf": an optional pattern reads "Fünf" as "für".
             "{remembrance_text:text}"
           ];
           inherit command;
@@ -142,18 +126,10 @@ in
       command = "Timer auf {text}";
     };
 
-    # "10 Minuten Timer[, ab jetzt]", "10 Minuten, ab jetzt", "Stelle einen
-    # Timer auf 10 Minuten", "[Nudel] Timer (auf|für) 10 Minuten [starten]":
-    # any duration Duckling reads ("anderthalb Stunden", "3,5 Minuten").
-    # Said without a duration (chatter caught by a pattern), nothing starts.
-    # "Nudeltimer" (one word) works too: closest_intent splits the compound.
     TimerStellen = {
       sentences = [
-        # "auf"/"für" required: "<name> Timer <text>" and "Timer <text>" took
-        # any sentence containing "Timer" ("Verlängere den Timer um …"
-        # started a timer).
+        # "auf|für" required: else any sentence containing "Timer" matches.
         "{timer_label:label} Timer (auf|für) {remembrance_text:text} [starten]"
-        # "Setze einen Timer auf drei Minuten" named the timer "setze 1".
         "(Stelle|Setze) [einen] Timer (auf|für) {remembrance_text:text}"
         "Mach [einen] Timer (auf|für) {remembrance_text:text}"
         "Timer (auf|für) {remembrance_text:text} [starten]"
@@ -239,7 +215,6 @@ in
       command = "Verkürze den {label?} Timer um {text}";
     };
 
-    # Without a name, the only timer (several: asks which one).
     TimerLoeschen = {
       sentences = [
         "{timer_label:label} Timer (löschen|abbrechen|beenden)"
@@ -270,7 +245,6 @@ in
       };
     };
 
-    # Without a name, all timers.
     TimerRestzeit = {
       sentences = [
         "Wie lang[e] noch auf dem {timer_label:label} Timer"
@@ -278,10 +252,8 @@ in
         "Wie lang[e] (ist|läuft) [noch] der {timer_label:label} Timer [noch]"
         "Wie lang[e] noch"
         "Wann geht [mein|der] Timer"
-        # "Wie lang ist mein Timer?" went to TimerStellen ("{text} Timer").
         "Wie lang[e] (ist|läuft) [noch] (mein|der) Timer"
         "Wie lang[e] läuft (mein|der) Timer noch"
-        # "Wie lange geht der Timer?" went to TimerStellen as well.
         "Wie lang[e] geht (mein|der) Timer [noch]"
       ];
       inherit lists;

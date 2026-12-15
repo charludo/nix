@@ -7,8 +7,7 @@ let
 
   fuerWann = "Für wann?";
 
-  # `text`: when, as said ("um 7", "morgen um 6:30", "für Samstag").
-  # Prepositions stay in it: "7" alone isn't a time.
+  # Prepositions stay in `text`: "7" alone isn't a time.
   lists = r.repeatLists // {
     remembrance_text.wildcard = true;
     wecker_sanft.values = [
@@ -19,22 +18,11 @@ let
     wecker_wunsch.wildcard = true;
   };
 
-  # "sanft", "mit Musik" (the default wake-up playlist) or a request for
-  # mallard, resolved when the alarm rings. Passed on as the alarm's
-  # description, which the ring script reads ("Sanft", "Musik", "Musik:
-  # <request>"). Slots, as the script only sees what a slot caught.
   description = ''
     {%- set music = 'Musik: ' ~ wecker_wunsch if wecker_wunsch is defined else ('Musik' if wecker_musik is defined else "") -%}
     {{- ['Sanft' if wecker_sanft is defined else "", music] | select | join('\n') -}}
   '';
 
-  # Delete alarms as said (see `WeckerLoeschen`). `mode`: `all` for "alle
-  # Wecker …", `ask` asks "only the next, or the series?" when one of the
-  # alarms repeats, `next` skips the next occurrence, `series` deletes the
-  # repeating alarms of that time with all their occurrences, `every` is
-  # `series` for a clock time and `all` without one.
-  # Alarms named by a time or by days go together: every alarm at 7 for
-  # "Wecker um 7 löschen".
   deleteAlarms =
     mode: sentences:
     let
@@ -185,10 +173,6 @@ let
 in
 {
   hass.voice.intents = {
-    # "[Stelle einen] [sanften] Wecker [werktags] [auf|für] <wann>", "Weck
-    # mich [montags] [um|am] <wann> [sanft] [mit Musik|mit der Playlist
-    # <playlist>]": the time Duckling reads, the repeat from the day slots.
-    # Gentle only when said.
     WeckerStellen = {
       sentences = [
         "(Stelle|Stell|Setze|Setz|Mach) [einen] Wecker"
@@ -243,13 +227,6 @@ in
       ];
     };
 
-    # "Wecker [für|um] <wann> löschen", "<wann> Wecker löschen", "Wecker
-    # werktags um 6 löschen". With days, every alarm on exactly those days
-    # (at that time); otherwise the occurrence on that day (a one-off alarm
-    # is gone). Also verb first: "Lösche meinen 7 Uhr morgens Wecker".
-    # An alarm that repeats: asks whether only the next occurrence or the
-    # series goes. Without a clock time: asks for it; "alle" deletes the
-    # alarms of that day (`WeckerAlleLoeschen`).
     WeckerLoeschen = deleteAlarms "ask" [
       "Wecker {remembrance_text:text} löschen"
       "Wecker ${r.repeatSlots} {remembrance_text:text} löschen"
@@ -258,7 +235,6 @@ in
       "(Lösche|Lösch) [den|meinen] Wecker {remembrance_text:text}"
       "(Lösche|Lösch) [den|meinen] Wecker ${r.repeatSlots} {remembrance_text:text}"
     ];
-    # The answers to `WeckerLoeschen`'s question, as a command of their own.
     WeckerNaechsterLoeschen = deleteAlarms "next" [
       "Lösche nur den nächsten Wecker {remembrance_text:text}"
     ];
@@ -268,7 +244,6 @@ in
     WeckerJedenLoeschen = deleteAlarms "every" [
       "Lösche alle Wecker samt Serie {remembrance_text:text}"
     ];
-    # "Alle Wecker für morgen löschen", "Alle Wecker werktags löschen".
     WeckerAlleLoeschen = deleteAlarms "all" [
       "Alle Wecker {remembrance_text:text} löschen"
       "Alle Wecker ${r.repeatSlots} löschen"

@@ -34,7 +34,6 @@ let
   cond = expr: "{{ ${builtins.toJSON conditions}.get(${expr}, ${expr}) }}";
 
   weekday = expr: "{{ wochentag(as_local(as_datetime(${expr}))) }}";
-  # A day of a daily forecast `d`: "Montag: sonnig, 3 bis 12 Grad."
   tagesVorhersage = "${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.";
   bisZu =
     hi: lo: "{{ W }} werden es bis zu ${num hi} Grad bei einer Tiefsttemperatur von ${num lo} Grad.";
@@ -46,20 +45,10 @@ let
     {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
   '';
 
-  # When a question is about ("morgen", "heute Morgen um 4", "am
-  # Wochenende", "heute Nacht"), read by Duckling (`duckling.time`), about
-  # the past for the questions in the past tense ("um 4" at 14:00 is then
-  # 4:00, not 16:00). Unsaid: today. Now ("jetzt", "gerade") or no time in
-  # it (the wildcard also takes "Wie ist das Wetter? Oh fuck."): what the
-  # sensors measure now.
   wannSlot.wann.wildcard = true;
 
-  # Duckling reads "heute Nacht" as the coming night, so in the past tense
-  # the last one is meant. Its nights end at 9:00, so before that "letzte
-  # Nacht" is the one before the night still going on: "heute Nacht" then,
-  # which in the past tense is the latest night that has begun, and "vorletzte
-  # Nacht" is Duckling's "letzte". Without an answer (Duckling unreachable)
-  # the variable gets an invalid one, which the speech reports.
+  # Duckling reads "heute Nacht" as the coming night and ends nights at 9:00;
+  # the past tense needs the night before.
   readWann =
     past: variable:
     let
@@ -81,8 +70,6 @@ let
           "{{ ${variable} | default({'status': 'invalid', 'reason': 'duckling unavailable'}) }}";
       }
     ];
-  # A Jinja condition: the reading `v` of `wann` has no usable time, so the
-  # answer guesses (today, or now).
   guessed = v: "${v}.status != 'ok' and ${v}.reason in ['no time', 'vague time']";
   parseWann =
     past:
@@ -98,11 +85,9 @@ let
         };
       }
     ];
-  # As the answer starts: what was said ("Heute Nacht war es …").
   wannText = "{%- set W = cap(wann | default('heute', true) | trim) -%}";
 
-  # What the weather station measures, as the recorder's statistics have it
-  # (clouds: the forecast entity's; the station has no sensor for them).
+  # Recorder statistics; clouds come from the forecast entity (no station sensor).
   measured = {
     inherit (local) temperature humidity;
     wind = local.wind_speed;
@@ -110,11 +95,8 @@ let
     rain = local.precipitation;
     clouds = s.bewolkung;
   };
-  # The current values the weather entity reports; unknown while the station is silent.
   messung = name: "(state_attr('${w}', '${name}') | float(none))";
 
-  # Each of `types` (hourly, daily) of the weather entity as a variable of that
-  # name: its list of forecasts, empty if the entity did not answer.
   getForecasts =
     types:
     lib.concatMap (type: [
@@ -130,21 +112,13 @@ let
       }
     ]) types;
 
-  # What every answer of `weatherAction` carries: the reading of `wann` and
-  # what it made of it.
   answered = {
     w = "{{ w }}";
     geraten = "{{ geraten }}";
     jetzt = "{{ jetzt }}";
   };
 
-  # The past (what was asked about has begun, and is over unless asked in
-  # the past tense: "Wie ist das Wetter heute früh" in the afternoon) from
-  # the recorder's statistics: hourly, 5-minute ones for a point in time
-  # while they are kept (more overflow the template copying them into the
-  # response). A point in time ("um 4") is read as the hour from it (the
-  # rain in it). Responds {w, s}; without `s`, {w, hourly, daily} for the
-  # speech to forecast from.
+  # 5-minute statistics only for a point in time: more overflow the response copy.
   weatherAction =
     past:
     parseWann past
@@ -195,16 +169,8 @@ let
     ]
     ++ respond (answered // { s = "{{ s.statistics }}"; });
 
-  # Statistics rows of the statistic `id`, empty if it has none.
   rowsOf = id: "(S.get('${id}') or [])";
 
-  # What each aspect (wetter, temperatur, regen, wind) of a weather answer
-  # says, as Jinja for the speech skeletons below: `measured` is the series of
-  # the past without which there are no measurements, `past` how it was at a
-  # point in time (`punkt`) or over a stretch (`range`), `future` how it will
-  # be (`keine`: what is missing, if not just "Vorhersage"), `current` how it
-  # is now. `temperatur_art` (min / max) says what a temperature question is
-  # after.
   aspects = rec {
     wetter = {
       measured = "means.t";
@@ -341,7 +307,6 @@ let
     };
   };
 
-  # How it was: `aspect` is wetter, temperatur, regen or wind.
   pastSpeech = aspect: ''
     {%- set S = r.s -%}
     {%- set T = ${rowsOf measured.temperature} -%}
@@ -374,9 +339,6 @@ let
     {%- endif -%}
   '';
 
-  # How it will be, from the weather entity's forecasts: a point in time from
-  # the hourly forecast nearest to it, a stretch within a day from its hours, a
-  # day from the daily forecast, several days day by day.
   futureSpeech = aspect: ''
     {%- set start = [von, now()] | max -%}
     {%- set fc = namespace(m=none, d=999999, f=none, hs=[], ds=[]) -%}
@@ -430,7 +392,6 @@ let
     {%- endif -%}
   '';
 
-  # How it is now, from the weather entity (rain: the station's sensors).
   currentSpeech = aspect: ''
     {%- set t = ${messung "temperature"} -%}{%- set v = ${messung "wind_speed"} -%}{%- set g = ${messung "wind_gust_speed"} -%}{%- set gefuehlt = ${messung "apparent_temperature"} -%}
     {%- set rate = states('${s.rain_rate}') | float(0) -%}
@@ -438,11 +399,7 @@ let
     ${aspects.${aspect}.current}
   '';
 
-  # "Und morgen?", "Und wie windig?", "Und wird es dann regnen?": a time
-  # continues the aspect asked about, an aspect keeps the time asked about
-  # (and the tense). After the current-weather intents (`current`) there is
-  # no time to keep. Only whole phrases switch the aspect: a bare "Regen"
-  # was a better fuzzy match for "morgen" than the time itself.
+  # Only whole phrases switch the aspect: a bare "Regen" fuzzy-matches "morgen" better.
   aspectCommand =
     past: aspect: art: when:
     lib.trim
@@ -587,7 +544,6 @@ let
       };
     };
 
-  # Warm or cold: the highest or the lowest temperature.
   temperaturArt.temperatur_art.values = [
     {
       "in" = "warm";
@@ -599,9 +555,7 @@ let
     }
   ];
 
-  # Sunrise and sunset on any day: the sunrise equation
-  # (https://en.wikipedia.org/wiki/Sunrise_equation), within a minute or two
-  # of the sun integration's astral; its own times for the days they are on.
+  # Sunrise equation (https://en.wikipedia.org/wiki/Sunrise_equation): any day.
   sunJinja = ''
     {%- macro sonne(d, auf) -%}
       {%- set rad = pi / 180 -%}
@@ -675,9 +629,7 @@ in
 
     WetterWoche = {
       sentences = [
-        # "ist" and "sieben": "Wie ist das Wetter in den nächsten sieben
-        # Tagen?" went to WeckerStellen, "Sieben Tage Wetter?" to a 168-hour
-        # timer ("{text} Timer" and "Wecker {text}" take anything).
+        # "ist" and "sieben" required: "{text} Timer" and "Wecker {text}" take anything.
         "Wie (wird|ist) das Wetter (diese Woche|in den nächsten [sieben|7] Tagen|die nächste Woche)"
         "Wettervorhersage [für die nächsten [sieben|7] Tage]"
         "(Sieben|7) Tage[s] Wetter[vorhersage]"
@@ -726,11 +678,6 @@ in
       script.speech.text = jinja + currentSpeech "regen";
     };
 
-    # Any time Duckling reads: "morgen", "um 18 Uhr", "in drei Stunden",
-    # "am Wochenende", "heute Nacht". ("Wie ist das Wetter in dreieinhalb
-    # Stunden" once set an alarm.) Now and without a time: the
-    # sensors (WetterHeute, WetterWindAktuell, RegenAktuell), but "Wie wird
-    # das Wetter": today's forecast.
     Wetter = weatherIntent {
       aspect = "wetter";
       past = false;
@@ -746,8 +693,7 @@ in
       lists = temperaturArt;
       sentences = [
         "Wie {temperatur_art} wird es [{wann}]"
-        # Not the list: a time after a list slot at the end is lost to the
-        # variant without it (closest_intent scores both the same).
+        # Not the list: a time after a trailing list slot is lost to the variant without it.
         "Was ist die (Höchsttemperatur|Tiefsttemperatur) [{wann}]"
       ];
     };
@@ -756,8 +702,7 @@ in
       aspect = "regen";
       past = false;
       sentences = [
-        # Also without the slot: STT's "Wird es heute reden?", "Ist es heute
-        # Reden?" fit these better.
+        # Also without the slot: STT hears "Wird es heute reden?".
         "(Wird|Gibt) es heute [noch] (regnen|Regen)"
         "Regnet es heute [noch]"
         "(Wird|Gibt) es [{wann}] [noch] (regnen|Regen)"
@@ -774,8 +719,6 @@ in
       ];
     };
 
-    # From the weather station's history: "Wie war das Wetter heute Morgen
-    # um 4 Uhr", "Wie kalt war es heute Nacht" (the lowest temperature).
     WetterWar = weatherIntent {
       aspect = "wetter";
       past = true;
@@ -812,8 +755,6 @@ in
       ];
     };
 
-    # Without a day: the next one ("Wann geht die Sonne auf" in the evening:
-    # tomorrow's).
     Sonnenaufgang = sunIntent {
       rising = true;
       past = false;
