@@ -17,10 +17,12 @@ let
     )
   );
 
-  # Alarms with a "Musik: <request>" line in their description wake up to
-  # what mallard plays for it (`wake_playlist`; just "Musik": the default
-  # playlist) instead of the chime, on the Sonos's Music Assistant player.
-  musicPlayer = lib.listToAttrs (map (s: lib.nameValuePair s.sonos s.player) config.hass.speakers);
+  # The Music Assistant player of a Sonos, the speaker itself if it has none.
+  playerOf =
+    speaker:
+    "${
+      builtins.toJSON (lib.listToAttrs (map (s: lib.nameValuePair s.sonos s.player) config.hass.speakers))
+    }.get(${speaker}, ${speaker})";
   playlistOf = "${lib.ha.remembrance.jinja}{{ wake_playlist(description | default(\"\", true)) }}";
   # "Sanft" alarms: set as "Weck mich …".
   gentleOf = "${lib.ha.remembrance.jinja}{{ wake_gentle(description | default(\"\", true)) }}";
@@ -315,7 +317,7 @@ in
       # Nix sorts the keys of a variables block, so a variable that reads another one goes in a later step.
       {
         variables = {
-          player = "{{ ${builtins.toJSON musicPlayer}.get(target, target) }}";
+          player = "{{ ${playerOf "target"} }}";
           timers = "{{ items | selectattr('kind', 'eq', 'timer') | list }}";
           alarms = "{{ items | selectattr('kind', 'eq', 'alarm') | list }}";
           spoken = "{{ items | selectattr('kind', 'eq', 'reminder') | list }}";
@@ -415,7 +417,7 @@ in
         target.entity_id = ''
           {%- set ns = namespace(players=[]) -%}
           {%- for speaker in speakers -%}
-            {%- set ns.players = ns.players + [${builtins.toJSON musicPlayer}.get(speaker, speaker)] -%}
+            {%- set ns.players = ns.players + [${playerOf "speaker"}] -%}
           {%- endfor -%}
           {{ ns.players }}
         '';
