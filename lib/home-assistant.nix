@@ -56,9 +56,9 @@ rec {
   # use no underscores and want each piece capitalised.
   mkTitleSlug =
     name:
-    lib.concatMapStrings (
-      p: if p == "" then "" else (lib.toUpper (builtins.substring 0 1 p)) + (builtins.substring 1 (-1) p)
-    ) (lib.splitString "_" (mkSlug name));
+    lib.concatMapStrings (p: lib.toUpper (builtins.substring 0 1 p) + builtins.substring 1 (-1) p) (
+      lib.splitString "_" (mkSlug name)
+    );
 
   subEntityDomains = {
     binary_sensor = "binary_sensor";
