@@ -173,15 +173,15 @@ let
   '';
   # The playlist an alarm wakes up to instead of the chime: what mallard plays
   # for the request of its "Musik: <request>" line (just "Musik": the default
-  # playlist), "" if none.
+  # playlist), "" if none. The `(?!\w)` is not `\b`: Jinja reads `\b` in a
+  # string as a backspace.
   wakePlaylist = ''
     {%- macro wake_playlist(description) -%}
       {%- set m = (description or "") | regex_findall('(?im)^\s*musik(?!\w)\s*:?\s*(.*?)\s*$') -%}
       {{- (m[0] or "${defaultWakePlaylist}") if m else "" -}}
     {%- endmacro -%}
   '';
-  # "1" if the alarm gets louder over time ("Sanft" line), "" if it rings at one
-  # volume
+  # "1" if the alarm gets louder over time ("Sanft" line), else ""
   wakeGentle = ''
     {%- macro wake_gentle(description) -%}
       {{- "1" if (description or "") | regex_search('(?im)^\s*sanft\s*$') else "" -}}
