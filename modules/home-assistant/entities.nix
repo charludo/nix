@@ -39,6 +39,7 @@ in
       ${domain} = lib.mapAttrs (slug: _: "${domain}.${slug}") source;
     }) (lib.ha.registriesByDomain cfg.devices // { script = cfg.scripts; })
     ++ [
+      # HA names an automation's entity after its alias, not its key.
       { automation = lib.mapAttrs (_: a: "automation.${mkSlug a.alias}") cfg.automations; }
 
       {
