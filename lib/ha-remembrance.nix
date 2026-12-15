@@ -180,8 +180,8 @@ let
       {{- (m[0] or "${defaultWakePlaylist}") if m else "" -}}
     {%- endmacro -%}
   '';
-  # "1" if the alarm gets louder gently ("Sanft" line), "" if it rings at
-  # full volume
+  # "1" if the alarm gets louder over time ("Sanft" line), "" if it rings at one
+  # volume
   wakeGentle = ''
     {%- macro wake_gentle(description) -%}
       {{- "1" if (description or "") | regex_search('(?im)^\s*sanft\s*$') else "" -}}
