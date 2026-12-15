@@ -8,7 +8,7 @@ index 47b379c..bfbc4c4 100644
  pub mod treble;
 +pub mod trim;
 diff --git a/crates/pocket-tts-wyoming/src/server.rs b/crates/pocket-tts-wyoming/src/server.rs
-index ed0d1b9..4495ffb 100644
+index ed0d1b9..148ded1 100644
 --- a/crates/pocket-tts-wyoming/src/server.rs
 +++ b/crates/pocket-tts-wyoming/src/server.rs
 @@ -418,11 +418,13 @@ pub fn run(settings: Settings) -> Result<()> {
@@ -17,20 +17,20 @@ index ed0d1b9..4495ffb 100644
      let mut treble=crate::treble::Stream::new(s.settings.treble_db,s.settings.treble_hz);
 -    let mut emit=|bytes|treble.push(bytes,&mut emit);
 +    let mut trim=crate::trim::Stream::new(s.settings.trim_silence_db);
-+    let mut after_trim=|bytes|trim.push(bytes,&mut emit);
-+    let mut after_treble=|bytes|treble.push(bytes,&mut after_trim);
++    let mut trim_stage=|bytes|trim.push(bytes,&mut emit);
++    let mut treble_stage=|bytes|treble.push(bytes,&mut trim_stage);
      let mut speed=crate::speed::Stream::new(s.settings.speed)?;
 -    let mut stats=engine.synthesize(&job.text,&voice,42,&job.cancel,&s.stop,&mut |bytes|speed.push(bytes,&mut emit),&mut event)?;
 -    speed.finish(&mut emit)?; stats.samples=speed.samples();stats.chunks=speed.chunks;
 -    drop(emit);
-+    let mut stats=engine.synthesize(&job.text,&voice,42,&job.cancel,&s.stop,&mut |bytes|speed.push(bytes,&mut after_treble),&mut event)?;
-+    speed.finish(&mut after_treble)?; drop(after_treble); drop(after_trim); trim.finish(&mut emit)?; stats.samples=trim.samples;stats.chunks=trim.chunks;
++    let mut stats=engine.synthesize(&job.text,&voice,42,&job.cancel,&s.stop,&mut |bytes|speed.push(bytes,&mut treble_stage),&mut event)?;
++    speed.finish(&mut treble_stage)?; drop(treble_stage); drop(trim_stage); trim.finish(&mut emit)?; stats.samples=trim.samples;stats.chunks=trim.chunks;
 +    s.log.event("info","trim_complete",Some(job.id),json!({"threshold_db":s.settings.trim_silence_db,"trimmed_ms":trim.trimmed_samples as f64*1000.0/24000.0}));
      s.log.event("info","treble_complete",Some(job.id),json!({"gain_db":s.settings.treble_db,"frequency_hz":s.settings.treble_hz,"limited_samples":treble.limited_samples}));
      s.log.event("info","speed_complete",Some(job.id),json!({"speed":s.settings.speed,"method":if s.settings.speed==1.0{"identity"}else{"streaming_wsola"},"peak_buffer_samples":speed.peak_buffer_samples}));
      Ok(stats)
 diff --git a/crates/pocket-tts-wyoming/src/settings.rs b/crates/pocket-tts-wyoming/src/settings.rs
-index 97ee5b9..0ce76cc 100644
+index 97ee5b9..26296e3 100644
 --- a/crates/pocket-tts-wyoming/src/settings.rs
 +++ b/crates/pocket-tts-wyoming/src/settings.rs
 @@ -13,6 +13,7 @@ pub struct Settings {
@@ -41,46 +41,38 @@ index 97ee5b9..0ce76cc 100644
      pub host: String,
      pub port: u16,
      pub voice_cache_bytes: usize,
-@@ -93,6 +94,7 @@ impl Settings {
+@@ -93,6 +94,13 @@ impl Settings {
                  3000.0,
                  500.0..=10000.0,
              )?,
-+            trim_silence_db: crate::trim::parse(env::var("POCKET_TTS_TRIM_SILENCE_DB").ok().as_deref())?,
++            trim_silence_db: env::var("POCKET_TTS_TRIM_SILENCE_DB")
++                .ok()
++                .filter(|v| !v.is_empty())
++                .map(|v| {
++                    crate::treble::parse("POCKET_TTS_TRIM_SILENCE_DB", Some(&v), 0.0, -80.0..=-10.0)
++                })
++                .transpose()?,
              host: value("WYOMING_HOST", "0.0.0.0"),
              port: value("WYOMING_PORT", "10204")
                  .parse()
 diff --git a/crates/pocket-tts-wyoming/src/trim.rs b/crates/pocket-tts-wyoming/src/trim.rs
 new file mode 100644
-index 0000000..e7f4d4a
+index 0000000..7b2c132
 --- /dev/null
 +++ b/crates/pocket-tts-wyoming/src/trim.rs
-@@ -0,0 +1,153 @@
-+//! Drops the silence in front of the first audible sample, after treble and speed. Audio is held back
-+//! until a sample reaches the threshold, then sent from `PREROLL` before it.
-+//! If nothing reaches the threshold within `MAX_HOLD`, everything held is sent
+@@ -0,0 +1,159 @@
++//! Drops the silence in front of the first audible sample. Audio is held back
++//! until a sample reaches the threshold, then sent from `PREROLL` before it. If
++//! the first such sample lies beyond `MAX_HOLD`, everything held is sent
 +//! unchanged, so a very quiet voice is never cut. Without a threshold, all
 +//! audio passes through.
-+use anyhow::{Context, Result, ensure};
++use anyhow::{Result, ensure};
 +
 +const RATE: usize = 24000;
 +const PREROLL: usize = RATE * 30 / 1000;
-+const MAX_HOLD: usize = RATE * 400 / 1000;
++const MAX_HOLD: usize = RATE * 600 / 1000;
 +/// The consumer in `server` rejects longer chunks.
 +const MAX_CHUNK: usize = 3840;
-+
-+pub fn parse(value: Option<&str>) -> Result<Option<f64>> {
-+    let Some(s) = value.filter(|v| !v.is_empty()) else {
-+        return Ok(None);
-+    };
-+    let db: f64 = s
-+        .parse()
-+        .with_context(|| format!("POCKET_TTS_TRIM_SILENCE_DB={s:?}: expected a number in -80..=-10"))?;
-+    ensure!(
-+        (-80.0..=-10.0).contains(&db),
-+        "POCKET_TTS_TRIM_SILENCE_DB={s:?}: expected a number in -80..=-10"
-+    );
-+    Ok(Some(db))
-+}
 +
 +pub struct Stream {
 +    threshold: Option<i32>,
@@ -112,9 +104,9 @@ index 0000000..e7f4d4a
 +            .chunks_exact(2)
 +            .position(|b| (i16::from_le_bytes([b[0], b[1]]) as i32).abs() >= threshold);
 +        let start = match onset {
-+            Some(i) => i.saturating_sub(PREROLL),
-+            None if self.held.len() / 2 >= MAX_HOLD => 0,
-+            None => return Ok(()),
++            Some(i) if i < MAX_HOLD => i.saturating_sub(PREROLL),
++            _ if self.held.len() / 2 >= MAX_HOLD => 0,
++            _ => return Ok(()),
 +        };
 +        self.threshold = None;
 +        self.trimmed_samples = start;
@@ -179,7 +171,7 @@ index 0000000..e7f4d4a
 +    }
 +
 +    #[test]
-+    fn keeps_everything_when_the_voice_is_quiet() {
++    fn sends_everything_when_the_onset_is_past_the_cap() {
 +        let x = with_lead(MAX_HOLD + 4000, 3000);
 +        assert_eq!(run(Some(-35.0), &x).0, x);
 +    }
@@ -206,5 +198,25 @@ index 0000000..e7f4d4a
 +    fn flushes_short_silent_audio_at_the_end() {
 +        let x = vec![3; 2000];
 +        assert_eq!(run(Some(-35.0), &x).0, x);
++    }
++
++    #[test]
++    fn trims_an_onset_just_inside_the_cap() {
++        let x = with_lead(MAX_HOLD - 1, 3000);
++        assert_eq!(run(Some(-35.0), &x).0, x[MAX_HOLD - 1 - PREROLL..]);
++    }
++
++    #[test]
++    fn sends_everything_for_an_onset_at_the_cap_in_the_crossing_chunk() {
++        let x = with_lead(MAX_HOLD, 3000);
++        assert_eq!(run(Some(-35.0), &x).0, x);
++    }
++
++    #[test]
++    fn keeps_a_long_pause_after_the_first_onset() {
++        let mut x = with_lead(5000, 3000);
++        x.extend(vec![3; MAX_HOLD + 5000]);
++        x.extend(vec![5000; 3000]);
++        assert_eq!(run(Some(-35.0), &x).0, x[5000 - PREROLL..]);
 +    }
 +}

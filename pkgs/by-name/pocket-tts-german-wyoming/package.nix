@@ -34,8 +34,9 @@ rustPlatform.buildRustPackage rec {
     # the German model mispronounces ("Timer=Teimer"). Unset, nothing changes.
     ./pronounce.patch
     # POCKET_TTS_TRIM_SILENCE_DB: drops the leading silence of a reply (about
-    # 250 ms from this model): audio is held until a sample reaches this level
-    # (e.g. -35), then sent from 30 ms before it. Unset, nothing changes.
+    # 250 ms from this model): audio is held (at most 600 ms) until a sample
+    # reaches this level (e.g. -35), then sent from 30 ms before it. Unset,
+    # nothing changes.
     ./trim-silence.patch
   ];
 
