@@ -42,13 +42,7 @@ in
       { automation = lib.mapAttrs (_: a: "automation.${mkSlug a.alias}") cfg.automations; }
 
       {
-        area = lib.mapAttrs' (
-          name: _:
-          lib.nameValuePair (mkSlug name) {
-            slug = mkSlug name;
-            inherit name;
-          }
-        ) cfg.areas;
+        area = lib.mapAttrs (slug: name: { inherit slug name; }) cfg.areaNames;
       }
 
       {
