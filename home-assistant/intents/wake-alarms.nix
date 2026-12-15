@@ -51,31 +51,24 @@ let
         all = true;
         inherit area;
       } said;
-      deleteSeries = [
-        {
-          action = "remembrance.query";
-          data = {
-            kind = "alarm";
-            time = "{{ time }}";
-            inherit area;
-          };
-          response_variable = "found";
+      findAlarms = data: {
+        action = "remembrance.query";
+        data = {
+          kind = "alarm";
+          time = "{{ time }}";
+          inherit area;
         }
+        // data;
+        response_variable = "found";
+      };
+      deleteSeries = [
+        (findAlarms { })
         { variables.ids = "{{ found['items'] | selectattr('recurring') | map(attribute='id') | list }}"; }
         (voice.stopIf "{{ ids == [] }}" "no series")
       ]
       ++ callService "alarm_delete" { id = "{{ ids }}"; } said;
       ask = [
-        {
-          action = "remembrance.query";
-          data = {
-            kind = "alarm";
-            time = "{{ time }}";
-            date = "{{ date }}";
-            inherit area;
-          };
-          response_variable = "found";
-        }
+        (findAlarms { date = "{{ date }}"; })
         {
           "if" = "{{ found['items'] | selectattr('recurring') | list | count > 0 }}";
           "then" = respond {
