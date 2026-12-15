@@ -4,6 +4,9 @@ let
   a = config.hass.areaNames;
   cfg = config.hass.bewasserung;
 
+  rain8hLimit = 4;
+  rain24hLimit = 10;
+
   timeSlug = lib.replaceStrings [ ":" ] [ "_" ];
   shiftTime =
     hhmm: delta:
@@ -46,7 +49,7 @@ let
       action = e.person.charlotte.notify;
       data.message = ''
         {% set r8 = states('${e.sensor.cumulative_rain_8h}') | float(0) %}
-        {% if r8 > 4 %}
+        {% if r8 > ${toString rain8hLimit} %}
           Pumpe nicht aktiviert: {{ '%.1f' | format(r8) }}mm Regen in den letzten 8h.
         {% else %}
           Pumpe nicht aktiviert: {{ '%.1f' | format(states('${e.sensor.cumulative_rain_24h}') | float(0)) }}mm Regen in den letzten 24h.
@@ -182,12 +185,12 @@ in
                       {
                         condition = "numeric_state";
                         entity_id = e.sensor.cumulative_rain_8h;
-                        above = 4;
+                        above = rain8hLimit;
                       }
                       {
                         condition = "numeric_state";
                         entity_id = e.sensor.cumulative_rain_24h;
-                        above = 10;
+                        above = rain24hLimit;
                       }
                     ];
                   }
