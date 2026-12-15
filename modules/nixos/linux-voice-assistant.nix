@@ -6,10 +6,18 @@
 }:
 let
   cfg = config.services.linux-voice-assistant;
-  stateDir = "/var/lib/linux-voice-assistant";
+  port = 6053;
+  stateName = "linux-voice-assistant";
+  stateDir = "/var/lib/${stateName}";
+  logName = "lva-activation-log";
+  logDir = "/var/lib/${logName}";
+  deps = [
+    "network-online.target"
+    "pipewire-pulse.socket"
+    "wireplumber.service"
+  ];
 
-  # LVA reads wake words from <origin>/<engine> below its wake word root. The
-  # downloaded origin has to be writable, so it points into the state directory.
+  # The downloaded origin must stay writable, so it links into the state directory.
   wakeWordRoot = pkgs.runCommand "linux-voice-assistant-wake-words" { } ''
     bundled=${cfg.package}/${pkgs.python3.sitePackages}/wakewords/internal
     mkdir -p $out/internal/microwakeword $out/internal/openwakeword $out/custom/microwakeword $out/custom/openwakeword
@@ -35,7 +43,7 @@ in
     enable = lib.mkEnableOption ''
       Linux-Voice-Assistant, a voice satellite that Home Assistant sees as an
       ESPHome device. Wake word detection (microWakeWord) runs locally; HA
-      connects to it on port 6053. Wake word, pipeline and sensitivity are
+      connects to it on port ${toString port}. Wake word, pipeline and sensitivity are
       chosen on the device page in HA and persisted by LVA itself
     '';
 
@@ -145,7 +153,7 @@ in
 
     activationLog = {
       enable = lib.mkEnableOption ''
-        a log of every wake word activation in /var/lib/lva-activation-log:
+        a log of every wake word activation in ${logDir}:
         one JSON line per activation (wake word, transcript, reply, errors,
         event timings) plus its audio, from a few seconds before the wake word
         until the pipeline is idle again. Needs `peripheralApi`
@@ -182,8 +190,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # LVA reads the mic through the Pulse API. A satellite has no logged-in
-    # users, so PipeWire runs system-wide and LVA is a plain system service.
+    # A satellite has no logged-in users, so PipeWire runs system-wide.
     security.rtkit.enable = true;
     services.pipewire = {
       enable = true;
@@ -197,7 +204,7 @@ in
       group = "lva";
       extraGroups = [
         "audio" # ALSA devices opened directly, e.g. a dummy output card
-        "pipewire" # the system-wide PipeWire sockets
+        "pipewire"
       ];
     };
     users.groups.lva = { };
@@ -205,16 +212,8 @@ in
     systemd.services.linux-voice-assistant = {
       description = "Linux-Voice-Assistant (ESPHome voice satellite)";
       wantedBy = [ "multi-user.target" ];
-      wants = [
-        "network-online.target"
-        "pipewire-pulse.socket"
-        "wireplumber.service"
-      ];
-      after = [
-        "network-online.target"
-        "pipewire-pulse.socket"
-        "wireplumber.service"
-      ];
+      wants = deps;
+      after = deps;
       environment.PULSE_SERVER = "unix:/run/pulse/native";
       serviceConfig = {
         ExecStart = lib.escapeShellArgs (
@@ -233,7 +232,7 @@ in
             "--wake-word-root-dir"
             "${wakeWordRoot}"
             "--port"
-            "6053"
+            (toString port)
           ]
           ++ lib.optionals (cfg.audioOutputDevice != null) [
             "--audio-output-device"
@@ -265,19 +264,18 @@ in
         User = "lva";
         Group = "lva";
         StateDirectory = [
-          "linux-voice-assistant"
-          "linux-voice-assistant/downloaded/microwakeword"
-          "linux-voice-assistant/downloaded/openwakeword"
+          stateName
+          "${stateName}/downloaded/microwakeword"
+          "${stateName}/downloaded/openwakeword"
         ];
-        # Also covers starting before the network is up: LVA picks its
-        # interface and IP once at startup and exits without one.
+        # LVA exits when it finds no network interface at startup.
         Restart = "always";
         RestartSec = 5;
       };
     };
 
-    networking.firewall.allowedTCPPorts = [ 6053 ]; # ESPHome API, HA connects in
-    networking.firewall.allowedUDPPorts = [ 5353 ]; # mDNS, for HA's auto-discovery
+    networking.firewall.allowedTCPPorts = [ port ];
+    networking.firewall.allowedUDPPorts = [ 5353 ];
 
     assertions = [
       {
@@ -286,7 +284,6 @@ in
       }
     ];
 
-    # A second capture client next to LVA; PipeWire shares the microphone.
     systemd.services.lva-activation-log = lib.mkIf cfg.activationLog.enable {
       description = "Log and record every Linux-Voice-Assistant activation";
       wantedBy = [ "multi-user.target" ];
@@ -294,7 +291,7 @@ in
         "linux-voice-assistant.service"
         "wireplumber.service"
       ];
-      path = [ pkgs.pipewire ]; # pw-record
+      path = [ pkgs.pipewire ];
       environment.PIPEWIRE_RUNTIME_DIR = "/run/pipewire";
       serviceConfig = {
         ExecStart = lib.escapeShellArgs [
@@ -302,7 +299,7 @@ in
           "--target"
           cfg.activationLog.audioTarget
           "--dir"
-          "/var/lib/lva-activation-log"
+          logDir
           "--retention-days"
           (toString cfg.activationLog.retentionDays)
           "--record-above"
@@ -312,7 +309,7 @@ in
         ];
         User = "lva";
         Group = "lva";
-        StateDirectory = "lva-activation-log";
+        StateDirectory = logName;
         Restart = "always";
         RestartSec = 5;
       };
