@@ -12,7 +12,6 @@ let
     repeat = {
       for_each = speakers;
       sequence = [
-        # As loud as the speech after it (tts_relay.speak).
         (lib.ha.voice.playSound "{{ repeat.item }}" mediaUrl (
           lib.ha.voice.announceVolume config "repeat.item"
         ))

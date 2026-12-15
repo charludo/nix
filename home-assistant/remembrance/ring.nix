@@ -26,8 +26,7 @@ let
   playlistOf = "${lib.ha.remembrance.jinja}{{ wake_playlist(description | default(\"\", true)) }}";
   # "Sanft" alarms: set as "Weck mich …".
   gentleOf = "${lib.ha.remembrance.jinja}{{ wake_gentle(description | default(\"\", true)) }}";
-  # Timers and reminders play at the speaker's TTS announcement volume
-  # (tts_relay), whatever it is set to now; music ducks under it.
+  # Music ducks under the announcement.
   announceVolume = lib.ha.voice.announceVolume config "target";
   # "Sanft": louder with time (seconds since the first round), whatever the
   # rounds' rhythm: chime +5 and music +0.03 every 10 s.
