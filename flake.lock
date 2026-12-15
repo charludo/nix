@@ -1001,6 +1001,22 @@
         "url": "file:///home/charlotte/Projekte/hass-echo-wall-clock"
       }
     },
+    "hass-grocery-categorize": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797259356,
+        "narHash": "sha256-zabJVYE3I3dVcYqvMBeLs/O/yb7NlXlNGr6f1aRu9IQ=",
+        "ref": "refs/heads/main",
+        "rev": "f834996e11a4b6228e1699425394e2e1296c9694",
+        "revCount": 24,
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-grocery-categorize"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/charlotte/Projekte/hass-grocery-categorize"
+      }
+    },
     "hass-localized-forecast": {
       "flake": false,
       "locked": {
@@ -1159,11 +1175,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797187748,
-        "narHash": "sha256-Smcr+XJNA7ULgZxBLw8g4iEH0gZLgj+4seMB6zoHSg4=",
+        "lastModified": 1797260922,
+        "narHash": "sha256-evb7O7YX3rK5MiADPjTYFeidFoAQgl5avzt9KA6wEBw=",
         "ref": "refs/heads/main",
-        "rev": "100801610539aa3931c6d8df06a8d4d75f4050e2",
-        "revCount": 1128,
+        "rev": "e92468593264737582d26535d5d06322a7075650",
+        "revCount": 1129,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/mallard"
       },
@@ -1670,6 +1686,7 @@
         "hass-custom-integrations": "hass-custom-integrations",
         "hass-duckling": "hass-duckling",
         "hass-echo-wall-clock": "hass-echo-wall-clock",
+        "hass-grocery-categorize": "hass-grocery-categorize",
         "hass-localized-forecast": "hass-localized-forecast",
         "hass-mallard": "hass-mallard",
         "hass-remembrance": "hass-remembrance",

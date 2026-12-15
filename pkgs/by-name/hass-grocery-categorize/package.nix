@@ -36,13 +36,13 @@ in
 buildHomeAssistantComponent (finalAttrs: {
   owner = "charludo";
   domain = "grocery_categorize";
-  version = "0.1.0";
+  version = "0.1.1";
 
   src = fetchFromGitHub {
     owner = "charludo";
     repo = "hass-grocery-categorize";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-B53DcHjgvzCahr37b5J0FoYP0w8XXm8N/+tKGPTCrBQ=";
+    hash = lib.fakeHash;
   };
 
   inherit dependencies;

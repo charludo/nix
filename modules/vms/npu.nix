@@ -128,13 +128,9 @@ in
 
     # Firmware, the user-space driver (Level Zero) and Intel's validation tool.
     hardware.cpu.intel.npu.enable = true;
-    # nixpkgs' driver lacks the graph compiler it loads to build NPU code, and
-    # OpenVINO dlopens the Level Zero loader by name: both go next to the
+    # OpenVINO dlopens the Level Zero loader by name, so it goes next to the
     # driver in /run/opengl-driver/lib. Clients need that on LD_LIBRARY_PATH.
-    hardware.graphics.extraPackages = [
-      pkgs.ours.intel-npu-compiler
-      pkgs.level-zero
-    ];
+    hardware.graphics.extraPackages = [ pkgs.level-zero ];
 
     # Without it the firmware boot times out in a VM (-110): the hypervisor's
     # cache configuration breaks coherency for the NPU's buffers. Needs

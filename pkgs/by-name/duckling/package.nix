@@ -60,7 +60,9 @@ lib.pipe haskellPackages.duckling [
     '';
     # The server reads time zones from /usr/share/zoneinfo, which NixOS
     # (and the build sandbox) doesn't have.
+    # deepseq >= 1.5 exports a `Unit` that clashes with duckling's own.
     postPatch = (drv.postPatch or "") + ''
+      grep -rlx 'import Control.DeepSeq' Duckling | xargs sed -i 's/^import Control.DeepSeq$/import Control.DeepSeq hiding (Unit)/'
       substituteInPlace exe/ExampleMain.hs \
         --replace-fail '"/usr/share/zoneinfo/"' '"${tzdata}/share/zoneinfo/"'
     '';

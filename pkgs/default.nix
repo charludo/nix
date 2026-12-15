@@ -18,6 +18,9 @@ basePackages
   hass-echo-wall-clock = basePackages.hass-echo-wall-clock.overrideAttrs {
     src = inputs.hass-echo-wall-clock;
   };
+  hass-grocery-categorize = basePackages.hass-grocery-categorize.overrideAttrs {
+    src = inputs.hass-grocery-categorize;
+  };
   hass-localized-forecast = basePackages.hass-localized-forecast.overrideAttrs {
     src = inputs.hass-localized-forecast;
   };

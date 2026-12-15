@@ -58,6 +58,8 @@
     # Not published yet; pkgs/default.nix builds them from these checkouts.
     hass-duckling.url = "git+file:///home/charlotte/Projekte/hass-duckling";
     hass-duckling.flake = false;
+    hass-grocery-categorize.url = "git+file:///home/charlotte/Projekte/hass-grocery-categorize";
+    hass-grocery-categorize.flake = false;
     hass-echo-wall-clock.url = "git+file:///home/charlotte/Projekte/hass-echo-wall-clock";
     hass-echo-wall-clock.flake = false;
     hass-remembrance.url = "git+file:///home/charlotte/Projekte/hass-remembrance";
