@@ -1068,11 +1068,11 @@
     "hass-tts-relay": {
       "flake": false,
       "locked": {
-        "lastModified": 1797360347,
-        "narHash": "sha256-XgHlmibvDjVAhI5+KUYaI1YGT9YQASeIuPePa4xIHsk=",
+        "lastModified": 1797360466,
+        "narHash": "sha256-+CCrJYAO4rxsHMMsTvyqKImWBOLghPwmIlzqKWXUT6Y=",
         "ref": "feat/latency",
-        "rev": "77ef6b64d1269b66eeb80f31f381a17c362627c0",
-        "revCount": 45,
+        "rev": "7ed0474283da0864f760b38604f4a59375b85dfb",
+        "revCount": 46,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-tts-relay"
       },
