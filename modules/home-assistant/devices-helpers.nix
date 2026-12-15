@@ -22,11 +22,7 @@ in
               default = null;
               description = "Initial state on Home Assistant startup";
             };
-            area = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
-              default = null;
-              description = "HA area this entity belongs to";
-            };
+            area = lib.ha.mkAreaOption;
           };
         }
       );
@@ -70,11 +66,7 @@ in
               default = null;
               description = "Unit shown next to the value";
             };
-            area = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
-              default = null;
-              description = "HA area this entity belongs to";
-            };
+            area = lib.ha.mkAreaOption;
           };
         }
       );

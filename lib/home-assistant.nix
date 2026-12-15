@@ -90,6 +90,12 @@ rec {
       inherit description;
     };
 
+  mkAreaOption = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    description = "HA area this entity belongs to";
+  };
+
   storageFileRule =
     pkgs: configDir:
     {

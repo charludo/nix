@@ -7,11 +7,7 @@
         lib.mkOption {
           type = lib.types.attrsOf (
             lib.types.submodule {
-              options.area = lib.mkOption {
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-                description = "HA area this entity belongs to";
-              };
+              options.area = lib.ha.mkAreaOption;
             }
           );
           default = { };
