@@ -83,10 +83,9 @@ in
     systemd.services.respeaker-tuning = lib.mkIf (cfg.tuning != { }) {
       description = "Apply ReSpeaker XMOS DSP tuning parameters";
       # Stays active while the array is plugged in, so a deploy that changes
-      # the parameters restarts it and they reach the chip right away (a plain
-      # oneshot was inactive after boot, and changed values only arrived with
-      # the next replug or reboot). Unplugging stops it, and the udev rule
-      # starts it again on the next plug-in.
+      # the parameters restarts it and they reach the chip right away.
+      # Unplugging stops it, and the udev rule starts it again on the next
+      # plug-in.
       bindsTo = [ "sys-subsystem-usb-respeaker.device" ];
       after = [ "sys-subsystem-usb-respeaker.device" ];
       serviceConfig = {
