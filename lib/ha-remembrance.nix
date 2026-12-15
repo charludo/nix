@@ -195,7 +195,6 @@ rec {
 
   failed = ''
     {%- elif res.reason == 'in_the_past' -%}Dieser Zeitpunkt ist schon vorbei.
-    {%- elif res.reason == 'calendar_error' -%}Ich komme gerade nicht an den Kalender.
   '';
 
   readClock = [
