@@ -5,6 +5,23 @@ let
   diktat = "input_text.einkauf_diktat";
   diktatCount = "counter.einkauf_diktat";
 
+  addItem = entity: {
+    action = "todo.add_item";
+    data.item = "{{ item }}";
+    target.entity_id = entity;
+  };
+  resetDiktat = [
+    {
+      action = "input_text.set_value";
+      target.entity_id = diktat;
+      data.value = "";
+    }
+    {
+      action = "counter.reset";
+      target.entity_id = diktatCount;
+    }
+  ];
+
   diktatAnswers = [
     {
       sentences = [
@@ -41,13 +58,7 @@ in
       ];
       script = {
         speech.text = ''"{{ item }}" hinzugefügt.'';
-        action = [
-          {
-            action = "todo.add_item";
-            data.item = "{{ item }}";
-            target.entity_id = config.hass.shopping.todoEntity;
-          }
-        ];
+        action = [ (addItem config.hass.shopping.todoEntity) ];
       };
     };
 
@@ -58,17 +69,7 @@ in
       ];
       answers.einkauf_diktat_start = diktatAnswers;
       script = {
-        action = [
-          {
-            action = "input_text.set_value";
-            target.entity_id = diktat;
-            data.value = "";
-          }
-          {
-            action = "counter.reset";
-            target.entity_id = diktatCount;
-          }
-        ];
+        action = resetDiktat;
         speech.text = "Ich höre zu.";
         reprompt = {
           type = "einkauf_diktat_start";
@@ -83,11 +84,7 @@ in
       answers.einkauf_diktat = diktatAnswers;
       script = {
         action = [
-          {
-            action = "todo.add_item";
-            data.item = "{{ item }}";
-            target.entity_id = config.hass.shopping.todoEntity;
-          }
+          (addItem config.hass.shopping.todoEntity)
           {
             action = "counter.increment";
             target.entity_id = diktatCount;
@@ -117,16 +114,8 @@ in
               count = "{{ states('${diktatCount}') }}";
             };
           }
-          {
-            action = "input_text.set_value";
-            target.entity_id = diktat;
-            data.value = "";
-          }
-          {
-            action = "counter.reset";
-            target.entity_id = diktatCount;
-          }
         ]
+        ++ resetDiktat
         ++ respondWith "summary";
         speech.text = ''
           {% set items = action_response.text.split('|') | select | list %}
@@ -158,13 +147,7 @@ in
       ];
       script = {
         speech.text = ''"{{ item }}" auf ToDo-Liste gesetzt.'';
-        action = [
-          {
-            action = "todo.add_item";
-            data.item = "{{ item }}";
-            target.entity_id = "todo.todo_liste";
-          }
-        ];
+        action = [ (addItem "todo.todo_liste") ];
       };
     };
   };
