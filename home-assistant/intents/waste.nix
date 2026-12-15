@@ -117,6 +117,7 @@ let
       kalender = "{{ kalender }}";
     };
 
+  # Calendars list the end day too, hence the +1 day.
   inRange = ''
     {%- set von = as_datetime(res.von).date() -%}
     {%- set bis = as_datetime(res.bis).date() -%}

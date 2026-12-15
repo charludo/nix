@@ -130,6 +130,7 @@ in
       sentences = [
         # "auf|für" required: else any sentence containing "Timer" matches.
         "{timer_label:label} Timer (auf|für) {remembrance_text:text} [starten]"
+        # Own line: the generic "{label} Timer" pattern takes "setze" as the name.
         "(Stelle|Setze) [einen] Timer (auf|für) {remembrance_text:text}"
         "Mach [einen] Timer (auf|für) {remembrance_text:text}"
         "Timer (auf|für) {remembrance_text:text} [starten]"
@@ -252,6 +253,7 @@ in
         "Wie lang[e] (ist|läuft) [noch] der {timer_label:label} Timer [noch]"
         "Wie lang[e] noch"
         "Wann geht [mein|der] Timer"
+        # Explicit: "{text} Timer" in TimerStellen would take these.
         "Wie lang[e] (ist|läuft) [noch] (mein|der) Timer"
         "Wie lang[e] läuft (mein|der) Timer noch"
         "Wie lang[e] geht (mein|der) Timer [noch]"

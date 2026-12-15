@@ -7,7 +7,7 @@ let
 
   fuerWann = "Für wann?";
 
-  # Prepositions stay in `text`: "7" alone isn't a time.
+  # Prepositions stay in remembrance_text: "7" alone isn't a time.
   lists = r.repeatLists // {
     remembrance_text.wildcard = true;
     wecker_sanft.values = [

@@ -47,8 +47,7 @@ let
 
   wannSlot.wann.wildcard = true;
 
-  # Duckling reads "heute Nacht" as the coming night and ends nights at 9:00;
-  # the past tense needs the night before.
+  # Duckling's "heute Nacht" is the night ending at the next 9:00.
   readWann =
     past: variable:
     let
@@ -87,7 +86,6 @@ let
     ];
   wannText = "{%- set W = cap(wann | default('heute', true) | trim) -%}";
 
-  # Recorder statistics; clouds come from the forecast entity (no station sensor).
   measured = {
     inherit (local) temperature humidity;
     wind = local.wind_speed;
@@ -118,7 +116,7 @@ let
     jetzt = "{{ jetzt }}";
   };
 
-  # 5-minute statistics only for a point in time: more overflow the response copy.
+  # 5-minute statistics only up to 2 h: more rows overflow the response template.
   weatherAction =
     past:
     parseWann past
@@ -555,7 +553,7 @@ let
     }
   ];
 
-  # Sunrise equation (https://en.wikipedia.org/wiki/Sunrise_equation): any day.
+  # Own sunrise equation: sun.sun only knows the next rise and set.
   sunJinja = ''
     {%- macro sonne(d, auf) -%}
       {%- set rad = pi / 180 -%}
@@ -629,7 +627,7 @@ in
 
     WetterWoche = {
       sentences = [
-        # "ist" and "sieben" required: "{text} Timer" and "Wecker {text}" take anything.
+        # Covers "ist" and "sieben": else the timer and alarm wildcards take these.
         "Wie (wird|ist) das Wetter (diese Woche|in den nächsten [sieben|7] Tagen|die nächste Woche)"
         "Wettervorhersage [für die nächsten [sieben|7] Tage]"
         "(Sieben|7) Tage[s] Wetter[vorhersage]"

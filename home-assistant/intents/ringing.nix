@@ -71,6 +71,7 @@ in
             "Stop"
             "Ist gut"
             "(Timer|Wecker) aus"
+            # Explicit: else "Wecker {text}" sets an alarm.
             "Wecker (abbrechen|beenden|stoppen|ausmachen)"
             "Alle Wecker (löschen|abbrechen|beenden|stoppen)"
             "Ruhe"

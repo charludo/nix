@@ -123,6 +123,7 @@ in
       };
     };
 
+    # Explicit: else DeviceTurnOn takes "Licht an" for the Pflanzlicht.
     LichtAn = ack {
       sentences = [
         "[das|alle] Licht[er] an[schalten|machen]"

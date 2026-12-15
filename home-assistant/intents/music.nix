@@ -97,7 +97,7 @@ let
     };
   };
 
-  # "Und danach …" queues at the end: "next" would put each before the last.
+  # Queued at the end: with "next" each follow-up would play before the previous.
   queueFollowUps = [
     {
       sentences = [
