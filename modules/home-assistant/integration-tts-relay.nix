@@ -35,12 +35,17 @@ in
           convertToWav = lib.mkOption {
             type = lib.types.bool;
             default = false;
-            description = "Give the Sonos its replies as WAV: ask Home Assistant for WAV where the satellite names no format, and convert FLAC ones";
+            description = "Convert FLAC replies (Voice PE) to WAV for the Sonos, which can't play FLAC";
+          };
+          requestWav = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Ask Home Assistant for WAV replies where a satellite names no format, so it has no MP3 to encode";
           };
           liveDuck = lib.mkOption {
             type = lib.types.bool;
             default = false;
-            description = "Experimental: stream the duck clip to the Sonos from the wake word on and play the reply into that stream";
+            description = "Experimental, needs the duck (on by default): stream the duck clip to the Sonos from the wake word on and play the reply into that stream";
           };
           rules = lib.mkOption {
             type = lib.types.listOf lib.types.str;
@@ -65,11 +70,12 @@ in
       r:
       {
         inherit (r) name target rules;
-        convert_to_wav = r.convertToWav;
-        live_duck = r.liveDuck;
         satellites = map (s: "assist_satellite.${lib.ha.mkSlug s}") r.satellites;
       }
       // lib.optionalAttrs (r.volume != null) { inherit (r) volume; }
+      // lib.optionalAttrs r.convertToWav { convert_to_wav = true; }
+      // lib.optionalAttrs r.requestWav { request_wav = true; }
+      // lib.optionalAttrs r.liveDuck { live_duck = true; }
     ) cfg;
 
     services.home-assistant.config.tts_relay.sounds = config.hass.voice.soundUrls;
