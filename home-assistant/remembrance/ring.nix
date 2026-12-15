@@ -18,11 +18,8 @@ let
   );
 
   # The Music Assistant player of a Sonos, the speaker itself if it has none.
-  playerOf =
-    speaker:
-    "${
-      builtins.toJSON (lib.listToAttrs (map (s: lib.nameValuePair s.sonos s.player) config.hass.speakers))
-    }.get(${speaker}, ${speaker})";
+  musicPlayers = lib.listToAttrs (map (s: lib.nameValuePair s.sonos s.player) config.hass.speakers);
+  playerOf = speaker: "${builtins.toJSON musicPlayers}.get(${speaker}, ${speaker})";
   playlistOf = "${lib.ha.remembrance.jinja}{{ wake_playlist(description | default(\"\", true)) }}";
   # "Sanft" alarms: set as "Weck mich …".
   gentleOf = "${lib.ha.remembrance.jinja}{{ wake_gentle(description | default(\"\", true)) }}";
