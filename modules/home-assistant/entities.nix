@@ -38,19 +38,12 @@ in
     )
     ++ lib.concatLists (lib.mapAttrsToList deviceEntities cfg.devices.bluetooth)
 
-    ++
-      lib.mapAttrsToList
-        (domain: source: {
-          ${domain} = lib.mapAttrs (slug: _: "${domain}.${slug}") source;
-        })
-        (
-          lib.ha.registriesByDomain cfg.devices
-          // {
-            script = cfg.scripts;
-            automation = cfg.automations;
-          }
-        )
+    ++ lib.mapAttrsToList (domain: source: {
+      ${domain} = lib.mapAttrs (slug: _: "${domain}.${slug}") source;
+    }) (lib.ha.registriesByDomain cfg.devices // { script = cfg.scripts; })
     ++ [
+      { automation = lib.mapAttrs (_: a: "automation.${mkSlug a.alias}") cfg.automations; }
+
       {
         area = lib.mapAttrs' (
           name: _:
