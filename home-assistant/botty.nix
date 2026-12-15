@@ -3,9 +3,7 @@ let
   a = config.hass.areaNames;
 in
 {
-  # Map space, mm. After a re-map: segment IDs are in image.botty_live_map's
-  # `rooms` attribute (unnamed); zones are service_data.params of the
-  # `call_service` event when a drawn zone is cleaned: [[x1, y1, x2, y2, repeats]].
+  # Map mm; IDs from image.botty_live_map's rooms, zones from call_service params.
   hass.botty = {
     zones = {
       sofa = {

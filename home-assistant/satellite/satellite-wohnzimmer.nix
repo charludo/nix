@@ -26,8 +26,7 @@
         wifi-security = {
           key-mgmt = "wpa-psk";
           psk = "$ANATIDAE_QUAKI_PSK";
-          # 1 = disable: NetworkManager 1.58 offers SAE on wpa-psk, which
-          # brcmfmac can't authenticate; SAE requires PMF, so this keeps WPA2-PSK.
+          # 1 = disable: keeps NetworkManager off SAE, which brcmfmac can't authenticate.
           pmf = 1;
         };
         ipv4.method = "auto";
@@ -55,10 +54,7 @@
   sdImage.compressImage = false;
   boot.supportedFilesystems.zfs = lib.mkForce false;
 
-  # Flashed with the 1-channel firmware (ASR audio only); a replacement unit
-  # ships with the 6-channel one and needs:
-  #   sudo respeaker-dfu --download \
-  #     $(nix build --print-out-paths .#respeaker-dfu)/share/respeaker/1_channel_firmware.bin
+  # Needs the 1-channel firmware; a replacement unit ships with the 6-channel one.
   hardware.respeaker-mic-array = {
     enable = true;
     leds = true;
@@ -71,7 +67,6 @@
     };
   };
 
-  # Wake word, pipeline and sensitivity are set on the device page in HA.
   services.linux-voice-assistant = {
     enable = true;
     name = config.networking.hostName;
@@ -82,10 +77,9 @@
     wakeModel = "computer_wohnzimmer";
     wakeWordDirs = [ pkgs.ours.wohnzimmer-wake-words ];
     internalWakeWords = [ ];
-    peripheralApi = true; # for the LED ring and the activation log
-    # Sends the wake word along (SRV-VOICE strips it): commands said straight
-    # after it lose their first syllables otherwise. 1 s holds the whole word;
-    # less leaves a junk tail. Needs "Sprechpausen-Erkennung" = relaxed in HA.
+    peripheralApi = true;
+    # Keeps commands' first syllables; 1 s spans the wake word, which SRV-VOICE strips.
+    # Needs "Sprechpausen-Erkennung" = relaxed in HA.
     sttPreRoll = 1.0;
     # 32 ms chunks (default 64 ms): end-of-speech is detected sooner.
     extraArgs = [
@@ -103,8 +97,7 @@
     };
   };
 
-  # Wake word training material, ~1.2 GB a day: move the files off now and
-  # then. Named -nix so its conflict stops a transient unit of the same name.
+  # Named -nix so its conflict stops a transient room-recording unit.
   systemd.services.room-recording-nix = {
     description = "Living room recording for wake word training";
     wantedBy = [ "multi-user.target" ];
@@ -135,8 +128,7 @@
     };
   };
 
-  # Silent sink for LVA: audio played into the ReSpeaker loops back into its
-  # capture. Replies go to the Sonos via tts_relay.
+  # Silent sink for LVA: audio played on the ReSpeaker loops into its capture.
   boot.kernelModules = [ "snd-dummy" ];
   # LVA opens the dummy card directly through ALSA; keep WirePlumber off it.
   services.pipewire.wireplumber.extraConfig."51-dummy-ignore"."monitor.alsa.rules" = [

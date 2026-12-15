@@ -4,7 +4,7 @@
 {
   hass.wasteCollection = {
     collections = {
-      # Zone 2 (Neu-Moresnet, Hergenrath & Lütticher Straße), yellow/orange bags.
+      # Zone 2 (Neu-Moresnet, Hergenrath & Lütticher Straße).
       restmuell = {
         name = "Restmüll";
         subject = "der Restmüll";
@@ -18,7 +18,7 @@
         until = "2026-12-31";
       };
 
-      # Zone P1 (Hergenrath): paper/cardboard and blue PMC bags, same day.
+      # Zone P1 (Hergenrath).
       papier_plastik = {
         name = "Papier und Plastik";
         plural = true;
