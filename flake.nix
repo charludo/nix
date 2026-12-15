@@ -68,7 +68,7 @@
     hass-localized-forecast.flake = false;
     hass-closest-intent.url = "git+file:///home/charlotte/Projekte/hass-closest-intent?ref=feat/follow-up-turns";
     hass-closest-intent.flake = false;
-    hass-tts-relay.url = "git+file:///home/charlotte/Projekte/hass-tts-relay?ref=feat/speak";
+    hass-tts-relay.url = "git+file:///home/charlotte/Projekte/hass-tts-relay?ref=feat/latency";
     hass-tts-relay.flake = false;
     # Fork with PT-P300BT support, until it is upstream.
     haos-labelprinter.url = "github:thatgoodpickle/haos-labelprinter";
