@@ -15,11 +15,9 @@ let
   directory = "${config.services.home-assistant.configDir}/www/${folder}";
 
   filename = name: "${name}.mp3";
+  concatenated = lib.length sortedFeedNames > 1;
   summaryFile =
-    if lib.length sortedFeedNames > 1 then
-      filename "zusammenfassung"
-    else
-      filename (lib.head sortedFeedNames);
+    if concatenated then filename "zusammenfassung" else filename (lib.head sortedFeedNames);
 in
 {
   options.hass.news = {
@@ -141,7 +139,7 @@ in
           ) cfg.feeds
         )}
 
-        ${lib.optionalString (lib.length sortedFeedNames > 1) (
+        ${lib.optionalString concatenated (
           let
             files = map (n: "${directory}/${filename n}") sortedFeedNames;
             inputs = lib.concatMapStringsSep " " (f: "-i ${lib.escapeShellArg f}") files;
