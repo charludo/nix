@@ -8,8 +8,8 @@ let
   cfg = config.services.duckling;
 in
 {
-  # Instead of nixpkgs' module, which runs the Hackage release (2020, marked
-  # broken) on all interfaces; its ExecStart breaks evaluation even overridden.
+  # nixpkgs' module runs the broken Hackage release; its ExecStart breaks
+  # evaluation even overridden.
   disabledModules = [ "services/misc/duckling.nix" ];
 
   options.services.duckling = {

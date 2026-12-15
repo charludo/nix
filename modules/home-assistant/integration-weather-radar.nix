@@ -7,13 +7,13 @@
 let
   cfg = config.hass.weatherRadar;
 
-  # The card declares this as a module-level const without a config option.
+  # Hardcoded in the card, no config option.
   upstreamBaseUrl = "https://maps.dwd.de";
   wmsPath = "/geoserver/dwd/wms";
 
   redirected = cfg.wmsBaseUrl != upstreamBaseUrl;
 
-  # The version is the only cache buster HA's lovelace module URLs carry.
+  # The version is the only cache buster of lovelace module URLs.
   endpointSuffix = builtins.substring 0 8 (builtins.hashString "sha256" cfg.wmsBaseUrl);
 
   package = pkgs.home-assistant-custom-lovelace-modules.weather-radar-card.overrideAttrs (old: {

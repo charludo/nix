@@ -252,8 +252,7 @@ in
             ];
             "then" = [
               {
-                # Remember this slot was auto-enabled, so wasserpumpe_aus knows it
-                # may auto-disable it again (manual enables stay untouched).
+                # Marks the slot auto-enabled so wasserpumpe_aus may disable it again.
                 action = "input_boolean.turn_on";
                 target.entity_id = "{{ ${autoEntity} }}";
               }

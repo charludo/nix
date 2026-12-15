@@ -131,8 +131,7 @@ in
     ];
 
     services.home-assistant.config.waste_collection_schedule = {
-      # From this time on the sensors skip today's collection and show the next one;
-      # the bags are long gone by then, so voice answers move on to the next date.
+      # From now on the sensors show the next collection; the bags are gone by then.
       day_switch_time = "11:00";
 
       sources = map (c: {

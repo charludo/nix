@@ -138,7 +138,7 @@ in
   config = lib.mkIf (cfg.intents != { }) {
     services.home-assistant.extraComponents = [
       "wyoming"
-      "esphome" # Linux-Voice-Assistant satellites speak the ESPHome API
+      "esphome"
       "assist_pipeline"
       "conversation"
       "intent_script"

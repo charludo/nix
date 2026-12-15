@@ -49,8 +49,7 @@ in
             '';
         });
 
-        # Its test suite asserts parses against the stock intents corpus,
-        # which the override above deliberately changes.
+        # Its tests assert the stock intents corpus, which the override above changes.
         gazetteer-matcher = super.gazetteer-matcher.overridePythonAttrs { doCheck = false; };
       };
     };

@@ -30,7 +30,6 @@ in
       enrichment.enable = true;
       sync = {
         enable = true;
-        # Albums MusicBrainz has no release for (Swan Lake) get placed track by track.
         perTrackFallback = true;
         sources = [
           "artists"
@@ -44,7 +43,7 @@ in
           "listenbrainz"
           "lyrics"
         ];
-        # Japanese too, for the anime's titles: mallard's default is only the languages it speaks.
+        # ja for the anime titles; mallard's default is only the languages it speaks.
         languages = [
           "de"
           "en"

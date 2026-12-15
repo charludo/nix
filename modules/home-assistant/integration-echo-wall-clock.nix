@@ -18,10 +18,8 @@ in
 
     hardware.bluetooth.enable = true;
 
-    # The module only allows Bluetooth sockets for integrations it knows of.
-    # Among them is the raw HCI socket with which the integration puts the
-    # idle link into sniff mode (with the module's CAP_NET_RAW): without
-    # sniff mode, the batteries lasted 6.5 days (Nov 11-18).
+    # Sniff mode (raw HCI socket) spares the clock's batteries; the module
+    # allows only the Bluetooth sockets it knows of.
     systemd.services.home-assistant.serviceConfig.RestrictAddressFamilies = [ "AF_BLUETOOTH" ];
   };
 }
