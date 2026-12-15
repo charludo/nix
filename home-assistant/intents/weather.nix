@@ -36,6 +36,15 @@ let
   weekday = expr: "{{ wochentag(as_local(as_datetime(${expr}))) }}";
   # A day of a daily forecast `d`: "Montag: sonnig, 3 bis 12 Grad."
   tagesVorhersage = "${weekday "d.datetime"}: ${cond "d.condition"}, ${num "d.templow"} bis ${num "d.temperature"} Grad.";
+  bisZu =
+    hi: lo: "{{ W }} werden es bis zu ${num hi} Grad bei einer Tiefsttemperatur von ${num lo} Grad.";
+  vorhersage =
+    c: hi: lo: p:
+    "{{ W }} wird es ${cond c} mit ${num hi} Grad und einer Tiefsttemperatur von ${num lo} Grad. Niederschlag: ${num p} Millimeter.";
+  regenErwartet = ''
+    {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
+    {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
+  '';
 
   # When a question is about ("morgen", "heute Morgen um 4", "am
   # Wochenende", "heute Nacht"), read by Duckling (`duckling.time`), about
@@ -219,12 +228,12 @@ let
         stunde = "{{ zeit }} wird es ${cond "m.condition"} bei ${num "m.temperature"} Grad, Niederschlag ${num "m.precipitation | default(0)"} Millimeter mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
         tag = ''
           {%- if tag == now().date() -%}
-            {{ W }} werden es bis zu ${num "f.temperature"} Grad bei einer Tiefsttemperatur von ${num "f.templow"} Grad.
+            ${bisZu "f.temperature" "f.templow"}
           {%- else -%}
-            {{ W }} wird es ${cond "f.condition"} mit ${num "f.temperature"} Grad und einer Tiefsttemperatur von ${num "f.templow"} Grad. Niederschlag: ${num "f.precipitation"} Millimeter.
+            ${vorhersage "f.condition" "f.temperature" "f.templow" "f.precipitation"}
           {%- endif -%}
         '';
-        stunden = "{{ W }} wird es ${cond "meist.c"} mit ${num "temps | max"} Grad und einer Tiefsttemperatur von ${num "temps | min"} Grad. Niederschlag: ${num "p"} Millimeter.";
+        stunden = vorhersage "meist.c" "temps | max" "temps | min" "p";
         tage = ''
           {% for d in fc.ds -%}
             ${tagesVorhersage}
@@ -255,7 +264,7 @@ let
       };
       future = {
         inherit (wetter.future) stunde tag;
-        stunden = "{{ W }} werden es bis zu ${num "temps | max"} Grad bei einer Tiefsttemperatur von ${num "temps | min"} Grad.";
+        stunden = bisZu "temps | max" "temps | min";
         tage = ''
           {% for d in fc.ds -%}
             ${weekday "d.datetime"}: ${num "d.templow"} bis ${num "d.temperature"} Grad.
@@ -280,16 +289,11 @@ let
       future = {
         keine = "Regenvorhersage";
         stunde = "{{ zeit }}: ${num "m.precipitation | default(0)"} Millimeter Regen mit ${pct "m.precipitation_probability | default(0)"}% Wahrscheinlichkeit.";
-        stunden = ''
-          {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
-          {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
-        '';
+        stunden = regenErwartet;
         tag = ''
           {%- set p = f.precipitation | default(0) | float(0) -%}
           {%- set prob = f.precipitation_probability | default(0) | float(0) -%}
-          {%- if p > 0 or prob > 30 -%}{{ W }} sind ${num "p"} Millimeter Regen mit einer Wahrscheinlichkeit von ${pct "prob"}% erwartet.
-          {%- else -%}{{ W }} regnet es voraussichtlich nicht.{%- endif -%}
-        '';
+          ${regenErwartet}'';
         tage = ''
           {%- set nass = fc.ds | selectattr('precipitation', 'gt', 0) | list -%}
           {%- if nass -%}
