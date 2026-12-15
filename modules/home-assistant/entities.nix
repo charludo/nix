@@ -17,10 +17,7 @@ in
         lib.mapAttrsToList (
           nixKey: haDomain:
           lib.optionalAttrs ((device.${nixKey} or [ ]) != [ ]) {
-            ${haDomain}.${mkSlug deviceName} = {
-              device = mkSlug deviceName;
-            }
-            // lib.genAttrs device.${nixKey} (
+            ${haDomain}.${mkSlug deviceName} = lib.genAttrs device.${nixKey} (
               e:
               if e == haDomain then
                 "${haDomain}.${mkSlug deviceName}"
@@ -58,9 +55,7 @@ in
         person = lib.mapAttrs' (
           name: p:
           lib.nameValuePair (mkSlug name) {
-            entity_id = "person.${mkSlug name}";
             notify = if p.phone == null then null else "notify.mobile_app_${mkSlug p.phone}";
-            device_tracker = if p.phone == null then null else "device_tracker.${mkSlug p.phone}";
           }
         ) cfg.persons;
       }
