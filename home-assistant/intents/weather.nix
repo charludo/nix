@@ -104,12 +104,12 @@ let
   # What the weather station measures, as the recorder's statistics have it
   # (clouds: the forecast entity's; the station has no sensor for them).
   measured = {
-    temperature = [ local.temperature ];
-    humidity = [ local.humidity ];
-    wind = [ local.wind_speed ];
-    gust = [ local.gust_speed ];
-    rain = [ local.precipitation ];
-    clouds = [ s.bewolkung ];
+    inherit (local) temperature;
+    inherit (local) humidity;
+    wind = local.wind_speed;
+    gust = local.gust_speed;
+    rain = local.precipitation;
+    clouds = s.bewolkung;
   };
   # The current values the weather entity reports; unknown while the station is silent.
   messung = name: "(state_attr('${w}', '${name}') | float(none))";
@@ -182,7 +182,7 @@ let
         data = {
           start_time = "{{ von }}";
           end_time = "{{ bis }}";
-          statistic_ids = lib.unique (lib.concatLists (lib.attrValues measured));
+          statistic_ids = lib.unique (lib.attrValues measured);
           period = "{{ '5minute' if as_datetime(von) > now() - timedelta(days=9) and as_datetime(bis) - as_datetime(von) <= timedelta(hours=2) else 'hour' }}";
           types = [
             "min"
@@ -196,8 +196,8 @@ let
     ]
     ++ respond (answered // { s = "{{ s.statistics }}"; });
 
-  # Statistics rows of the first of `ids` that has any.
-  rowsOf = ids: "(${lib.concatMapStringsSep " or " (id: "S.get('${id}')") ids} or [])";
+  # Statistics rows of the statistic `id`, empty if it has none.
+  rowsOf = id: "(S.get('${id}') or [])";
 
   # What each aspect (wetter, temperatur, regen, wind) of a weather answer
   # says, as Jinja for the speech skeletons below: `measured` is the series of
