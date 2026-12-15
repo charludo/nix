@@ -17,7 +17,6 @@ let
   endpointSuffix = builtins.substring 0 8 (builtins.hashString "sha256" cfg.wmsBaseUrl);
 
   package = pkgs.home-assistant-custom-lovelace-modules.weather-radar-card.overrideAttrs (old: {
-    # Same src, relabelled version.
     __intentionallyOverridingVersion = true;
     version = old.version + lib.optionalString redirected "-${endpointSuffix}";
 
