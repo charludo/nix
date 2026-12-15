@@ -176,7 +176,7 @@ let
   # playlist), "" if none.
   wakePlaylist = ''
     {%- macro wake_playlist(description) -%}
-      {%- set m = (description or "") | regex_findall('(?im)^\s*musik\s*:?\s*(.*?)\s*$') -%}
+      {%- set m = (description or "") | regex_findall('(?im)^\s*musik(?!\w)\s*:?\s*(.*?)\s*$') -%}
       {{- (m[0] or "${defaultWakePlaylist}") if m else "" -}}
     {%- endmacro -%}
   '';
