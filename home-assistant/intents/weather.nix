@@ -104,8 +104,7 @@ let
   # What the weather station measures, as the recorder's statistics have it
   # (clouds: the forecast entity's; the station has no sensor for them).
   measured = {
-    inherit (local) temperature;
-    inherit (local) humidity;
+    inherit (local) temperature humidity;
     wind = local.wind_speed;
     gust = local.gust_speed;
     rain = local.precipitation;
