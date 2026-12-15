@@ -7,7 +7,7 @@
 }:
 {
   networking = {
-    # First boot has no agenix key: build the SD image with a plain `networking.wireless` network.
+    # First boot has no agenix key: build the SD image with a plain `networking.wireless` network instead of NetworkManager.
     networkmanager.enable = true;
     networkmanager.ensureProfiles = {
       environmentFiles = [ config.age.secrets.anatidae-quaki-psk.path ];
