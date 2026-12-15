@@ -70,8 +70,7 @@ in
 
   services.dwd-proxy = {
     enable = true;
-    latitude = 50.7192;
-    longitude = 6.0344;
+    inherit (private-settings.locations.homeCoordinates) latitude longitude;
 
     radiusKm = 600;
     masterSize = 2048;
