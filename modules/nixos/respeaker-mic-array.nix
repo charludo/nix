@@ -56,7 +56,6 @@ in
 
     users.groups.respeaker = { };
 
-    # USB control access (LEDs, tuning) without root.
     services.udev.extraRules = ''
       SUBSYSTEM=="usb", ${usbIds}, MODE="0660", GROUP="respeaker"
     ''
@@ -67,9 +66,8 @@ in
     systemd.services.respeaker-leds = lib.mkIf cfg.leds {
       description = "ReSpeaker LED ring following Linux-Voice-Assistant";
       wantedBy = [ "multi-user.target" ];
-      # No BindsTo: LVA exits and restarts once at boot when the network
-      # isn't up yet, which would stop this unit for good. The controller
-      # reconnects to LVA's API by itself.
+      # No BindsTo: LVA restarts once at boot, which would stop this unit for
+      # good; the controller reconnects by itself.
       after = [ "linux-voice-assistant.service" ];
       serviceConfig = {
         ExecStart = lib.getExe cfg.package;
@@ -82,10 +80,8 @@ in
 
     systemd.services.respeaker-tuning = lib.mkIf (cfg.tuning != { }) {
       description = "Apply ReSpeaker XMOS DSP tuning parameters";
-      # Stays active while the array is plugged in, so a deploy that changes
-      # the parameters restarts it and they reach the chip right away.
-      # Unplugging stops it, and the udev rule starts it again on the next
-      # plug-in.
+      # Stays active while plugged in, so changed parameters restart it; the
+      # udev rule starts it again after a replug.
       bindsTo = [ "sys-subsystem-usb-respeaker.device" ];
       after = [ "sys-subsystem-usb-respeaker.device" ];
       serviceConfig = {
