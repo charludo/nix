@@ -23,8 +23,6 @@ in
     "HassTimerStatus"
   ];
 
-  # The mic only reopens after a question; "und …" continues after the wake
-  # word ("Computer, und morgen?").
   hass.closestIntent.followUps = {
     words.de = {
       yes = [

@@ -3,15 +3,9 @@ let
   a = config.hass.areaNames;
 in
 {
-  # Re-doing the setup after a re-map (all values are in vacuum map space, mm):
-  # - rooms: Developer Tools -> States -> image.botty_live_map, attribute
-  #   `rooms`. Keys are the segment IDs for `rooms` below; x0/y0/x1/y1 are the
-  #   room's bounding box and can be used as a whole-room zone. Names are not
-  #   given, so identify a room by running app_segment_clean with that ID.
-  # - zones: draw the rectangle in the map card/app and start the clean, with
-  #   Developer Tools -> Events listening to `call_service`. The event's
-  #   service_data.params is [[x1, y1, x2, y2, repeats]]. (Raw packet alternative:
-  #   logger.set_level {miio: debug} and look for "app_zoned_clean" in the log.)
+  # Map space, mm. After a re-map: segment IDs are in image.botty_live_map's
+  # `rooms` attribute (unnamed); zones are service_data.params of the
+  # `call_service` event when a drawn zone is cleaned: [[x1, y1, x2, y2, repeats]].
   hass.botty = {
     zones = {
       sofa = {

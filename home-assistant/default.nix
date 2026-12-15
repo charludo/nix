@@ -88,11 +88,6 @@
   hass.bambu.enable = true;
   hass.mallard.enable = true;
   hass.closestIntent.enable = true;
-  # Times, durations and numbers in what was said: `duckling.parse` for the
-  # timer, reminder and alarm intents, `duckling.time` for the weather and
-  # sun intents.
   hass.duckling.enable = true;
-  # PT-P300BT label printer, over the Bluetooth dongle passed through to the
-  # VM (shared with the wall clock).
   hass.labelprinter.enable = true;
 }

@@ -19,7 +19,6 @@ let
     (notify e.person.marie.notify msg)
   ];
 
-  # Wind thresholds in km/h (both stations report km/h).
   windSpeedThreshold = 32;
   gustThreshold = 40;
   forecastWindThreshold = 50;

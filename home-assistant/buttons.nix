@@ -66,7 +66,7 @@ in
           target.entity_id = e.media_player.alle;
         }
         { delay.seconds = 1; }
-        # The living room stays muted on purpose: the office button must not wake it.
+        # The living room stays muted: the office button must not wake it.
         {
           action = "media_player.volume_mute";
           target.entity_id = e.media_player.office;

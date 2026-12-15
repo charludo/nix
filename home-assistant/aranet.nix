@@ -1,10 +1,8 @@
 {
   services.home-assistant.extraComponents = [
-    # Core integration over BLE; the Aranet4 needs "Smart Home integrations"
-    # enabled in the Aranet app to advertise its readings.
+    # The Aranet4 advertises only with "Smart Home integrations" on in its app.
     "aranet"
-    # Not used: a BTHome device nearby gets discovered, and the discovery
-    # flow raises every few seconds without the integration's library.
+    # Not used, but without its library the discovery flow of a nearby device spams.
     "bthome"
   ];
 }

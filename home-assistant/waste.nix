@@ -1,7 +1,6 @@
-# Intradel, Hergenrath (4728). No machine-readable source exists (recycleapp.be
-# lists 4728 as unavailable); dates come from the "Kelmis - La Calamine" PDF:
+# No machine-readable source for 4728; dates are from the Intradel PDF:
 # https://issuu.com/intradel/docs/kelmis_-_la_calamine_2026
-# Re-check the next year's PDF in December and bump `until`, else the sensors run dry.
+# Bump `until` from next year's PDF in December, else the sensors run dry.
 {
   hass.wasteCollection = {
     collections = {

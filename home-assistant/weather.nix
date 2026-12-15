@@ -93,7 +93,7 @@ in
   services.home-assistant.config = {
     sun = { };
 
-    # Recommended by blitzortung to protect DB from data floods.
+    # Blitzortung floods the DB otherwise.
     recorder.exclude.domains = [ "geo_location" ];
 
     sensor = [
