@@ -1,25 +1,10 @@
 { config, ... }:
 let
-  # Remembrance's timers, alarms and reminders, mirrored onto the Echo Wall
-  # Clock's LED ring. Neither integration knows the other: this compares what
-  # remembrance has with what the clock shows and sets or cancels the
-  # difference. The clock integration keeps its alerts across reconnects and
-  # restarts by itself, so only remembrance's changes (and startup) matter.
-  #
-  # Only alerts with the `r-` prefix are touched: anything else on the clock
-  # (automations of their own) is left alone.
+  # Only alerts with this prefix are touched; the clock's own automations stay.
   prefix = "r-";
 
-  # What should be on the clock, keyed by alert id:
-  # - running timers, until their end;
-  # - scheduled alarms and reminders, at their next ring (reminders ring
-  #   before the start, at their VALARM);
-  # - ringing items stay as they are until remembrance dismisses them (or its
-  #   ring limit runs out); then they're gone and cancelled, which also stops
-  #   the clock;
-  # - paused timers aren't (the clock can't pause); resuming sets them again;
-  # - only items for the clock's room: its device's area in HA, or none (an
-  #   item without areas rings everywhere). A clock without an area shows all.
+  # Paused timers are absent (the clock can't pause). Ringing items are kept
+  # until dismissed, which cancels them. Items without areas ring everywhere.
   want = ''
     {%- set room = integration_entities('echo_wall_clock') | map('area_id')
                    | select | first | default(none) -%}
@@ -37,8 +22,7 @@ let
     {%- endfor -%}
     {{ ns.out }}'';
 
-  # Set, or moved by more than 2 s (timers are set by duration, so a few
-  # milliseconds off).
+  # 2 s tolerance: timers are set by duration, so they drift by milliseconds.
   toSet = ''
     {%- set shown_at = dict(zip(shown.alerts | map(attribute='alert_id'),
                                 shown.alerts | map(attribute='at'))) -%}
@@ -73,7 +57,6 @@ let
   };
 in
 {
-  # Over the Bluetooth dongle passed through to the VM; the clock is added in the UI.
   hass.echoWallClock.enable = true;
 
   hass.scripts.wall_clock_mirror = {

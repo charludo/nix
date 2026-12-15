@@ -6,9 +6,7 @@
 }:
 let
   inherit (config.hass.voice) sounds;
-  # Timers and alarms ring their chime with 3 s of quiet in between.
   every = sound: (lib.ha.soundDurationMs pkgs sound - lib.ha.voice.playbackStartMs) / 1000.0 + 3;
-  # Work feeds (Outlook): only accepted meetings, nothing while out of office.
   workAnnounce = {
     patterns = [ ".*" ];
     properties."X-MICROSOFT-CDO-BUSYSTATUS" = "^BUSY$";
@@ -22,12 +20,11 @@ in
   hass.remembrance = {
     enable = true;
     settings = {
-      # Reminders and alarms live in this CalDAV calendar (Radicale on gsv).
       calendar = {
         url = "!secret remembrance_caldav_url";
         username = "!secret remembrance_caldav_username";
         password = "!secret remembrance_caldav_password";
-        # The ring script says where (nix only, stripped from the YAML).
+        # Read by the ring script only; stripped from the YAML.
         readLocation = true;
       };
       calendars = [
@@ -56,14 +53,12 @@ in
           announce = workAnnounce;
         }
       ];
-      # Seconds between rounds, and until it gives up.
       ring = {
         timer = {
           interval = every sounds.timer;
           limit = 120;
         };
-        # One round, said twice by the ring script; "stopp" within the
-        # 30 s skips the repeat, "noch mal" afterwards rings it again.
+        # One round, said twice: "stopp" within the limit skips the repeat.
         reminder = {
           interval = 60;
           limit = 30;

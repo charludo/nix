@@ -17,16 +17,12 @@ let
     )
   );
 
-  # The Music Assistant player of a Sonos, the speaker itself if it has none.
   musicPlayers = lib.listToAttrs (map (s: lib.nameValuePair s.sonos s.player) config.hass.speakers);
   playerOf = speaker: "${builtins.toJSON musicPlayers}.get(${speaker}, ${speaker})";
   playlistOf = "${lib.ha.remembrance.jinja}{{ wake_playlist(description | default(\"\", true)) }}";
-  # "Sanft" alarms: set as "Weck mich …".
   gentleOf = "${lib.ha.remembrance.jinja}{{ wake_gentle(description | default(\"\", true)) }}";
-  # Music ducks under the announcement.
   announceVolume = lib.ha.voice.announceVolume config "target";
-  # "Sanft": louder with time (seconds since the first round), whatever the
-  # rounds' rhythm: chime +5 and music +0.03 every 10 s.
+  # Seconds since the first round, so the ramp doesn't depend on the interval.
   elapsed = "((round | int(1)) - 1) * ${toString config.hass.remembrance.settings.ring.alarm.interval}";
   musicVolume = "{{ ([0.10 + 0.003 * ${elapsed}, 0.40] | min) if gentle else 0.30 }}";
   chimeVolume = "{{ ([20 + 0.5 * ${elapsed}, 50] | min) | round | int if gentle else 40 }}";
@@ -86,8 +82,6 @@ let
       ];
     }
   ];
-  # Reminders that name a scheduled action are not read as reminders: the
-  # action is announced instead (the automation runs it).
   remindersOf = ''
     ${lib.ha.remembrance.jinja}
     {%- set ns = namespace(items=[]) -%}
@@ -113,10 +107,7 @@ let
     {%- set action_text = aktionen(scheduled) -%}
     {{ [reminder_text, action_text] | select | join(' ') }}
   '';
-  # After the second time: when the next reminder of the same occurrence
-  # comes for each reminder that has one (`next_offset`: seconds before
-  # the start; this one rang `offset` before it). Said once if every
-  # reminder repeats after the same wait, else per reminder that repeats.
+  # `offset` and `next_offset`: seconds before the start.
   again = ''
     ${lib.ha.remembrance.jinja}
     {%- set ns = namespace(waits=[], parts=[]) -%}
@@ -138,9 +129,6 @@ let
 
   playSound = kind: volume: lib.ha.voice.playSound "{{ target }}" soundUrls.${kind} volume;
 
-  # Reminders: chime, the text; 5 s after the text has been said the same
-  # again, then when it comes next. Stops early once all of them were dismissed
-  # in between (a reminder that timed out does not count).
   reminderTwice =
     let
       noneRinging = "ids | select('in', state_attr('binary_sensor.remembrance_ringing', 'items') | default([], true) | map(attribute='id') | list) | list | length == 0";
@@ -177,7 +165,7 @@ let
                 };
               }
               {
-                # This soon after the round started, a reminder can only have left by a dismissal (limit: default.nix).
+                # Within this window a reminder can only be gone by dismissal.
                 "if" = [
                   {
                     condition = "template";
@@ -228,8 +216,6 @@ let
     areas:
     "${areaToTarget}.items() | selectattr('0', 'in', ${areas}) | map(attribute='1') | unique | list";
 
-  # The items that ring on the given speaker: those without a speaker of
-  # their own (no areas, or areas without a speaker) and those with it.
   itemsOf = speaker: ''
     {%- set ns = namespace(here=[]) -%}
     {%- for item in items -%}
@@ -242,12 +228,8 @@ let
   '';
 in
 {
-  # Started by the automation below once per moment something rings, with
-  # `items`: every item whose round started then, each with its `round`
-  # (from 1). Each Sonos rings the items that belong to it
-  # (`itemsOf`). Timers and alarms only ring (the chime, or an alarm's
-  # music), every round; reminders also say what rang, all of them as one
-  # text.
+  # Rings only on the speakers that are satellite output relays (tts_relay
+  # routes with an area), for consistency; items without such a speaker ring on all.
   hass.scripts.remembrance_ring = {
     alias = "Remembrance ring";
     icon = "mdi:bell-ring";
@@ -302,15 +284,12 @@ in
     ];
   };
 
-  # One ring on one speaker (`target`), from remembrance_ring, for the
-  # `items` ringing there: one chime per kind, the reminders as one text.
-  # An alarm's music or gentle volume follow the first alarm.
   hass.scripts.remembrance_ring_speaker = {
     alias = "Remembrance ring (one speaker)";
     icon = "mdi:bell-ring";
     mode = "parallel";
     sequence = [
-      # Nix sorts the keys of a variables block, so a variable that reads another one goes in a later step.
+      # Nix sorts variables keys: a variable reading another goes in a later step.
       {
         variables = {
           player = "{{ ${playerOf "target"} }}";
@@ -384,8 +363,6 @@ in
     ];
   };
 
-  # Snoozed during a music wake-up: pause the music; the next ring starts
-  # the playlist again, quietly.
   hass.automations.remembrance_snooze_music = {
     alias = "Remembrance: pause wake-up music on snooze";
     mode = "queued";
