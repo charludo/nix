@@ -329,7 +329,7 @@ index 0000000..b69fd24
 +class WakeStripper:
 +    wake_words: Sequence[str]
 +    pre_roll: float
-+    after: float = 0.25
++    after: float = 0.4
 +    min_wake_seconds: float = 0.25
 +    end_slack: float = 0.05
 +
