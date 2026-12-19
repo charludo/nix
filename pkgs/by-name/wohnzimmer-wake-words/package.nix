@@ -23,11 +23,11 @@ let
       name = "Computer (Wohnzimmer)";
       phrase = "Computer";
       # v8.5 final, M model, 40k steps, negatives x32, trained on all data up to
-      # 2026-12-18 (seed 5 of 32; the lowest healthy seed, see the picks in
+      # 2026-12-18 (seed 1 of 32; the lowest healthy seed, see the picks in
       # voice-training-pipeline data/results/final-2026-12-18). The cutoff is
       # calibrated in-sample, so it is a default for the Thursday rescoring.
-      file = ./computer-v85f-c5.tflite;
-      probabilityCutoff = 0.985;
+      file = ./computer-v85f-c1.tflite;
+      probabilityCutoff = 0.995;
       # v7, M model, 40k steps, negatives x32: 141/145 tries, Charlotte 133/135
       # (with TV or music on 39/41), Marie 8/10, 12 false wakes (0.09/h).
       # At 0.95 instead: 139/145, Charlotte 131/135 (TV 38/41), Marie 8/10,
