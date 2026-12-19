@@ -87,7 +87,7 @@ in
     config.frontend = {
       themes = "!include_dir_merge_named ${themesDir}";
       extra_module_url = [
-        "/local/nixos-lovelace-modules/custom-sidebar-plugin.js?${pkgs.home-assistant-custom-lovelace-modules.custom-sidebar.version}"
+        "/local/nixos-lovelace-modules/custom-sidebar-plugin-public.js?${pkgs.home-assistant-custom-lovelace-modules.custom-sidebar.version}"
       ];
     };
   };
