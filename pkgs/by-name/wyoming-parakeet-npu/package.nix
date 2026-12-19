@@ -54,6 +54,9 @@ python3Packages.buildPythonApplication {
     # voice-pipeline/wakeword/eptune/eptune4.py): fallback endings 35 -> 21,
     # no intent changed.
     ./smart-turn-reask.patch
+    # Log every Smart Turn answer and speech resuming after one, to see which
+    # pauses end a command and which don't.
+    ./endpointing-trace.patch
   ];
 
   postPatch = ''

@@ -5,7 +5,8 @@ rolling buffer of the microphone, so each activation is saved from a few
 seconds before the wake word until the pipeline is idle again:
 
     <dir>/<YYYY-MM-DD>/<HHMMSS>_<wake word id>.wav
-    <dir>/activations.jsonl    one JSON object per activation
+    <dir>/activations.jsonl    one JSON object per activation; audio_start is the wall
+                               time of the WAV's first sample (late by pw-record's latency)
 
 With LVA's `wake_word_score` events (`--wake-word-score-floor`), every peak of
 a wake word's score is logged too, whether LVA woke up or not, and those at
@@ -33,7 +34,8 @@ from pathlib import Path
 import websockets
 
 RATE = 16000
-CHUNK = RATE // 10 * 2  # 100 ms of 16-bit mono
+CHUNK_S = 0.1
+CHUNK = int(RATE * CHUNK_S) * 2  # 16-bit mono
 MIN_FREE_BYTES = 1 << 30
 HISTORY_S = 20  # audio kept for score peaks, which LVA reports after the fact
 ORIGINS = {"internal": "Internal", "downloaded": "Download", "custom": "Custom"}
@@ -79,6 +81,7 @@ class Recorder:
         self.history: collections.deque[bytes] = collections.deque(maxlen=HISTORY_S * 10)
         self.max_chunks = int(max_audio * 10)
         self.capture: list[bytes] | None = None
+        self.read_at = 0.0  # wall time the newest chunk arrived, i.e. its end plus pw-record's latency
 
     async def run(self) -> None:
         while True:
@@ -91,6 +94,7 @@ class Recorder:
             try:
                 while True:
                     chunk = await proc.stdout.readexactly(CHUNK)
+                    self.read_at = time.time()
                     self.history.append(chunk)
                     if self.capture is not None and len(self.capture) < self.max_chunks:
                         self.capture.append(chunk)
@@ -101,8 +105,10 @@ class Recorder:
             self.history.clear()
             await asyncio.sleep(5)
 
-    def start(self) -> None:
+    def start(self) -> float:
+        """Begin a capture with the pre-roll; return the wall time of its first sample."""
         self.capture = list(self.history)[-self.pre_chunks:]
+        return self.read_at - len(self.capture) * CHUNK_S
 
     def past(self, start_ago: float, end_ago: float) -> bytes:
         """Audio from `start_ago` to `end_ago` seconds ago (as far as kept)."""
@@ -128,6 +134,7 @@ class Activation:
         self.stt: str | None = None
         self.reply: str | None = None
         self.error: str | None = None
+        self.audio_start: float | None = None
 
     def offset(self) -> float:
         return round(time.monotonic() - self.t0, 2)
@@ -155,7 +162,7 @@ class Log:
                 self.finish(self.current)
             wake_word_id, phrase = self.wake_words.lookup(data.get("wake_word_id") or "unknown")
             self.current = Activation(wake_word_id, phrase)
-            self.recorder.start()
+            self.current.audio_start = self.recorder.start()
             act = self.current
             loop.call_later(self.max_activation, self.finish, act)
             return
@@ -219,11 +226,14 @@ class Log:
             return  # already written
         self.current = None
         pcm = self.recorder.stop()
-        audio = None
+        audio = audio_start = None
         if pcm and shutil.disk_usage(self.dir).free > MIN_FREE_BYTES:
             path = self.dir / act.at.strftime("%Y-%m-%d") / f"{act.at.strftime('%H%M%S')}_{act.wake_word_id}.wav"
             write_wav(path, pcm)
             audio = str(path.relative_to(self.dir))
+            if act.audio_start:
+                start = dt.datetime.fromtimestamp(act.audio_start).astimezone()
+                audio_start = start.isoformat(timespec="milliseconds")
         entry = {
             "time": act.at.isoformat(timespec="seconds"),
             "wake_word_id": act.wake_word_id,
@@ -235,6 +245,7 @@ class Log:
             "duration_s": act.offset(),
             "events": act.events,
             "audio": audio,
+            "audio_start": audio_start,
         }
         self.append("activations.jsonl", entry)
         log.info("%s %s: %r", entry["time"], act.wake_word_id, act.stt)

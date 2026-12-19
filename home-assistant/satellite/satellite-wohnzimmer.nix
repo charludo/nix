@@ -101,24 +101,24 @@
   systemd.services.room-recording-nix = {
     description = "Living room recording for wake word training";
     wantedBy = [ "multi-user.target" ];
-    after = [ "pipewire.service" ];
-    conflicts = [ "room-recording.service" ];
-    path = [
-      config.services.pipewire.package
-      pkgs.coreutils
+    wants = [
+      "pipewire-pulse.socket"
+      "wireplumber.service"
     ];
-    environment.PIPEWIRE_RUNTIME_DIR = "/run/pipewire";
-    script = ''
-      while true; do
-        if [ "$(df --output=avail -B1M /var/lib/room-recording | tail -1)" -lt 2048 ]; then
-          echo "under 2 GB free, stopping"; exit 0
-        fi
-        f=/var/lib/room-recording/$(date +%Y-%m-%dT%H%M%S.%3N%z).flac
-        timeout -s TERM 600 pw-record --target ${config.services.linux-voice-assistant.activationLog.audioTarget} \
-          --rate 16000 --channels 1 --format s16 "$f" || [ $? -eq 124 ] || exit 1
-      done
-    '';
+    after = [
+      "pipewire-pulse.socket"
+      "wireplumber.service"
+    ];
+    conflicts = [ "room-recording.service" ];
+    environment.PULSE_SERVER = "unix:/run/pulse/native";
     serviceConfig = {
+      ExecStart = lib.escapeShellArgs [
+        (lib.getExe pkgs.ours.room-recorder)
+        "--source"
+        config.services.linux-voice-assistant.activationLog.audioTarget
+        "--dir"
+        "/var/lib/room-recording"
+      ];
       User = "lva";
       Group = "lva";
       StateDirectory = "room-recording";

@@ -122,7 +122,7 @@ in
     ];
 
     services.home-assistant.config.closest_intent = {
-      threshold = 70;
+      threshold = 75;
       slot_threshold = 50;
       expansion_cap = 16;
       slot_extraction = true;

@@ -46,6 +46,8 @@ python3Packages.buildPythonApplication (finalAttrs: {
     ./stt-pre-roll.patch
     # pipeline_error peripheral event: the reason (Home Assistant error code or message) the API docs promise.
     ./pipeline-error-reason.patch
+    # The reply player probes 1 KiB instead of mpv's default: a streamed WAV reply started ~0.4 s late.
+    ./reply-probe-size.patch
   ];
 
   build-system = with python3Packages; [

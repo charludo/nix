@@ -32,16 +32,6 @@ in
             defaultText = lib.literalExpression "config.hass.voice.ttsVolume";
             description = "TTS playback volume (0.0–1.0) only for the announcement, null for the speaker's own";
           };
-          convertToWav = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Convert FLAC replies (Voice PE) to WAV for the Sonos, which can't play FLAC";
-          };
-          requestWav = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Ask Home Assistant for WAV replies where a satellite names no format, so it has no MP3 to encode";
-          };
           liveDuck = lib.mkOption {
             type = lib.types.bool;
             default = false;
@@ -66,6 +56,9 @@ in
   config = lib.mkIf (cfg != [ ]) {
     services.home-assistant.customComponents = [ pkgs.ours.hass-tts-relay ];
 
+    # tts_relay finds ffmpeg through this integration; it isn't on Home Assistant's PATH.
+    services.home-assistant.config.ffmpeg.ffmpeg_bin = lib.getExe pkgs.ffmpeg-headless;
+
     services.home-assistant.config.tts_relay.routes = map (
       r:
       {
@@ -73,8 +66,6 @@ in
         satellites = map (s: "assist_satellite.${lib.ha.mkSlug s}") r.satellites;
       }
       // lib.optionalAttrs (r.volume != null) { inherit (r) volume; }
-      // lib.optionalAttrs r.convertToWav { convert_to_wav = true; }
-      // lib.optionalAttrs r.requestWav { request_wav = true; }
       // lib.optionalAttrs r.liveDuck { live_duck = true; }
     ) cfg;
 

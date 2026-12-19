@@ -1,0 +1,26 @@
+diff --git a/src/wyoming_parakeet_npu/endpointing.py b/src/wyoming_parakeet_npu/endpointing.py
+index cf6a066..23aecc4 100644
+--- a/src/wyoming_parakeet_npu/endpointing.py
++++ b/src/wyoming_parakeet_npu/endpointing.py
+@@ -192,6 +192,10 @@ class Endpointer:
+             if p > cfg.speech_threshold:
+                 if self.seconds > cfg.pre_roll + cfg.wake_tail:
+                     self._heard += _SILERO_SECONDS
++                if self._asked:
++                    _LOGGER.info(
++                        "Speech resumed at %.2f s after %.2f s of silence", self.seconds, self._silence
++                    )
+                 self._silence = 0.0
+                 self._asked = False
+                 self._next_ask = None
+@@ -214,6 +218,10 @@ class Endpointer:
+                 skip = int(cfg.pre_roll * RATE) * 2
+                 prob = await asyncio.to_thread(cfg.smart_turn, audio[skip:])
+                 self.turn_probabilities.append(round(prob, 3))
++                _LOGGER.info(
++                    "Smart Turn %.3f at %.2f s after %.2f s of silence (%s)",
++                    prob, self.seconds, self._silence, "again" if again else "first",
++                )
+                 if cfg.reask_every and (again or prob >= cfg.reask_min):
+                     self._next_ask = self._silence + cfg.reask_every
+                 if prob > cfg.turn_threshold:
