@@ -5,7 +5,7 @@
   ...
 }:
 let
-  ha = lib.ha;
+  inherit (lib) ha;
   cfg = config.hass;
   e = cfg.entities;
 
@@ -40,7 +40,7 @@ let
       type = "sections";
       max_columns = 3;
       path = areaSlug;
-      icon = area.icon;
+      inherit (area) icon;
       badges = [ ];
       header = ha.mkViewHeader name;
       sections =

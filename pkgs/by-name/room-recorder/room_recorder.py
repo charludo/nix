@@ -32,7 +32,9 @@ def file_name(captured: float) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", required=True, help="PulseAudio source name of the microphone")
+    parser.add_argument(
+        "--source", required=True, help="PulseAudio source name of the microphone"
+    )
     parser.add_argument("--dir", required=True, type=Path)
     parser.add_argument("--file-seconds", type=float, default=600)
     parser.add_argument("--min-free-gb", type=float, default=2)
@@ -57,7 +59,9 @@ def main() -> None:
                         log.warning("under %s GB free, stopping", args.min_free_gb)
                         return
                     path = args.dir / file_name(captured)
-                    out = soundfile.SoundFile(path, "w", RATE, 1, "PCM_16", format="FLAC")
+                    out = soundfile.SoundFile(
+                        path, "w", RATE, 1, "PCM_16", format="FLAC"
+                    )
                     written = 0
                     log.info("recording %s", path.name)
                 out.write(block.reshape(-1))

@@ -1,13 +1,19 @@
 ok() { printf '  \e[32mok\e[0m   %s\n' "$1"; }
-bad() { printf '  \e[31mFAIL\e[0m %s\n' "$1"; failed=1; }
+bad() {
+	printf '  \e[31mFAIL\e[0m %s\n' "$1"
+	failed=1
+}
 failed=0
 
 echo "PCI device (class 1200, processing accelerator)"
-if dev=$(lspci -nnk -d ::1200 | grep -A3 -i "8086"); [ -n "$dev" ]; then
-  ok "$(head -1 <<<"$dev")"
-  if grep -q "Kernel driver in use: intel_vpu" <<<"$dev"; then ok "bound to intel_vpu"; else bad "not bound to intel_vpu"; fi
+if
+	dev=$(lspci -nnk -d ::1200 | grep -A3 -i "8086")
+	[ -n "$dev" ]
+then
+	ok "$(head -1 <<<"$dev")"
+	if grep -q "Kernel driver in use: intel_vpu" <<<"$dev"; then ok "bound to intel_vpu"; else bad "not bound to intel_vpu"; fi
 else
-  bad "no Intel NPU on the PCI bus (passthrough missing?)"
+	bad "no Intel NPU on the PCI bus (passthrough missing?)"
 fi
 
 echo "Kernel driver and firmware"
@@ -28,8 +34,8 @@ echo "OpenVINO"
 python3 "$NPU_CHECK_PY" || failed=1
 
 if [ "$failed" = 0 ]; then
-  echo "NPU ready."
+	echo "NPU ready."
 else
-  echo "NPU not ready, see FAIL lines above."
-  exit 1
+	echo "NPU not ready, see FAIL lines above."
+	exit 1
 fi

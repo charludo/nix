@@ -5,7 +5,7 @@
   ...
 }:
 let
-  ha = lib.ha;
+  inherit (lib) ha;
   e = config.hass.entities;
 
   # Standard temperature/humidity ranges for the detail plotly view.

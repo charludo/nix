@@ -13,7 +13,7 @@ readonly DEFAULT_AGE_MIN=15
 readonly LAYER='dwd:Radar_wn-product_1x1km_ger'
 
 usage() {
-  cat >&2 <<EOF
+	cat >&2 <<EOF
 Usage: ${0##*/} <latitude> <longitude> [options]
 
 Prints a GetMap URL for a square view centred on the given point.
@@ -35,8 +35,8 @@ EOF
 }
 
 die() {
-  echo "${0##*/}: $*" >&2
-  exit 1
+	echo "${0##*/}: $*" >&2
+	exit 1
 }
 
 lat=""
@@ -48,48 +48,48 @@ age_min=$DEFAULT_AGE_MIN
 open_it=0
 
 while [[ $# -gt 0 ]]; do
-  case "$1" in
-  -p | --port)
-    port="${2:-}"
-    shift 2
-    ;;
-  -v | --view-km)
-    view_km="${2:-}"
-    shift 2
-    ;;
-  -s | --size)
-    size="${2:-}"
-    shift 2
-    ;;
-  -a | --age)
-    age_min="${2:-}"
-    shift 2
-    ;;
-  -o | --open)
-    open_it=1
-    shift
-    ;;
-  -h | --help)
-    usage
-    exit 0
-    ;;
-  -*) die "unknown option $1" ;;
-  *)
-    if [[ -z $lat ]]; then
-      lat="$1"
-    elif [[ -z $lon ]]; then
-      lon="$1"
-    else
-      die "unexpected argument $1"
-    fi
-    shift
-    ;;
-  esac
+	case "$1" in
+	-p | --port)
+		port="${2:-}"
+		shift 2
+		;;
+	-v | --view-km)
+		view_km="${2:-}"
+		shift 2
+		;;
+	-s | --size)
+		size="${2:-}"
+		shift 2
+		;;
+	-a | --age)
+		age_min="${2:-}"
+		shift 2
+		;;
+	-o | --open)
+		open_it=1
+		shift
+		;;
+	-h | --help)
+		usage
+		exit 0
+		;;
+	-*) die "unknown option $1" ;;
+	*)
+		if [[ -z $lat ]]; then
+			lat="$1"
+		elif [[ -z $lon ]]; then
+			lon="$1"
+		else
+			die "unexpected argument $1"
+		fi
+		shift
+		;;
+	esac
 done
 
 [[ -n $lat && -n $lon ]] || {
-  usage
-  exit 2
+	usage
+	exit 2
 }
 
 is_number() { [[ $1 =~ ^-?[0-9]+([.][0-9]+)?$ ]]; }
@@ -107,7 +107,7 @@ awk -v lat="$lat" -v lon="$lon" 'BEGIN {
 # to be divided by that cosine to become the projected metres a BBOX is measured
 # in. awk has no tan(), hence sin()/cos().
 read -r min_x min_y max_x max_y < <(
-  awk -v lat="$lat" -v lon="$lon" -v view_km="$view_km" 'BEGIN {
+	awk -v lat="$lat" -v lon="$lon" -v view_km="$view_km" 'BEGIN {
     pi = atan2(0, -1)
     m  = 20037508.342789244
     cx = lon * m / 180
@@ -132,7 +132,7 @@ url+="&WIDTH=${size}&HEIGHT=${size}&TIME=${frame_time}"
 # A dead proxy and a dry sky both render as "nothing happened" in a browser, so
 # say which one this is before handing over the URL.
 if ! curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${port}/healthz" 2>/dev/null; then
-  cat >&2 <<EOF
+	cat >&2 <<EOF
 warning: nothing is answering on port ${port}.
 
 Start the proxy first, e.g.:
@@ -140,13 +140,13 @@ Start the proxy first, e.g.:
 
 EOF
 elif ! curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${port}/readyz" 2>/dev/null; then
-  echo "note: the proxy is up but still warming; the first pass takes about a minute." >&2
+	echo "note: the proxy is up but still warming; the first pass takes about a minute." >&2
 fi
 
 if [[ $open_it -eq 1 ]]; then
-  command -v xdg-open >/dev/null || die "xdg-open not found"
-  xdg-open "$url" >/dev/null 2>&1 &
-  echo "$url"
+	command -v xdg-open >/dev/null || die "xdg-open not found"
+	xdg-open "$url" >/dev/null 2>&1 &
+	echo "$url"
 else
-  echo "$url"
+	echo "$url"
 fi

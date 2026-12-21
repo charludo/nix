@@ -5,7 +5,7 @@
   ...
 }:
 let
-  ha = lib.ha;
+  inherit (lib) ha;
   e = config.hass.entities;
   cfg = (pkgs.formats.yaml { }).generate "dashboard-stromverbrauch.yaml" {
     views = [

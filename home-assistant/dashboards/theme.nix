@@ -1,5 +1,5 @@
 # Rounded theme — dark mode only
-{ }:
+_:
 let
   colors = {
     contrast1 = "#000000";
@@ -177,29 +177,29 @@ in
   grey-color = colors.contrast10;
 
   # CSS custom properties consumed at runtime by dashboard cards and card-mod CSS
-  black = colors.black;
-  white = colors.white;
+  inherit (colors) black;
+  inherit (colors) white;
 
-  blue = colors.blue;
-  green = colors.green;
-  yellow = colors.yellow;
-  orange = colors.orange;
-  red = colors.red;
-  purple = colors.purple;
+  inherit (colors) blue;
+  inherit (colors) green;
+  inherit (colors) yellow;
+  inherit (colors) orange;
+  inherit (colors) red;
+  inherit (colors) purple;
 
   # Mushroom cards build their colours from these triplets; without
   # overriding, mushroom uses its own defaults instead of our brand
   # hues even though `icon_color = "yellow"` is written.
-  rgb-blue = colors.rgb-blue;
-  rgb-green = colors.rgb-green;
-  rgb-yellow = colors.rgb-yellow;
-  rgb-orange = colors.rgb-orange;
-  rgb-red = colors.rgb-red;
-  rgb-purple = colors.rgb-purple;
-  rgb-white = colors.rgb-white;
-  rgb-black = colors.rgb-black;
-  rgb-grey = colors.rgb-grey;
-  rgb-disabled = colors.rgb-disabled;
+  inherit (colors) rgb-blue;
+  inherit (colors) rgb-green;
+  inherit (colors) rgb-yellow;
+  inherit (colors) rgb-orange;
+  inherit (colors) rgb-red;
+  inherit (colors) rgb-purple;
+  inherit (colors) rgb-white;
+  inherit (colors) rgb-black;
+  inherit (colors) rgb-grey;
+  inherit (colors) rgb-disabled;
 
   # Entity-state-driven mushroom colours — these are what
   # state-coloured cards (light, switch, fan, climate, …) actually
@@ -216,65 +216,65 @@ in
   rgb-state-cover = colors.rgb-blue;
   rgb-state-default = colors.rgb-blue;
 
-  blue-tint = colors.blue-tint;
-  green-tint = colors.green-tint;
-  yellow-tint = colors.yellow-tint;
-  orange-tint = colors.orange-tint;
-  red-tint = colors.red-tint;
-  purple-tint = colors.purple-tint;
+  inherit (colors) blue-tint;
+  inherit (colors) green-tint;
+  inherit (colors) yellow-tint;
+  inherit (colors) orange-tint;
+  inherit (colors) red-tint;
+  inherit (colors) purple-tint;
 
-  brightness = colors.brightness;
-  brightness-tint = colors.brightness-tint;
-  temperature = colors.temperature;
-  temperature-tint = colors.temperature-tint;
-  saturation = colors.saturation;
+  inherit (colors) brightness;
+  inherit (colors) brightness-tint;
+  inherit (colors) temperature;
+  inherit (colors) temperature-tint;
+  inherit (colors) saturation;
 
   # Contrast scale (referenced via var(--contrastN) in button-card styles)
-  contrast1 = colors.contrast1;
-  contrast2 = colors.contrast2;
-  contrast3 = colors.contrast3;
-  contrast4 = colors.contrast4;
-  contrast5 = colors.contrast5;
-  contrast6 = colors.contrast6;
-  contrast7 = colors.contrast7;
-  contrast8 = colors.contrast8;
-  contrast9 = colors.contrast9;
-  contrast10 = colors.contrast10;
-  contrast11 = colors.contrast11;
-  contrast12 = colors.contrast12;
-  contrast13 = colors.contrast13;
-  contrast14 = colors.contrast14;
-  contrast15 = colors.contrast15;
-  contrast16 = colors.contrast16;
-  contrast17 = colors.contrast17;
-  contrast18 = colors.contrast18;
-  contrast19 = colors.contrast19;
-  contrast20 = colors.contrast20;
+  inherit (colors) contrast1;
+  inherit (colors) contrast2;
+  inherit (colors) contrast3;
+  inherit (colors) contrast4;
+  inherit (colors) contrast5;
+  inherit (colors) contrast6;
+  inherit (colors) contrast7;
+  inherit (colors) contrast8;
+  inherit (colors) contrast9;
+  inherit (colors) contrast10;
+  inherit (colors) contrast11;
+  inherit (colors) contrast12;
+  inherit (colors) contrast13;
+  inherit (colors) contrast14;
+  inherit (colors) contrast15;
+  inherit (colors) contrast16;
+  inherit (colors) contrast17;
+  inherit (colors) contrast18;
+  inherit (colors) contrast19;
+  inherit (colors) contrast20;
 
   # Without modes.dark, HA applies its light-mode MDC CSS overrides (selects,
   # text fields, etc.) regardless of our base values. This empty-ish modes.dark
   # activates HA's dark MDC path when the OS is in dark mode.
   modes.dark = {
-    contrast1 = colors.contrast1;
-    contrast2 = colors.contrast2;
-    contrast3 = colors.contrast3;
-    contrast4 = colors.contrast4;
-    contrast5 = colors.contrast5;
-    contrast6 = colors.contrast6;
-    contrast7 = colors.contrast7;
-    contrast8 = colors.contrast8;
-    contrast9 = colors.contrast9;
-    contrast10 = colors.contrast10;
-    contrast11 = colors.contrast11;
-    contrast12 = colors.contrast12;
-    contrast13 = colors.contrast13;
-    contrast14 = colors.contrast14;
-    contrast15 = colors.contrast15;
-    contrast16 = colors.contrast16;
-    contrast17 = colors.contrast17;
-    contrast18 = colors.contrast18;
-    contrast19 = colors.contrast19;
-    contrast20 = colors.contrast20;
+    inherit (colors) contrast1;
+    inherit (colors) contrast2;
+    inherit (colors) contrast3;
+    inherit (colors) contrast4;
+    inherit (colors) contrast5;
+    inherit (colors) contrast6;
+    inherit (colors) contrast7;
+    inherit (colors) contrast8;
+    inherit (colors) contrast9;
+    inherit (colors) contrast10;
+    inherit (colors) contrast11;
+    inherit (colors) contrast12;
+    inherit (colors) contrast13;
+    inherit (colors) contrast14;
+    inherit (colors) contrast15;
+    inherit (colors) contrast16;
+    inherit (colors) contrast17;
+    inherit (colors) contrast18;
+    inherit (colors) contrast19;
+    inherit (colors) contrast20;
   };
 
   # card-mod global overrides

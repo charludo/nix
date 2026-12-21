@@ -67,7 +67,10 @@ class WakeWords:
                 continue
             engine = "OWW" if manifest.parent.name == "openwakeword" else "MWW"
             origin = ORIGINS.get(manifest.parent.parent.name)
-            if " - ".join(part for part in (origin, engine, phrase) if part) == wake_word_id:
+            if (
+                " - ".join(part for part in (origin, engine, phrase) if part)
+                == wake_word_id
+            ):
                 return manifest.stem, phrase
         return wake_word_id, None
 
@@ -78,7 +81,9 @@ class Recorder:
     def __init__(self, target: str, pre_roll: float, max_audio: float):
         self.target = target
         self.pre_chunks = int(pre_roll * 10)
-        self.history: collections.deque[bytes] = collections.deque(maxlen=HISTORY_S * 10)
+        self.history: collections.deque[bytes] = collections.deque(
+            maxlen=HISTORY_S * 10
+        )
         self.max_chunks = int(max_audio * 10)
         self.capture: list[bytes] | None = None
         self.read_at = 0.0  # wall time the newest chunk arrived, i.e. its end plus pw-record's latency
@@ -86,8 +91,17 @@ class Recorder:
     async def run(self) -> None:
         while True:
             proc = await asyncio.create_subprocess_exec(
-                "pw-record", "--target", self.target, "--rate", str(RATE),
-                "--channels", "1", "--format", "s16", "--raw", "-",
+                "pw-record",
+                "--target",
+                self.target,
+                "--rate",
+                str(RATE),
+                "--channels",
+                "1",
+                "--format",
+                "s16",
+                "--raw",
+                "-",
                 stdout=asyncio.subprocess.PIPE,
             )
             assert proc.stdout
@@ -107,7 +121,7 @@ class Recorder:
 
     def start(self) -> float:
         """Begin a capture with the pre-roll; return the wall time of its first sample."""
-        self.capture = list(self.history)[-self.pre_chunks:]
+        self.capture = list(self.history)[-self.pre_chunks :]
         return self.read_at - len(self.capture) * CHUNK_S
 
     def past(self, start_ago: float, end_ago: float) -> bytes:
@@ -115,7 +129,7 @@ class Recorder:
         chunks = list(self.history)
         end = len(chunks) - max(0, round(end_ago * 10))
         begin = max(0, len(chunks) - round(start_ago * 10))
-        return b"".join(chunks[begin:max(begin, end)])
+        return b"".join(chunks[begin : max(begin, end)])
 
     def stop(self) -> bytes:
         data = b"".join(self.capture or [])
@@ -141,7 +155,9 @@ class Activation:
 
 
 class Log:
-    def __init__(self, args: argparse.Namespace, recorder: Recorder, wake_words: WakeWords):
+    def __init__(
+        self, args: argparse.Namespace, recorder: Recorder, wake_words: WakeWords
+    ):
         self.dir = Path(args.dir)
         self.pre_roll = args.pre_roll
         self.post_roll = args.post_roll
@@ -160,7 +176,9 @@ class Log:
         if event == "wake_word_detected":
             if self.current:
                 self.finish(self.current)
-            wake_word_id, phrase = self.wake_words.lookup(data.get("wake_word_id") or "unknown")
+            wake_word_id, phrase = self.wake_words.lookup(
+                data.get("wake_word_id") or "unknown"
+            )
             self.current = Activation(wake_word_id, phrase)
             self.current.audio_start = self.recorder.start()
             act = self.current
@@ -189,7 +207,12 @@ class Log:
         at = dt.datetime.now().astimezone() - dt.timedelta(seconds=ago)
         received = time.monotonic()
         act = self.current
-        if act and act.wake_word_id == wake_word_id and threshold is not None and score > threshold:
+        if (
+            act
+            and act.wake_word_id == wake_word_id
+            and threshold is not None
+            and score > threshold
+        ):
             act.score = max(act.score or 0.0, score)
         entry = {
             "time": at.isoformat(timespec="milliseconds"),
@@ -228,7 +251,11 @@ class Log:
         pcm = self.recorder.stop()
         audio = audio_start = None
         if pcm and shutil.disk_usage(self.dir).free > MIN_FREE_BYTES:
-            path = self.dir / act.at.strftime("%Y-%m-%d") / f"{act.at.strftime('%H%M%S')}_{act.wake_word_id}.wav"
+            path = (
+                self.dir
+                / act.at.strftime("%Y-%m-%d")
+                / f"{act.at.strftime('%H%M%S')}_{act.wake_word_id}.wav"
+            )
             write_wav(path, pcm)
             audio = str(path.relative_to(self.dir))
             if act.audio_start:
@@ -276,12 +303,35 @@ async def main() -> None:
     p.add_argument("--url", default="ws://127.0.0.1:6055")
     p.add_argument("--target", required=True, help="PipeWire node of the microphone")
     p.add_argument("--dir", required=True)
-    p.add_argument("--wake-word-root-dir", type=Path, help="LVA's wake word root, to report wake words by their file id")
-    p.add_argument("--pre-roll", type=float, default=4.0, help="seconds kept before the wake word")
-    p.add_argument("--post-roll", type=float, default=1.5, help="seconds kept after the pipeline is idle, or after a score peak")
-    p.add_argument("--record-above", type=float, default=0.2, help="save a clip of every score peak at or above this")
-    p.add_argument("--max-audio", type=float, default=30.0, help="longest recording per activation")
-    p.add_argument("--max-activation", type=float, default=120.0, help="give up waiting for idle after this")
+    p.add_argument(
+        "--wake-word-root-dir",
+        type=Path,
+        help="LVA's wake word root, to report wake words by their file id",
+    )
+    p.add_argument(
+        "--pre-roll", type=float, default=4.0, help="seconds kept before the wake word"
+    )
+    p.add_argument(
+        "--post-roll",
+        type=float,
+        default=1.5,
+        help="seconds kept after the pipeline is idle, or after a score peak",
+    )
+    p.add_argument(
+        "--record-above",
+        type=float,
+        default=0.2,
+        help="save a clip of every score peak at or above this",
+    )
+    p.add_argument(
+        "--max-audio", type=float, default=30.0, help="longest recording per activation"
+    )
+    p.add_argument(
+        "--max-activation",
+        type=float,
+        default=120.0,
+        help="give up waiting for idle after this",
+    )
     p.add_argument("--retention-days", type=int, default=30)
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
