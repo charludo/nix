@@ -82,6 +82,7 @@ in
           {
             action = "remembrance.dismiss";
             data = { inherit area; };
+            response_variable = "dismissed";
           }
           {
             action = "script.turn_off";
@@ -90,15 +91,34 @@ in
               e.script.remembrance_ring_speaker
             ];
           }
-          # Music Assistant's players: stopping the Sonos alone may only pause.
           {
-            action = "media_player.media_stop";
-            target.entity_id = map (s: s.player) config.hass.speakers;
-            continue_on_error = true;
-          }
-          {
-            action = "tts_relay.stop";
-            data.entity_id = map (s: s.sonos) config.hass.speakers;
+            "if" = [
+              {
+                condition = "template";
+                value_template = "{{ dismissed.status == 'ok' and dismissed['items'] | length > 0 }}";
+              }
+            ];
+            "then" = [
+              {
+                action = "tts_relay.stop";
+                data = {
+                  entity_id = map (s: s.sonos) config.hass.speakers;
+                  announcements_only = true;
+                };
+              }
+            ];
+            "else" = [
+              # Music Assistant's players: stopping the Sonos alone may only pause.
+              {
+                action = "media_player.media_stop";
+                target.entity_id = map (s: s.player) config.hass.speakers;
+                continue_on_error = true;
+              }
+              {
+                action = "tts_relay.stop";
+                data.entity_id = map (s: s.sonos) config.hass.speakers;
+              }
+            ];
           }
         ];
         speech.text = "OK.";

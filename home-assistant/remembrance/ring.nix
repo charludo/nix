@@ -363,13 +363,21 @@ in
   };
 
   hass.automations.remembrance_snooze_music = {
-    alias = "Remembrance: pause wake-up music on snooze";
+    alias = "Remembrance: pause wake-up music on snooze, stop it on dismiss";
     mode = "queued";
     trigger = [
       {
         trigger = "event";
         event_type = "remembrance_snoozed";
         event_data.kind = "alarm";
+      }
+      {
+        trigger = "event";
+        event_type = "remembrance_dismissed";
+        event_data = {
+          kind = "alarm";
+          reason = "dismissed";
+        };
       }
     ];
     action = [
@@ -385,14 +393,28 @@ in
         value_template = "{{ playlist != '' }}";
       }
       {
-        action = "media_player.media_pause";
-        target.entity_id = ''
+        variables.players = ''
           {%- set ns = namespace(players=[]) -%}
           {%- for speaker in speakers -%}
             {%- set ns.players = ns.players + [${playerOf "speaker"}] -%}
           {%- endfor -%}
           {{ ns.players }}
         '';
+      }
+      {
+        "if" = "{{ trigger.event.event_type == 'remembrance_snoozed' }}";
+        "then" = [
+          {
+            action = "media_player.media_pause";
+            target.entity_id = "{{ players }}";
+          }
+        ];
+        "else" = [
+          {
+            action = "media_player.media_stop";
+            target.entity_id = "{{ players }}";
+          }
+        ];
       }
     ];
   };
