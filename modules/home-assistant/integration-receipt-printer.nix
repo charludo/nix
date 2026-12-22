@@ -7,7 +7,7 @@ in
     host = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      description = "Address of an Epson receipt printer with ePOS-Print enabled (HTTPS)";
+      description = "Address of an Epson receipt printer with ePOS-Print over plain HTTP (secure printing off)";
     };
 
     jinja = lib.mkOption {
@@ -40,10 +40,9 @@ in
 
   config = lib.mkIf (cfg.host != null) {
     services.home-assistant.config.rest_command.quittung = {
-      url = "https://${cfg.host}/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000";
+      # Plain HTTP: the printer's TLS handshake alone takes 0.7–2.6 s.
+      url = "http://${cfg.host}/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000";
       method = "POST";
-      # The printer only has a self-signed certificate.
-      verify_ssl = false;
       timeout = 20;
       content_type = "text/xml; charset=utf-8";
       headers.SOAPAction = "\"\"";
