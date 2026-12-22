@@ -8,13 +8,16 @@ rec {
       "devShells"
     ];
 
-  fromNixvimPackages =
+  # Variants that a package carries as attributes of its base derivation (nvim.go, satellite-firmware.buero): the
+  # same program under the same name, unlike its src, stdenv or inputDerivation attributes.
+  fromPackageVariants =
     flake: system:
-    lib.attrValues (
-      lib.filterAttrs (n: v: n != "nixvimExtend" && lib.isDerivation v) (
-        lib.attrByPath [ "packages" system "nvim" ] { } flake
+    lib.concatMap (
+      pkg:
+      lib.filter (v: lib.isDerivation v && v.name == pkg.name) (
+        lib.attrValues (removeAttrs pkg (pkg.outputs or [ ]))
       )
-    );
+    ) (lib.filter lib.isDerivation (lib.attrValues (lib.attrByPath [ "packages" system ] { } flake)));
 
   nixosConfigurationsFor =
     flake: system:
@@ -33,7 +36,7 @@ rec {
     packages = lib.unique (
       lib.concatMap (from: from flake system) [
         fromPackageOutputs
-        fromNixvimPackages
+        fromPackageVariants
       ]
     );
   };

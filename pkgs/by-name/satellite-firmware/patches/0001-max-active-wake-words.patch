@@ -1,0 +1,65 @@
+diff --git a/esphome/components/voice_assistant/__init__.py b/esphome/components/voice_assistant/__init__.py
+index 94b9d71..195b9a3 100644
+--- a/esphome/components/voice_assistant/__init__.py
++++ b/esphome/components/voice_assistant/__init__.py
+@@ -47,6 +47,7 @@ CONF_NOISE_SUPPRESSION_LEVEL = "noise_suppression_level"
+ CONF_VOLUME_MULTIPLIER = "volume_multiplier"
+ 
+ CONF_MICRO_WAKE_WORD = "micro_wake_word"
++CONF_MAX_ACTIVE_WAKE_WORDS = "max_active_wake_words"
+ CONF_WAKE_WORD = "wake_word"
+ CONF_WAKE_WORD_AUDIO = "wake_word_audio"
+ 
+@@ -96,6 +97,7 @@ CONFIG_SCHEMA = cv.All(
+             cv.Exclusive(CONF_SPEAKER, "output"): cv.use_id(speaker.Speaker),
+             cv.Optional(CONF_USE_WAKE_WORD, default=False): cv.boolean,
+             cv.Optional(CONF_MICRO_WAKE_WORD): cv.use_id(micro_wake_word.MicroWakeWord),
++            cv.Optional(CONF_MAX_ACTIVE_WAKE_WORDS): cv.positive_not_null_int,
+             cv.Optional(CONF_WAKE_WORD_AUDIO): cv.Schema(
+                 {
+                     cv.Optional(CONF_BUFFER_DURATION, default="1500ms"): cv.All(
+@@ -227,6 +229,9 @@ async def to_code(config: ConfigType) -> None:
+ 
+     cg.add(var.set_use_wake_word(config[CONF_USE_WAKE_WORD]))
+ 
++    if (max_active := config.get(CONF_MAX_ACTIVE_WAKE_WORDS)) is not None:
++        cg.add(var.set_max_active_wake_words(max_active))
++
+     if wake_word_audio := config.get(CONF_WAKE_WORD_AUDIO):
+         cg.add_define("USE_VOICE_ASSISTANT_WAKE_WORD_AUDIO")
+         cg.add(
+diff --git a/esphome/components/voice_assistant/voice_assistant.cpp b/esphome/components/voice_assistant/voice_assistant.cpp
+index 70dd56f..0f560e3 100644
+--- a/esphome/components/voice_assistant/voice_assistant.cpp
++++ b/esphome/components/voice_assistant/voice_assistant.cpp
+@@ -1396,7 +1396,7 @@ const Configuration &VoiceAssistant::get_configuration() {
+ 
+ #ifdef USE_MICRO_WAKE_WORD
+   if (this->micro_wake_word_) {
+-    this->config_.max_active_wake_words = 1;
++    this->config_.max_active_wake_words = this->max_active_wake_words_;
+ 
+     for (auto &model : this->micro_wake_word_->get_wake_words()) {
+       if (model->is_enabled()) {
+diff --git a/esphome/components/voice_assistant/voice_assistant.h b/esphome/components/voice_assistant/voice_assistant.h
+index c4b1700..ee30092 100644
+--- a/esphome/components/voice_assistant/voice_assistant.h
++++ b/esphome/components/voice_assistant/voice_assistant.h
+@@ -200,6 +200,9 @@ class VoiceAssistant final : public Component {
+   bool is_running_or_continuous() const { return this->is_running() || this->is_continuous(); }
+ 
+   void set_use_wake_word(bool use_wake_word) { this->use_wake_word_ = use_wake_word; }
++  void set_max_active_wake_words(uint32_t max_active_wake_words) {
++    this->max_active_wake_words_ = max_active_wake_words;
++  }
+ 
+ #ifdef USE_VOICE_ASSISTANT_WAKE_WORD_AUDIO
+   void set_wake_word_audio(uint32_t buffer_duration_ms, uint32_t timeout_ms) {
+@@ -399,6 +402,7 @@ class VoiceAssistant final : public Component {
+ #endif
+   bool local_output_{false};
+   bool use_wake_word_;
++  uint32_t max_active_wake_words_{1};
+   uint8_t noise_suppression_level_;
+   uint8_t auto_gain_;
+   bool continuous_{false};

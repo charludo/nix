@@ -64,9 +64,21 @@ in
   hass.ttsRelay = [
     {
       name = "Wohnzimmer";
-      satellites = [ "satellite-wohnzimmer" ];
+      satellites = [
+        "satellite-wohnzimmer"
+        "satellite-kueche"
+        "satellite-fernseher"
+      ];
       target = e.media_player.living_room;
       liveDuck = true;
     }
+    {
+      name = "Büro";
+      satellites = [ "satellite-buero" ];
+      target = e.media_player.office;
+      liveDuck = true;
+    }
   ];
+
+  hass.activationLog.enable = true;
 }

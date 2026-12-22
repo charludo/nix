@@ -7,15 +7,22 @@
 let
   # The satellites send audio from before their wake word detection ahead
   # of each command (services.linux-voice-assistant.sttPreRoll); the STT
-  # strips the wake word again. Taken from their configs so both sides agree.
+  # strips the wake word again. Taken from their configs so both sides agree:
+  # the Pi's LVA and the ESP satellites (`pkgs.ours.satellite-firmware`).
   satellites = map (c: c.config.services.linux-voice-assistant) (
     lib.attrValues (
       lib.filterAttrs (name: _: lib.hasPrefix "satellite-" name) outputs.nixosConfigurations
     )
   );
-  preRolls = lib.unique (map (s: s.sttPreRoll) satellites);
+  espSatellites = lib.attrValues pkgs.ours.satellite-firmware.satellites;
+  preRolls = lib.unique (
+    map (s: s.sttPreRoll) satellites ++ map (s: s.config.sttPreRoll) espSatellites
+  );
   preRoll = if preRolls == [ ] then 0 else lib.head preRolls;
-  wakePhrases = lib.unique (lib.concatMap (s: s.wakePhrases) satellites);
+  wakePhrases = lib.unique (
+    lib.concatMap (s: s.wakePhrases) satellites
+    ++ lib.concatMap (s: lib.mapAttrsToList (_: w: w.phrase) s.config.wakeWords) espSatellites
+  );
   # One server for all satellites, so one pre-roll.
   preRollAgrees = lib.length preRolls <= 1;
 
@@ -155,7 +162,7 @@ in
   assertions = [
     {
       assertion = preRollAgrees;
-      message = "All satellites need the same services.linux-voice-assistant.sttPreRoll (one STT server), got ${toString preRolls}.";
+      message = "All satellites need the same sttPreRoll (services.linux-voice-assistant or pkgs/by-name/satellite-firmware/satellites.nix; one STT server), got ${toString preRolls}.";
     }
   ];
 

@@ -110,6 +110,7 @@ in
     # (services.linux-voice-assistant.wakePhrases).
     passthru = (old.passthru or { }) // {
       wakePhrases = lib.unique (lib.mapAttrsToList (_: m: m.phrase) models);
+      models = lib.mapAttrs (_: m: { inherit (m) name phrase; }) models;
     };
     meta = (old.meta or { }) // {
       description = "Own microWakeWord models for \"Computer\" and \"Alexa\" in the living room, for Linux-Voice-Assistant";
