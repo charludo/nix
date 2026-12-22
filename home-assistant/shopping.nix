@@ -47,6 +47,49 @@
         ];
       };
 
+      Carrefour = {
+        color = "blue";
+        icon = "mdi:cart";
+        sections = [
+          "Delikatessen"
+          "Gemüse"
+          "Obst"
+          "Frische Nudeln"
+          "Milchprodukte"
+          "Eier"
+          "Fleisch"
+          "Aufschnitt"
+          "Fisch"
+          "Backwaren"
+          "Alkohol"
+          "Salz & Gewürze"
+          "Kaffee & Tee"
+          "Soßen"
+          "Essig"
+          "Öl"
+          "Nudeln"
+          "Tomatensoße"
+          "Reis"
+          "Mexiko"
+          "Konserven"
+          "Backzutaten"
+          "Aufstrich"
+          "Cerealien"
+          "Reinigungsmittel"
+          "Müll"
+          "Softdrinks"
+          "Fruchtsäfte"
+          "Schreibwaren"
+          "Seife & Shampoo"
+          "Zahnputz"
+          "Kosmetik"
+          "Tiefgefrorenes"
+          "Snacks"
+          "Süßwaren"
+          "Sonstiges"
+        ];
+      };
+
       Edeka = {
         color = "yellow";
         icon = "mdi:cart";
