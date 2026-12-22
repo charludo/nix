@@ -22,6 +22,7 @@
     ./music-assistant.nix
     ./news.nix
     ./oidc.nix
+    ./receipts.nix
     ./remembrance
     ./shopping.nix
     ./sonos.nix

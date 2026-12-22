@@ -64,7 +64,9 @@ in
   hass.voice.intents = {
     Stopp =
       replyEffect
-        "{{ 'acknowledge' if action_response['items'] | default([]) | selectattr('kind', 'eq', 'timer') | list else 'silent' }}"
+        {
+          answer = "{{ 'acknowledge' if action_response['items'] | default([]) | selectattr('kind', 'eq', 'timer') | list else 'silent' }}";
+        }
         {
           sentences = [
             "Stopp"

@@ -62,7 +62,7 @@ in
       };
     };
 
-    EinkaufDiktat = ack {
+    EinkaufDiktat = lib.ha.voice.acknowledgeAlways {
       sentences = [
         "(Setze|Setz|Schreib|Pack|Tu) folgende (Dinge|Sachen|Artikel|Produkte) auf (die|meine) Einkaufsliste"
         "Ich diktiere dir jetzt die Einkaufsliste"
@@ -78,7 +78,7 @@ in
       };
     };
 
-    EinkaufDiktatAdd = ack {
+    EinkaufDiktatAdd = lib.ha.voice.acknowledgeAlways {
       sentences = [ "Diktatartikel Einkauf {item}" ];
       lists.item.wildcard = true;
       answers.einkauf_diktat = diktatAnswers;
@@ -125,6 +125,40 @@ in
           {% else %}Alles klar, ich habe folgende {{ n }} Artikel erfasst: {{ items | join(', ') }}{{ ' und weitere' if items | length < n }}.
           {% endif %}
         '';
+      };
+    };
+
+    EinkaufslisteDrucken = ack {
+      sentences = [
+        "(druck|drucke) [mir] [die|meine] Einkaufsliste [(für|vom|von|bei) [den|die|das|dem] {markt}] [aus]"
+        "[die|meine] Einkaufsliste [(für|vom|von|bei) [den|die|das|dem] {markt}] drucken"
+      ];
+      lists.markt.values = lib.attrNames config.hass.shopping.stores;
+      answers.einkauf_druck_markt = [
+        {
+          sentences = [ "[(für|vom|von|bei) [den|die|das|dem]] {markt}" ];
+          command = "Drucke die Einkaufsliste für {markt}";
+        }
+      ];
+      script = {
+        action = [
+          (lib.ha.voice.stopIf "{{ markt | default('') == '' }}" "no store")
+          {
+            action = "script.turn_on";
+            target.entity_id = "script.einkaufsliste_drucken";
+            data.variables.store = "{{ markt }}";
+          }
+        ]
+        ++ lib.ha.voice.respond { status = "ok"; };
+        speech.text = ''
+          {%- if action_response.reason == 'no store' -%}Für welchen Markt?
+          {%- else -%}Die Einkaufsliste für {{ markt }} wird gedruckt.
+          {%- endif -%}
+        '';
+        reprompt = {
+          type = "einkauf_druck_markt";
+          text = "{{ 'Für welchen Markt?' if action_response.reason == 'no store' else '' }}";
+        };
       };
     };
 

@@ -1004,15 +1004,16 @@
     "hass-grocery-categorize": {
       "flake": false,
       "locked": {
-        "lastModified": 1797259356,
-        "narHash": "sha256-zabJVYE3I3dVcYqvMBeLs/O/yb7NlXlNGr6f1aRu9IQ=",
-        "ref": "refs/heads/main",
-        "rev": "f834996e11a4b6228e1699425394e2e1296c9694",
-        "revCount": 24,
+        "lastModified": 1797939046,
+        "narHash": "sha256-KsVq1LO93rLrgrN1WgfZ6IdfJ3GiJhqLa+lkcgsFsEU=",
+        "ref": "structured-listing",
+        "rev": "35cf0e7e07f3a1f06a0e8abf8e42477ed7e67dbb",
+        "revCount": 27,
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-grocery-categorize"
       },
       "original": {
+        "ref": "structured-listing",
         "type": "git",
         "url": "file:///home/charlotte/Projekte/hass-grocery-categorize"
       }

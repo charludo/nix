@@ -14,23 +14,7 @@ let
   num = expr: "{{ komma((${expr}) | float(0)) }}";
   pct = expr: "{{ (${expr}) | float(0) | round(0) | int }}";
 
-  conditions = {
-    sunny = "sonnig";
-    clear-night = "klar";
-    cloudy = "bewölkt";
-    partlycloudy = "teilweise bewölkt";
-    rainy = "regnerisch";
-    pouring = "stark regnerisch";
-    lightning = "gewittrig";
-    lightning-rainy = "gewittrig mit Regen";
-    snowy = "schneit";
-    snowy-rainy = "Schneeregen";
-    fog = "neblig";
-    hail = "Hagel";
-    windy = "windig";
-    windy-variant = "windig";
-    exceptional = "außergewöhnlich";
-  };
+  conditions = import ../weather-conditions.nix;
   cond = expr: "{{ ${builtins.toJSON conditions}.get(${expr}, ${expr}) }}";
 
   weekday = expr: "{{ wochentag(as_local(as_datetime(${expr}))) }}";

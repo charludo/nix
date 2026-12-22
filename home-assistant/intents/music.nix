@@ -289,7 +289,7 @@ in
     });
 
     MusikSpielen = unmute (
-      replyEffect "{{ 'silent' if action_response.played else '' }}" (
+      replyEffect { answer = "{{ 'silent' if action_response.played else '' }}"; } (
         enqueue "replace" "Spiele {{ r.name }}" [
           "(Spiele|Spiel|Starte) {musik}"
           "Musik von {musik}"

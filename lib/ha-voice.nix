@@ -99,21 +99,38 @@ let
   };
 in
 rec {
+  # tts_relay plays the card title's sound instead of the reply; an empty title speaks.
   replyEffect =
-    title: body:
+    {
+      answer ? "",
+      question ? "",
+    }:
+    body:
+    let
+      reprompt = body.script.reprompt.text or null;
+    in
     body
     // {
       script = (body.script or { }) // {
         card = {
           type = "tts_relay";
-          inherit title;
+          title =
+            if reprompt == null || question == answer then
+              answer
+            else
+              "{%- set frage -%}${reprompt}{%- endset -%}{%- if frage | trim -%}${question}{%- else -%}${answer}{%- endif -%}";
           content = "";
         };
       };
     };
 
-  acknowledgeAction = replyEffect "acknowledge";
-  silentAction = replyEffect "silent";
+  # Questions stay spoken, so it's clear the satellite listens for an answer.
+  acknowledgeAction = replyEffect { answer = "acknowledge"; };
+  silentAction = replyEffect { answer = "silent"; };
+  acknowledgeAlways = replyEffect {
+    answer = "acknowledge";
+    question = "acknowledge";
+  };
 
   respond = vars: [ { variables.r = vars; } ] ++ respondWith "r";
 
