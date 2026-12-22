@@ -2,7 +2,7 @@
 let
   r = lib.ha.remembrance;
   inherit (lib.ha) voice;
-  inherit (voice) area replyEffect respondWith;
+  inherit (voice) area acknowledgeAction;
   inherit (r) callService;
   e = config.hass.entities;
 
@@ -62,55 +62,48 @@ let
 in
 {
   hass.voice.intents = {
-    Stopp =
-      replyEffect
-        {
-          answer = "{{ 'acknowledge' if action_response['items'] | default([]) | selectattr('kind', 'eq', 'timer') | list else 'silent' }}";
-        }
-        {
-          sentences = [
-            "Stopp"
-            "Stop"
-            "Ist gut"
-            "(Timer|Wecker) aus"
-            # Explicit: else "Wecker {text}" sets an alarm.
-            "Wecker (abbrechen|beenden|stoppen|ausmachen)"
-            "Alle Wecker (löschen|abbrechen|beenden|stoppen)"
-            "Ruhe"
-            "Aus"
-            "Out" # Parakeet's "Aus" when it slips into English
-            "Sei (still|ruhig)[ jetzt]"
-            "[Halt die ](Klappe|Fresse)[ halten]"
-          ];
-          script = {
-            action = [
-              {
-                action = "remembrance.dismiss";
-                data = { inherit area; };
-                response_variable = "res";
-              }
-              {
-                action = "script.turn_off";
-                target.entity_id = [
-                  e.script.remembrance_ring
-                  e.script.remembrance_ring_speaker
-                ];
-              }
-              # Music Assistant's players: stopping the Sonos alone may only pause.
-              {
-                action = "media_player.media_stop";
-                target.entity_id = map (s: s.player) config.hass.speakers;
-                continue_on_error = true;
-              }
-              {
-                action = "tts_relay.stop";
-                data.entity_id = map (s: s.sonos) config.hass.speakers;
-              }
-            ]
-            ++ respondWith "res";
-            speech.text = "OK.";
-          };
-        };
+    Stopp = acknowledgeAction {
+      sentences = [
+        "Stopp"
+        "Stop"
+        "Ist gut"
+        "(Timer|Wecker) aus"
+        # Explicit: else "Wecker {text}" sets an alarm.
+        "Wecker (abbrechen|beenden|stoppen|ausmachen)"
+        "Alle Wecker (löschen|abbrechen|beenden|stoppen)"
+        "Ruhe"
+        "Aus"
+        "Out" # Parakeet's "Aus" when it slips into English
+        "Sei (still|ruhig)[ jetzt]"
+        "[Halt die ](Klappe|Fresse)[ halten]"
+      ];
+      script = {
+        action = [
+          {
+            action = "remembrance.dismiss";
+            data = { inherit area; };
+          }
+          {
+            action = "script.turn_off";
+            target.entity_id = [
+              e.script.remembrance_ring
+              e.script.remembrance_ring_speaker
+            ];
+          }
+          # Music Assistant's players: stopping the Sonos alone may only pause.
+          {
+            action = "media_player.media_stop";
+            target.entity_id = map (s: s.player) config.hass.speakers;
+            continue_on_error = true;
+          }
+          {
+            action = "tts_relay.stop";
+            data.entity_id = map (s: s.sonos) config.hass.speakers;
+          }
+        ];
+        speech.text = "OK.";
+      };
+    };
 
     WeckerSchlummern = snooze {
       kind = "alarm";
