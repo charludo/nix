@@ -47,10 +47,14 @@ let
       name = "Alexa (Wohnzimmer)";
       phrase = "Alexa";
       # v8.5 final, M model, 40k steps, negatives x32, trained on all data up to
-      # 2026-12-18 (seed 1 of 32). The cutoff is calibrated in-sample, so it is
-      # a default for the Thursday rescoring.
-      file = ./alexa-v85f-c1.tflite;
-      probabilityCutoff = 0.97;
+      # 2026-12-18 (seed 6 of 32). The cutoff is calibrated in-sample, so it is
+      # a default for the Thursday rescoring. Seed 6 over seed 1: seed 1 (and 23
+      # more seeds) woke on the timer chime from the Sonos over music.
+      file = ./alexa-v85f-c6.tflite;
+      probabilityCutoff = 0.94;
+      # v8.5 final, seed 1 (live Dec 19–22).
+      # file = ./alexa-v85f-c1.tflite;
+      # probabilityCutoff = 0.97;
       # v7, M model, 40k steps, negatives x48: 98/111 tries, Marie 55/62 (with
       # TV or music on 14/15), Charlotte 43/49 (TV 22/27), 13 false wakes
       # (0.09/h).
